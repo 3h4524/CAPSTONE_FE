@@ -233,7 +233,19 @@ export const extractRunPlan = (nodes: WorkflowNode[]): RunPlan => {
   };
 };
 
-export type RunSnapshot = { step: RunStep; job: BatchJobDetail | null; mockupState: MockupState };
+/** `followed`: the run after the designs started with them, so each product goes on as soon as its own design is made. */
+export type RunSnapshot = { step: RunStep; job: BatchJobDetail | null; mockupState: MockupState; followed?: boolean };
+
+/**
+ * Whether the run goes on by itself from the designs to the steps after Mockup Approval, for each design: then it
+ * starts with the designs, and each product goes on as soon as its own design is made. The server decides whether it
+ * can (its plan and the number of products); when it cannot, the run starts once every mock-up is made.
+ */
+export const followsDesigns = (nodes: WorkflowNode[]) =>
+  hasBatchSteps(nodes) &&
+  runsPerDesign(nodes) &&
+  nodes.some((node) => node.data.type === "approval-gate" && node.data.config.mode === "auto") &&
+  !nodes.some((node) => node.data.type === "design-approval" && node.data.config.mode === "manual");
 
 // The statuses the batch part of a run gives its nodes: from the job on the server once it exists, from
 // the runner's own step before that. Nodes no backend can run are skipped as soon as a run exists.
@@ -244,6 +256,9 @@ export const deriveNodeStatuses = (nodes: WorkflowNode[], run: RunSnapshot): Rec
   const status = run.job?.status ?? "";
   const designsReady = DESIGNS_READY_STATUSES.includes(status);
   const hasMockupNode = nodes.some((node) => node.data.type === "apply-mockup");
+  // The first products are already past their design while the others are being made.
+  const underWay =
+    run.followed === true && ACTIVE_JOB_STATUSES.includes(status) && run.job?.products.some((product) => product.status === "approved") === true;
 
   const statusOf = (type: WorkflowNodeType): WorkflowNodeStatus => {
     if (!hasRun) return "idle";
@@ -269,10 +284,11 @@ export const deriveNodeStatuses = (nodes: WorkflowNode[], run: RunSnapshot): Rec
           const held = run.job?.requireApproval === false && productsAwaitingReview(run.job).length > 0;
           return waiting || held ? "waiting_for_review" : "success";
         }
+        if (underWay) return "running";
         return status === "failed" ? "skipped" : "idle";
       case "apply-mockup":
         if (status === "failed") return "skipped";
-        if (!designsReady) return "idle";
+        if (!designsReady) return underWay ? "running" : "idle";
         if (run.mockupState === "running") return "running";
         if (run.mockupState === "done") return "success";
         return run.mockupState === "failed" ? "failed" : "idle";

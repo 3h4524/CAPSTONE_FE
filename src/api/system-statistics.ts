@@ -1,5 +1,7 @@
 import { api } from "@/api/client";
 import type {
+  ProductWorkflowAttempt,
+  ProductWorkflowPerformanceDto,
   StatisticsFilterDto,
   SystemStatisticsOverviewDto,
 } from "@/types/system-statistics";
@@ -22,3 +24,17 @@ export const exportSystemStatisticsCsv = async (
       responseType: "blob",
     })
   ).data;
+
+export async function getProductWorkflowPerformance(month: string, page: number, batchRunId?: string, workflowId?: string, workflowRevision?: number, artworkCount?: number, videoProfile?: string) {
+  const { data } = await api.get<ProductWorkflowPerformanceDto>("/api/admin/statistics/product-workflow-performance", {
+    params: { month: month || undefined, page, batchRunId, workflowId, workflowRevision, artworkCount, videoProfile },
+  });
+  return data;
+}
+
+export async function getProductWorkflowAttempts(runId: string, productId: string) {
+  const { data } = await api.get<ProductWorkflowAttempt[]>(
+    `/api/admin/statistics/product-workflow-performance/${runId}/${productId}/attempts`
+  );
+  return data;
+}

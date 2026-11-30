@@ -69,3 +69,50 @@ export interface SystemStatisticsOverviewDto {
   periodStart: string; // yyyy-MM-dd
   periodEnd: string; // yyyy-MM-dd
 }
+
+export type ProductWorkflowPeriod = {
+  fromUtc: string;
+  toUtc: string;
+  count: number;
+  totalSeconds: number;
+  averageSeconds: number | null;
+  recordedRetriedCount: number;
+  errors: { nodeType: string; errorCode: string | null; failureCount: number; productCount: number }[];
+};
+
+export type ProductWorkflowRow = {
+  runId: string;
+  productId: string;
+  productName: string;
+  hasFailure: boolean;
+  workflowId: string;
+  workflowRevision: number;
+  artworkCount: number;
+  videoProfile: string | null;
+  batchRunId: string | null;
+  startedAt: string | null;
+  completedAt: string | null;
+  durationSeconds: number | null;
+};
+
+export type ProductWorkflowPerformanceDto = {
+  month: string;
+  current: ProductWorkflowPeriod;
+  previous: ProductWorkflowPeriod;
+  improvementPercent: number | null;
+  products: ProductWorkflowRow[];
+  rowCount: number;
+  pageSize: number;
+};
+
+export type ProductWorkflowAttempt = {
+  nodeType: string;
+  attemptNumber: number;
+  trigger: string;
+  status: string;
+  requestedAt: string;
+  startedAt: string | null;
+  finishedAt: string | null;
+  errorCode: string | null;
+  failureStage: string | null;
+};

@@ -15,6 +15,7 @@ import { showWorkflowActionToast } from "@/helpers/toast";
 import { readString } from "@/helpers/workflow-config";
 import {
   extractMockupSelection,
+  followsDesigns,
   hasBatchSteps,
   hasListingSteps,
   hasServerPart,
@@ -161,7 +162,8 @@ export const useWorkflowExecution = (activeWorkflowId: string | null, isEditorRe
   const approvalPhase: MockupApprovalPhase | null = isLaunchingVideo
     ? automaticApproval ? "approving" : "preparing"
     : waitingForReview && automaticApproval
-      ? group?.preparing ? "approving" : null
+      // Started with the designs, it has nothing to approve before the first one's mock-ups are made.
+      ? group?.preparing && (group.targets.length > 0 || !batch.isBusy) ? "approving" : null
       : waitingForReview ? "review" : null;
   useVideoRunSync(hasBatchRun, approvalPhase);
   useEffect(() => {
@@ -180,6 +182,10 @@ export const useWorkflowExecution = (activeWorkflowId: string | null, isEditorRe
 
   // The job whose video part was started from here, so it is started once however often the page re-renders.
   const videoStartedFor = useRef<string | null>(null);
+  // The job stopped by the person, in case its run was still being started then.
+  const stoppedJob = useRef<string | null>(null);
+  // Counted so the effect below looks again when a job's mock-ups were already done by the time its early start failed.
+  const [startWithDesignsFailed, setStartWithDesignsFailed] = useState(0);
   // Set when this page started the video run, so only that run points the person to Mockup Approval.
   const announceWaiting = useRef(false);
   const startVideo = useRef(video.startRun);
@@ -288,6 +294,34 @@ export const useWorkflowExecution = (activeWorkflowId: string | null, isEditorRe
     };
   });
 
+  // Starts the run of a design job together with it, so each product goes on as soon as its own design is made instead
+  // of after the slowest one. When the server cannot (the plan, the number of products...), nothing is said and the
+  // note in the URL stays: the run starts once every mock-up is made, as it would have.
+  const startWithDesigns = async (jobId: string) => {
+    const { workflowId, revision } = useWorkflowStore.getState();
+    if (!workflowId) return;
+    videoStartedFor.current = jobId;
+    try {
+      const started = await startGroup({ workflowId, revision, key: uuid(), batchJobId: jobId }, { onError: () => {} });
+      if (stoppedJob.current === jobId) {
+        cancelGroup({ groupId: started.id, expectedRevision: started.revision });
+        return;
+      }
+      // Another job was opened while it was starting: the run goes on on the server.
+      if (useWorkflowRunStore.getState().batchJobId !== jobId) return;
+      useWorkflowStore.getState().setVideoRunId(null);
+      const query = new URLSearchParams(window.location.search);
+      query.set(BATCH_JOB_PARAM, jobId);
+      query.set(RUN_GROUP_PARAM, started.id);
+      query.delete(NEXT_PART_PARAM);
+      query.delete(VIDEO_RUN_PARAM);
+      router.replace(`/workflows?${query.toString()}`, { scroll: false });
+    } catch {
+      videoStartedFor.current = null;
+      setStartWithDesignsFailed((count) => count + 1);
+    }
+  };
+
   // A Run that includes the video leaves a note in the URL. Once the mock-ups of its batch job are made the
   // video part follows, also on a page that was reloaded in the meantime.
   useEffect(() => {
@@ -314,7 +348,7 @@ export const useWorkflowExecution = (activeWorkflowId: string | null, isEditorRe
     announceWaiting.current = true;
     // The note leaves the URL together with the video run entering it (see useWorkflowRuntime).
     void startSingleVideoRun(queryClient, () => startVideo.current());
-  }, [videoIsNext, mockupState, batchJobId, video.runId, queryClient, router, selectNode]);
+  }, [videoIsNext, mockupState, batchJobId, video.runId, startWithDesignsFailed, queryClient, router, selectNode]);
 
   const videoStatus = video.run?.status;
   useEffect(() => {
@@ -384,6 +418,8 @@ export const useWorkflowExecution = (activeWorkflowId: string | null, isEditorRe
     if (hasBatchSteps(nodes) || !wantsServerPart) {
       // When it starts a job, the note that the video (or publishing) is next goes into the URL with the job.
       const outcome = await batch.start({ videoFollows: wantsServerPart });
+      const { batchJobId: jobId } = useWorkflowRunStore.getState();
+      if (outcome === "started" && jobId && followsDesigns(nodes)) await startWithDesigns(jobId);
       if (outcome !== "nothing-pending") return;
     }
     if (batchVideos) {
@@ -403,6 +439,12 @@ export const useWorkflowExecution = (activeWorkflowId: string | null, isEditorRe
       video.cancelRun();
       return;
     }
+    stoppedJob.current = batchJobId;
+    // Started with its designs, the run stops with them. Its revision moves on with every product, so it is read again.
+    if (group && ACTIVE_RUN_GROUP_STATUSES.includes(group.status) && group.batchJobId === batchJobId)
+      void getRunGroup(group.id)
+        .then((fresh) => cancelGroup({ groupId: fresh.id, expectedRevision: fresh.revision }))
+        .catch((error: unknown) => showWorkflowActionToast("error", getErrorMessage(error)));
     // Stopping the designs also drops the video that was to follow them.
     const query = new URLSearchParams(window.location.search);
     if (query.has(NEXT_PART_PARAM)) {

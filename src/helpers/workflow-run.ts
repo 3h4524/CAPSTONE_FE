@@ -55,16 +55,24 @@ export const hasBatchSteps = (nodes: WorkflowNode[]) =>
   nodes.some((node) => node.data.type === "prompt-synthesis" || node.data.type === "design-image");
 
 /**
- * The products of the batch the next run makes videos for. Mirrors the server (`RunCostEstimateService`): a workflow
- * that makes designs runs on the batch's pending products only, so a product finished by an earlier run gets no new
- * video; with nothing pending, or without design steps, the run goes on with every product.
+ * The products of the batch a run makes videos for. Mirrors the server (`RunCostEstimateService`): a workflow that
+ * makes designs runs on the batch's pending products only, so a product finished by an earlier run gets no new video.
+ * Once the run has made its designs, nothing is pending any more: the run's own products are the ones, when the run
+ * of this batch is known. With none of those, or without design steps, it is every product.
  */
-export const videoRunProducts = <T extends { status: string }>(nodes: WorkflowNode[], products: T[]): T[] => {
+export const videoRunProducts = <T extends { id: string; status: string }>(
+  nodes: WorkflowNode[],
+  products: T[],
+  runProductIds?: ReadonlySet<string> | null
+): T[] => {
   const makesDesigns = nodes.some((node) =>
     ["prompt-synthesis", "design-image", "design-approval"].includes(node.data.type)
   );
+  if (!makesDesigns) return products;
   const pending = products.filter((product) => product.status === "pending");
-  return makesDesigns && pending.length > 0 ? pending : products;
+  if (pending.length > 0) return pending;
+  const inRun = runProductIds ? products.filter((product) => runProductIds.has(product.id)) : [];
+  return inRun.length > 0 ? inRun : products;
 };
 
 /** The workflow makes a video, so a run includes the server's video run. */

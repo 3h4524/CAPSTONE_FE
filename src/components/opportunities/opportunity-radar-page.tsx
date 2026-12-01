@@ -21,9 +21,9 @@ import {
   type SellerMarketInsight,
   type SellerNicheMarketInsight,
   type SellerOpportunity,
-  type SellerResearchProfile,
   type SellerResearchProfileInput,
   updateSellerOpportunityState,
+  validationMessage,
 } from "@/api/market-opportunities";
 import { translateTexts, type TranslationItem } from "@/api/translations";
 import { PhonePager } from "@/components/commons/data-display/phone-pager";
@@ -64,7 +64,7 @@ const initialProfile: SellerResearchProfileInput = {
   minimumPrice: null,
   maximumPrice: null,
 };
-const isConfiguredProfile = (value?: SellerResearchProfile | null) => Boolean(value && (
+const isConfiguredProfile = (value?: SellerResearchProfileInput | null) => Boolean(value && (
   value.shopGoal?.trim()
   || value.targetAudiences.length > 0
   || value.preferredCategories.length > 0
@@ -220,9 +220,11 @@ export function OpportunityRadarPage() {
       minimumPrice: profileQuery.data.minimumPrice,
       maximumPrice: profileQuery.data.maximumPrice,
     });
-    // A saved profile is shown as a summary; an empty profile opens the setup form.
-    setProfileOpen(!profileQuery.data.profileVersion);
-    if (!profileQuery.data.profileVersion) setTab("profile");
+    // A saved profile is shown as a summary; an empty profile opens the setup form. Emptiness is judged by
+    // the fields, not the version: a profile saved once with nothing in it still needs setting up.
+    const configured = isConfiguredProfile(profileQuery.data);
+    setProfileOpen(!configured);
+    if (!configured) setTab("profile");
   }, [profileQuery.data]);
 
   const saveMutation = useMutation({
@@ -232,9 +234,9 @@ export function OpportunityRadarPage() {
       queryClient.invalidateQueries({ queryKey: [...opportunityKey, userId] });
       queryClient.invalidateQueries({ queryKey: marketInsightKey(userId) });
       setProfileOpen(false);
-       toast.success(t("marketRadar.saveProfile"));
+      toast.success(t("marketRadar.profileSaved", { defaultValue: "Seller profile saved" }));
     },
-     onError: () => toast.error(t("marketRadar.saveProfile")),
+    onError: (error) => toast.error(validationMessage(error) ?? problemDetail(error) ?? t("marketRadar.saveProfileError", { defaultValue: "Could not save your seller profile" })),
   });
   const refreshMutation = useMutation({
     mutationFn: refreshSellerOpportunities,
@@ -453,6 +455,10 @@ export function OpportunityRadarPage() {
     },
   });
 
+  // Without a configured profile there is nothing to summarise or edit, so the setup form is always shown.
+  const showProfileForm = profileOpen || !hasProfile;
+  const canSaveProfile = isConfiguredProfile(profile);
+
   // The pager brings its own room for the floating assistant button; every other view needs it here.
   const showsPhonePager = isPhone && tab === "radar" && opportunities.length > opportunitiesPerPage;
 
@@ -536,12 +542,20 @@ export function OpportunityRadarPage() {
             )}
           </div>
 
-          {!profileOpen && hasProfile && <CompactProfileSummary profile={profile} />}
+          {!showProfileForm && <CompactProfileSummary profile={profile} />}
 
-          {profileOpen && (
+          {showProfileForm && (
             canLoadSellerData && profileQuery.isPending ? (
               <div className="text-ink-500 flex min-h-40 items-center justify-center text-sm" role="status">
                  {t("marketRadar.loadingProfile", { defaultValue: "Loading your saved seller profile..." })}
+              </div>
+            ) : profileQuery.isError ? (
+              // An empty form here could overwrite a saved profile the page failed to read, so it is not offered.
+              <div className="border-ink-100 flex min-h-40 flex-col items-center justify-center gap-3 border-t p-5 text-center" role="alert">
+                <p className="text-sm text-red-700 dark:text-red-300">{problemDetail(profileQuery.error) ?? t("marketRadar.loadProfileError", { defaultValue: "Could not load your seller profile." })}</p>
+                <Button type="button" variant="outline" size="sm" onClick={() => void profileQuery.refetch()} disabled={profileQuery.isFetching}>
+                  <RefreshCw className={profileQuery.isFetching ? "size-3.5 animate-spin" : "size-3.5"} />{t("marketRadar.retryLoadProfile", { defaultValue: "Try again" })}
+                </Button>
               </div>
             ) : (
               <form className="border-ink-100 grid gap-5 border-t p-5 max-md:p-4 lg:grid-cols-2" onSubmit={(event) => { event.preventDefault(); saveMutation.mutate(profile); }}>
@@ -566,7 +580,10 @@ export function OpportunityRadarPage() {
                      <Input type="number" min="0" placeholder={t("marketRadar.max")} value={profile.maximumPrice ?? ""} onChange={(event) => setProfile((current) => ({ ...current, maximumPrice: event.target.value ? Number(event.target.value) : null }))} />
                   </div>
                 </div>
-                 <div className="flex items-end justify-end lg:col-span-2"><Button type="submit" disabled={saveMutation.isPending}>{saveMutation.isPending ? t("marketRadar.savingProfile") : t("marketRadar.saveProfile")}</Button></div>
+                <div className="flex flex-wrap items-center justify-end gap-3 lg:col-span-2">
+                  {!canSaveProfile && <p className="text-ink-500 text-xs">{t("marketRadar.profileEmptyHint", { defaultValue: "Fill in at least one field to save your profile." })}</p>}
+                  <Button type="submit" disabled={saveMutation.isPending || !canSaveProfile}>{saveMutation.isPending ? t("marketRadar.savingProfile") : t("marketRadar.saveProfile")}</Button>
+                </div>
               </form>
             )
           )}
@@ -686,9 +703,10 @@ export function OpportunityRadarPage() {
               </div>
             </div>
           </div>
-          {opportunitiesQuery.isPending ? (
+          {/* Without a profile the list query never runs, so its pending state must not hold the skeleton forever. */}
+          {profileQuery.isPending || (hasProfile && opportunitiesQuery.isPending) ? (
              <div className="grid gap-4 lg:grid-cols-2">{[0, 1, 2, 3].map((index) => <OpportunitySkeleton key={index} />)}</div>
-          ) : opportunitiesQuery.isError ? (
+          ) : hasProfile && opportunitiesQuery.isError ? (
              <div className="rounded-xl border border-red-200 bg-red-50 p-10 text-center text-sm text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300">{t("errors.loadOpportunities")}</div>
           ) : opportunities.length === 0 ? (
             <EmptyRadar
@@ -697,7 +715,7 @@ export function OpportunityRadarPage() {
                stateName={t(`marketRadar.${activeState}`, { defaultValue: activeState })}
               building={refreshMutation.isPending}
               onBuild={() => refreshMutation.mutate()}
-              onSetup={() => setProfileOpen(true)}
+              onSetup={() => { setProfileOpen(true); setTab("profile"); }}
             />
           ) : view === "list" && !isPhone ? (
             <Card className="border-ink-200 bg-card gap-0 overflow-hidden py-0 shadow-sm">

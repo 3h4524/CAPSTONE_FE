@@ -82,7 +82,7 @@ const planWith = (aiVideo: boolean): Entitlements => ({
 const scene = (mode: AiVideoSceneOptions["mode"]): AiVideoSceneOptions => ({
   mode,
   mockupId: null,
-  templateCode: "cinematic_product_showcase",
+  templateCode: "cinematic_showcase_reference",
   durationSeconds: 4,
   framing: "medium",
   cameraAngle: "three_quarter",
@@ -218,6 +218,23 @@ describe("AiShotOptions plan lock", () => {
     useWorkflowStore.setState({ nodes: [node] });
     render(<AiShotOptions nodeId="video" disabled={false} onChange={vi.fn()} />);
   };
+
+  it.each(["ai", "standard"] as const)("waits for an approved mock-up before offering the start frame of a %s scene", (mode) => {
+    assets = [{ ...hero("111111"), approvalStatus: "pending", approvedRevision: null }];
+    renderWithFormat("portrait", mode);
+
+    expect(screen.queryByRole("region", { name: /Start frame/ })).not.toBeInTheDocument();
+    expect(screen.queryByText("Start frame")).not.toBeInTheDocument();
+    expect(screen.getByText("The start frame appears once a mock-up of this product is approved at Mockup Approval.")).toBeVisible();
+  });
+
+  it("offers the start frame once a mock-up is approved", () => {
+    assets = [hero("111111")];
+    renderWithFormat("portrait", "ai");
+
+    expect(screen.getByText("Start frame")).toBeVisible();
+    expect(screen.queryByText(/appears once a mock-up of this product is approved/)).not.toBeInTheDocument();
+  });
 
   it("shows the main mock-up on a Standard scene that has no start frame, and previews the motion on it", () => {
     assets = [hero("111111")];
@@ -402,7 +419,10 @@ describe("AiShotOptions retired templates", () => {
   it.each([
     ["creator_pov_ugc", "lifestyle_in_use"],
     ["everyday_story_moment", "lifestyle_in_use"],
-    ["signature_product_reveal", "cinematic_product_showcase"],
+    ["signature_product_reveal", "cinematic_showcase_reference"],
+    ["cinematic_product_showcase", "cinematic_showcase_reference"],
+    ["fabric_glide_detail", "fabric_glide_reference"],
+    ["macro_detail_reveal", "macro_detail_reference"],
   ])("moves a scene saved with %s to %s", (retired, current) => {
     // The saved scenes are rewritten once the product's images are known, as for any other scene fix-up.
     const input = { id: "input", type: "workflow", position: { x: 0, y: 0 },
@@ -590,7 +610,7 @@ describe("AiShotOptions video template of Standard scenes", () => {
 
 describe("AiShotOptions custom video prompt", () => {
   const showcase = {
-    code: "cinematic_product_showcase", version: 1, name: "Cinematic Showcase", description: "A showcase.", requiresLifestyle: false,
+    code: "cinematic_showcase_reference", version: 1, name: "Cinematic Showcase", description: "A showcase.", requiresLifestyle: false,
     requiresDetail: false, defaults: scene("ai"), allowedSettings: {}, promptVersion: 5,
     basePrompt: "One continuous {{DURATION}}-second showcase of the product.",
   };

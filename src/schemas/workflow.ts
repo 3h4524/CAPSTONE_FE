@@ -277,6 +277,7 @@ export const generateVideoConfigSchema = z
     ),
     fallbackToStandard: z.boolean(),
     aiCharacterModelId: z.string().uuid().nullable().optional(),
+    aiBackgroundCode: z.string().trim().min(1).max(64).nullable().optional(),
     sharedMockupId: z.string().uuid().nullable().optional(),
     // The backend writes this legacy setting as null when it is not used (always, once a node has aiScenes).
     aiShotOptions: z.preprocess(

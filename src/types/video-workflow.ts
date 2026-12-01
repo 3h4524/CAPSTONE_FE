@@ -94,6 +94,20 @@ export interface AiVideoTemplateDefinition {
   subtemplates?: AiVideoSubtemplateDefinition[] | null;
   defaultSubtemplateCode?: string | null;
 }
+export type AiVideoBackgroundCategory = "studio" | "interior" | "outdoor";
+export interface AiVideoBackgroundItem {
+  code: string;
+  name: string;
+  description: string;
+  category: AiVideoBackgroundCategory;
+  thumbnailUrl: string;
+  previewUrl: string;
+}
+export interface AiVideoBackgroundCatalog {
+  defaultCode: string;
+  templateCodes: string[];
+  backgrounds: AiVideoBackgroundItem[];
+}
 export interface AiCharacterCatalogItem {
   id: string;
   code: string;

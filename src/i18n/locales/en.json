@@ -5890,6 +5890,11 @@
         "open": "Open Podi",
         "replying": "Podi is replying",
         "launcherHint": "Drag to move, click to chat with Podi",
+        "workflowHint": {
+          "title": "Not sure where to start?",
+          "action": "Ask Podi",
+          "dismiss": "Dismiss Podi’s workflow tip"
+        },
         "retry": "Retry",
         "loadingConversation": "Loading conversation",
         "busyRetrying": "Podi is busy, retrying in {{seconds}}s…",

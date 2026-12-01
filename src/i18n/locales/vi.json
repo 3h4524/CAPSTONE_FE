@@ -5890,6 +5890,11 @@
         "open": "Mở Podi",
         "replying": "Podi đang trả lời",
         "launcherHint": "Kéo để di chuyển, nhấp để trò chuyện với Podi",
+        "workflowHint": {
+          "title": "Chưa biết bắt đầu từ đâu?",
+          "action": "Hỏi Podi",
+          "dismiss": "Đóng gợi ý của Podi"
+        },
         "retry": "Thử lại",
         "loadingConversation": "Đang tải cuộc trò chuyện",
         "busyRetrying": "Podi đang bận, thử lại sau {{seconds}} giây…",

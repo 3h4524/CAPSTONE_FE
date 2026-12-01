@@ -1,8 +1,9 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AssistantLauncher } from "@/components/commons/assistant/assistant-launcher";
 import { ASSISTANT_LAUNCHER_STORAGE_KEY } from "@/constants/assistant";
 import { useAssistantStore } from "@/stores/assistant";
+import { useOnboardingGuideStore } from "@/stores/onboarding-guide";
 import { usePathname } from "@/test/__mocks__/next/navigation";
 import { renderWithQuery } from "@/test/render-with-query";
 import { act, fireEvent, screen } from "@testing-library/react";
@@ -20,6 +21,7 @@ describe("AssistantLauncher", () => {
   beforeEach(() => {
     window.localStorage.clear();
     useAssistantStore.setState(useAssistantStore.getInitialState(), true);
+    useOnboardingGuideStore.setState(useOnboardingGuideStore.getInitialState(), true);
     usePathname.mockReturnValue("/dashboard");
     window.innerWidth = 1000;
     window.innerHeight = 800;
@@ -31,6 +33,61 @@ describe("AssistantLauncher", () => {
     fireEvent.click(launcher());
 
     expect(useAssistantStore.getState().isOpen).toBe(true);
+  });
+
+  it("offers help when entering the workflow page and opens Podi from the hint", () => {
+    const { rerender } = renderWithQuery(<AssistantLauncher />);
+    expect(screen.queryByRole("button", { name: "Ask Podi" })).not.toBeInTheDocument();
+
+    usePathname.mockReturnValue("/workflows");
+    rerender(<AssistantLauncher />);
+    expect(screen.getByRole("dialog", { name: "Not sure where to start?" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Ask Podi" }));
+
+    expect(useAssistantStore.getState().isOpen).toBe(true);
+    act(() => useAssistantStore.getState().setOpen(false));
+    expect(screen.queryByRole("button", { name: "Ask Podi" })).not.toBeInTheDocument();
+  });
+
+  it("dismisses the workflow hint without opening the panel", () => {
+    usePathname.mockReturnValue("/workflows");
+    const { rerender } = renderWithQuery(<AssistantLauncher />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Dismiss Podi’s workflow tip" }));
+    usePathname.mockReturnValue("/dashboard");
+    rerender(<AssistantLauncher />);
+    usePathname.mockReturnValue("/workflows");
+    rerender(<AssistantLauncher />);
+
+    expect(useAssistantStore.getState().isOpen).toBe(false);
+    expect(screen.queryByRole("button", { name: "Ask Podi" })).not.toBeInTheDocument();
+  });
+
+  it("waits for the workflow guide to close before offering help", () => {
+    usePathname.mockReturnValue("/workflows");
+    useOnboardingGuideStore.getState().start("workflows");
+    renderWithQuery(<AssistantLauncher />);
+
+    expect(screen.queryByRole("button", { name: "Ask Podi" })).not.toBeInTheDocument();
+    act(() => useOnboardingGuideStore.getState().stop());
+    expect(screen.getByRole("button", { name: "Ask Podi" })).toBeInTheDocument();
+  });
+
+  it("automatically dismisses the workflow hint after five seconds", () => {
+    vi.useFakeTimers();
+    try {
+      usePathname.mockReturnValue("/workflows");
+      renderWithQuery(<AssistantLauncher />);
+
+      act(() => vi.advanceTimersByTime(4_999));
+      expect(screen.getByRole("button", { name: "Ask Podi" })).toBeInTheDocument();
+
+      act(() => vi.advanceTimersByTime(1));
+      expect(screen.queryByRole("button", { name: "Ask Podi" })).not.toBeInTheDocument();
+      expect(useAssistantStore.getState().isOpen).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("starts in the bottom-right corner", () => {

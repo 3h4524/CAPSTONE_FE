@@ -501,6 +501,11 @@
       "max": "Max",
       "saveProfile": "Save profile",
       "savingProfile": "Saving...",
+      "profileSaved": "Seller profile saved",
+      "saveProfileError": "Could not save your seller profile",
+      "loadProfileError": "Could not load your seller profile.",
+      "retryLoadProfile": "Try again",
+      "profileEmptyHint": "Fill in at least one field to save your profile.",
       "recommended": "Recommended opportunities",
       "recommendedDescription": "Sorted by market potential and fit with your seller profile.",
       "all": "All",
@@ -2021,7 +2026,8 @@
         "imagePreview": "Image preview",
         "selectedStartFrameForScene": "Selected start frame image for scene {{scene}}",
         "selectedStartFramePreview": "Selected start frame image preview",
-        "startFrameImageAlt": "Start frame image for scene {{scene}}"
+        "startFrameImageAlt": "Start frame image for scene {{scene}}",
+        "startFrameWaiting": "The start frame appears once a mock-up of this product is approved at Mockup Approval."
       },
       "panel": {
         "issueCount_one": "{{count}} issue · ",
@@ -2550,6 +2556,57 @@
         "choose": "Choose",
         "change": "Change",
         "remove": "Remove the model photo for {{type}}"
+      },
+      "aiBackground": {
+        "title": "Shared background",
+        "description": "Scenes made with reference-to-video (Cinematic Product Showcase, Fabric Glide Detail, Macro Detail Reveal, Product On Model (Reference), Lights On Reveal, Fabric Orbit Close-Up) are filmed in this place. Other scenes keep the background of their own image.",
+        "usedBy_one": "Used by {{count}} scene",
+        "usedBy_other": "Used by {{count}} scenes",
+        "unused": "No scene uses it yet",
+        "change": "Change",
+        "loading": "Loading backgrounds…",
+        "default": "Default",
+        "unavailable": "The chosen background is no longer offered. Choose another one before generating the video.",
+        "chooseTitle": "Choose the shared background",
+        "chooseDescription": "Every reference-to-video scene of this video is filmed in the background you choose. The AI places your product in it and keeps its design unchanged.",
+        "listLabel": "Backgrounds",
+        "cancel": "Cancel",
+        "apply": "Use this background",
+        "names": {
+          "white_cyclorama": "White Cyclorama",
+          "beige_arch_studio": "Beige Arch Studio",
+          "boutique_showroom": "Boutique Showroom",
+          "brick_alley": "Brick Alley",
+          "city_street_golden_hour": "City Street Golden Hour",
+          "concrete_alcove": "Concrete Alcove",
+          "dark_spotlight_studio": "Dark Spotlight Studio",
+          "minimal_cafe": "Minimal Café",
+          "park_greenery": "Park Greenery",
+          "seaside_boardwalk": "Seaside Boardwalk",
+          "minimal_living_room": "Minimal Living Room",
+          "luxury_boutique": "Luxury Boutique"
+        },
+        "descriptions": {
+          "white_cyclorama": "A seamless, bright white studio: clean and distraction-free.",
+          "beige_arch_studio": "A warm plaster room with a rounded archway and afternoon sunlight.",
+          "boutique_showroom": "The aisle of a minimal fashion store, with clothing racks and warm spotlights.",
+          "brick_alley": "A narrow urban alley between red-brick buildings, in soft overcast daylight.",
+          "city_street_golden_hour": "A modern shopping street at sunset, with a warm golden backlight.",
+          "concrete_alcove": "A calm, grey microcement room with a deep wall alcove.",
+          "dark_spotlight_studio": "A dark studio lit by one dramatic overhead spotlight.",
+          "minimal_cafe": "A bright, minimalist café with light-wood furniture and green plants.",
+          "park_greenery": "A shaded park path under tall green trees, with soft filtered sunlight.",
+          "seaside_boardwalk": "A sunny wooden boardwalk over a turquoise sea, with palm trees.",
+          "minimal_living_room": "A calm, bright room corner with a white plaster wall, an oak bookshelf with plants and a black chair.",
+          "luxury_boutique": "An upscale fashion boutique with marble walls, framed photographs, shirt racks and warm recessed lights."
+        },
+        "categories": {
+          "studio": "Studio",
+          "interior": "Interiors",
+          "outdoor": "Outdoors"
+        },
+        "previewAlt": "Preview of the {{name}} background",
+        "selectedName": "Selected: {{name}}"
       }
     },
     "batches": {

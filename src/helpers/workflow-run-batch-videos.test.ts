@@ -152,4 +152,18 @@ describe("videoRunProducts", () => {
   it("keeps every product when the workflow only makes videos", () => {
     expect(videoRunProducts([video({})], products)).toEqual(products);
   });
+
+  it("keeps the run's own products once its designs are made and nothing is pending", () => {
+    const made = products.map((item) => (item.id === "new" ? { ...item, status: "approved" } : item));
+    expect(videoRunProducts([step("design-image"), video({})], made, new Set(["new"])).map((item) => item.id)).toEqual(["new"]);
+  });
+
+  it("keeps the pending products over the products of a run viewed from before", () => {
+    expect(videoRunProducts([step("design-image"), video({})], products, new Set(["done"])).map((item) => item.id)).toEqual(["new"]);
+  });
+
+  it("keeps every product when the run's products are not in the batch", () => {
+    const finished = products.filter((item) => item.status !== "pending");
+    expect(videoRunProducts([step("design-image"), video({})], finished, new Set(["elsewhere"]))).toEqual(finished);
+  });
 });

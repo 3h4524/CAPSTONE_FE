@@ -1,5 +1,7 @@
 "use client";
 
+import { useMemo } from "react";
+
 import { countProductTypes } from "@/helpers/mockup-template";
 import { useBatchProducts } from "@/hooks/queries/use-batch-products";
 import { useWorkflowStore } from "@/stores/workflow";
@@ -11,6 +13,18 @@ export const useWorkflowBatchId = () =>
     const batchId = state.nodes.find((node) => node.data.type === "product-input")?.data.config.batchId;
     return typeof batchId === "string" ? batchId : "";
   });
+
+/** The products of the run being viewed when it belongs to `batchId`, else null. */
+export const useRunJobProductIds = (batchId: string): ReadonlySet<string> | null => {
+  const runJob = useWorkflowRunStore((state) => state.job);
+  return useMemo(
+    () =>
+      runJob && batchId && runJob.batchId === batchId
+        ? new Set(runJob.products.flatMap((product) => (product.productId ? [product.productId] : [])))
+        : null,
+    [runJob, batchId]
+  );
+};
 
 /**
  * How many products of each type (lower case) the next run makes mock-ups for: the batch's pending products if there

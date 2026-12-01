@@ -16,6 +16,7 @@ import {
 import { readString } from "@/helpers/workflow-config";
 import { supportsBatchVideos, videoRunProducts } from "@/helpers/workflow-run";
 import { useBatchProducts } from "@/hooks/queries/use-batch-products";
+import { useRunJobProductIds } from "@/hooks/use-run-product-types";
 import { sharedGraphNodes, useWorkflowStore } from "@/stores/workflow";
 
 const FIELD_ID = "video-product-scope";
@@ -40,8 +41,9 @@ export const ProductScopeSelect = ({ nodeId }: { nodeId: string }) => {
   const leave = useWorkflowStore((state) => state.leaveDesignScope);
   const updateNodeConfig = useWorkflowStore((state) => state.updateNodeConfig);
   const { data: batchProducts } = useBatchProducts(batchId);
-  // Only the products the next run makes videos for: one finished by an earlier run gets no new video.
-  const products = batchProducts && videoRunProducts(nodes, batchProducts);
+  // Only the products the run makes videos for: one finished by an earlier run gets no new video.
+  const runProductIds = useRunJobProductIds(batchId);
+  const products = batchProducts && videoRunProducts(nodes, batchProducts, runProductIds);
 
   if (otherScope || !batchId || !batchVideos || !products || products.length < 2) return null;
 

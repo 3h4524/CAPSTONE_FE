@@ -81,6 +81,7 @@ import { useRunSceneVideos } from "@/hooks/queries/use-run-scene-videos";
 import { useVideoPacks } from "@/hooks/queries/use-video-packs";
 import { useApplyVideoEdit } from "@/hooks/use-apply-video-edit";
 import { useAppQueryClient } from "@/hooks/use-query-client";
+import { useRunJobProductIds } from "@/hooks/use-run-product-types";
 import { useWorkflowRuntime } from "@/hooks/use-workflow-runtime";
 import { useWorkflowSave } from "@/hooks/use-workflow-save";
 import { i18n } from "@/i18n/client";
@@ -112,7 +113,7 @@ const MAX_VIDEO_DURATION_SECONDS = 15;
 const BASE_SCENE: AiVideoSceneOptions = {
   mode: "standard",
   mockupId: null,
-  templateCode: "cinematic_product_showcase",
+  templateCode: "cinematic_showcase_reference",
   subtemplateCode: null,
   durationSeconds: 1,
   framing: "medium",
@@ -130,13 +131,18 @@ const BASE_SCENE: AiVideoSceneOptions = {
   studioReferenceHashes: [],
 };
 const EMPTY_SCENES: AiVideoSceneOptions[] = [];
-// AI templates the server no longer offers (AiVideoPromptCompiler.RetiredTemplateCodes), and the one a scene saved with
-// each moves to: the two with a person to Product On Model, the reveal to the product showcase. Without it such a scene
-// would show no template and its video could not be planned.
+// AI templates the server no longer offers (AiVideoPromptCompiler.RetiredTemplateCodes and HiddenTemplateCodes), and the
+// one a scene saved with each moves to: the two with a person to Product On Model, the reveal to the product showcase,
+// the opening-frame product showcase, fabric glide and macro detail to their reference-image versions, which carry the
+// same names.
+// Without it such a scene would show no template.
 const RETIRED_TEMPLATES: Record<string, string> = {
   creator_pov_ugc: "lifestyle_in_use",
   everyday_story_moment: "lifestyle_in_use",
-  signature_product_reveal: "cinematic_product_showcase",
+  signature_product_reveal: "cinematic_showcase_reference",
+  cinematic_product_showcase: "cinematic_showcase_reference",
+  fabric_glide_detail: "fabric_glide_reference",
+  macro_detail_reveal: "macro_detail_reference",
 };
 const withCurrentTemplate = (scene: AiVideoSceneOptions): AiVideoSceneOptions => {
   const replacement = RETIRED_TEMPLATES[scene.templateCode];
@@ -203,12 +209,12 @@ function convertLegacy(
 ): AiVideoSceneOptions[] {
   const templateCode =
     legacy?.concept === "material_detail"
-      ? "macro_detail_reveal"
+      ? "macro_detail_reference"
       : legacy?.concept === "lifestyle_motion"
         ? "lifestyle_in_use"
         : legacy?.concept === "product_in_use"
           ? "lifestyle_in_use"
-          : "cinematic_product_showcase";
+          : "cinematic_showcase_reference";
   const duration = legacy?.coverage === "full_video" ? 8 : legacy ? 6 : 4;
   const defaults = definition?.defaults ?? BASE_SCENE;
   const first = {
@@ -486,7 +492,8 @@ export function AiShotOptions({
   );
   const { data: batchProducts } = useBatchProducts(designRun || previewDesign ? "" : batchId);
   const allNodes = useWorkflowStore((state) => state.nodes);
-  const runProducts = batchProducts ? videoRunProducts(allNodes, batchProducts) : [];
+  const runProductIds = useRunJobProductIds(batchId);
+  const runProducts = batchProducts ? videoRunProducts(allNodes, batchProducts, runProductIds) : [];
   // With one product to run there is no "Video product" choice: its images are the ones shown.
   const soleBatchProductId = runProducts.length === 1 ? runProducts[0]!.id : "";
   const productId =
@@ -554,7 +561,6 @@ export function AiShotOptions({
     aiCharacters,
     readString(node?.data.config.aiCharacterModelId)
   );
-  const legacyStudioMode = node?.data.config.aiStudioMode === "studio";
   const selectedPackCode = readString(node?.data.config.template);
   const selectedVideoPack = videoPacks.find((pack) => pack.code === selectedPackCode);
   // A pack of Standard scenes only: no AI, character or shared mock-up.
@@ -569,15 +575,7 @@ export function AiShotOptions({
   );
   const directSceneAssetIds = new Set(
     rawScenes
-      .filter(
-        (scene) =>
-          scene.startFrameMode !== "studio" &&
-          !(
-            scene.startFrameMode == null &&
-            scene.templateCode === "cinematic_product_showcase" &&
-            legacyStudioMode
-          )
-      )
+      .filter((scene) => scene.startFrameMode !== "studio")
       .map((scene) => scene.mockupId)
       .filter((id): id is string => Boolean(id))
   );
@@ -620,33 +618,14 @@ export function AiShotOptions({
     );
   });
   const approved = [...originalApproved, ...approvedFrames];
+  const showStartFrame = !sharedBatchSettings && !areAssetsLoading && approved.length > 0;
+  const waitingForApprovedMockup = !sharedBatchSettings && !areAssetsLoading && approved.length === 0;
   const scenes: AiVideoSceneOptions[] = rawScenes.map((saved) => {
     const scene = withCurrentTemplate(saved);
     const mode: AiVideoSceneOptions["mode"] = scene.mode === "standard" ? "standard" : "ai";
     const template =
       mode === "ai" ? catalog.find((item) => item.code === scene.templateCode) : undefined;
-    const migrated =
-      scene.startFrameMode == null && scene.templateCode === "cinematic_product_showcase"
-        ? {
-            ...scene,
-            startFrameMode: legacyStudioMode ? ("studio" as const) : ("direct" as const),
-            studioLayout:
-              scene.studioLayout ??
-              (node?.data.config.aiStudioLayout === "flat_lay"
-                ? ("flat_lay" as const)
-                : ("hanging_window" as const)),
-            studioFrameId:
-              scene.studioFrameId ??
-              (legacyStudioMode ? readString(node?.data.config.aiStudioFrameId) || null : null),
-          }
-        : scene;
-    const withFrameDefaults =
-      migrated.templateCode === "cinematic_product_showcase"
-        ? { ...migrated, studioLayout: normalizeStudioLayout(migrated.studioLayout) }
-        : migrated;
-    return template
-      ? normalizeTemplateSettings(withFrameDefaults, template)
-      : { ...withFrameDefaults, mode };
+    return template ? normalizeTemplateSettings(scene, template) : { ...scene, mode };
   });
   const outputMode =
     scenes.length > 0
@@ -734,12 +713,12 @@ export function AiShotOptions({
     } else {
       const legacyTemplateCode =
         legacy?.concept === "material_detail"
-          ? "macro_detail_reveal"
+          ? "macro_detail_reference"
           : legacy?.concept === "lifestyle_motion"
             ? "lifestyle_in_use"
             : legacy?.concept === "product_in_use"
               ? "lifestyle_in_use"
-              : "cinematic_product_showcase";
+              : "cinematic_showcase_reference";
       migrated = convertLegacy(
         legacy,
         catalog.find((item) => item.code === legacyTemplateCode),
@@ -769,39 +748,18 @@ export function AiShotOptions({
         mode === "ai" ? catalog.find((item) => item.code === scene.templateCode) : undefined;
       // Asset availability is runtime state, not configuration. Preserve the saved source ID so a
       // temporary fetch failure or an approval/filter change cannot silently erase the scene setup.
-      const savedMockupId = scene.mockupId;
-      const migrated =
-        scene.startFrameMode == null && scene.templateCode === "cinematic_product_showcase"
-          ? {
-              ...scene,
-              mockupId: savedMockupId,
-              startFrameMode: legacyStudioMode ? ("studio" as const) : ("direct" as const),
-              studioLayout:
-                scene.studioLayout ??
-                (node.data.config.aiStudioLayout === "flat_lay"
-                  ? ("flat_lay" as const)
-                  : ("hanging_window" as const)),
-              studioFrameId:
-                scene.studioFrameId ??
-                (legacyStudioMode ? readString(node.data.config.aiStudioFrameId) || null : null),
-            }
-          : { ...scene, mockupId: savedMockupId };
-      const withFrameDefaults =
-        migrated.templateCode === "cinematic_product_showcase"
-          ? { ...migrated, studioLayout: normalizeStudioLayout(migrated.studioLayout) }
-          : migrated;
-      const selectedFrame = withFrameDefaults.studioFrameId
-        ? allAssets.find((asset) => asset.id === withFrameDefaults.studioFrameId)
+      const selectedFrame = scene.studioFrameId
+        ? allAssets.find((asset) => asset.id === scene.studioFrameId)
         : undefined;
       const frameReferenceHashes = selectedFrame
         ? (studioMetadata(selectedFrame)?.references?.map((reference) => reference.contentHash) ??
           [])
         : [];
       const withRecoveredReferences =
-        (withFrameDefaults.studioReferenceHashes?.length ?? 0) === 0 &&
+        (scene.studioReferenceHashes?.length ?? 0) === 0 &&
         frameReferenceHashes.length > 0
-          ? { ...withFrameDefaults, studioReferenceHashes: frameReferenceHashes }
-          : withFrameDefaults;
+          ? { ...scene, studioReferenceHashes: frameReferenceHashes }
+          : scene;
       return template
         ? normalizeTemplateSettings(withRecoveredReferences, template)
         : { ...withRecoveredReferences, mode };
@@ -841,9 +799,6 @@ export function AiShotOptions({
             )) ||
           scene.templateCode !== normalizedScenes[index]?.templateCode ||
           scene.subtemplateCode !== normalizedScenes[index]?.subtemplateCode ||
-          (scene.templateCode === "cinematic_product_showcase" && scene.startFrameMode == null) ||
-          (scene.templateCode === "cinematic_product_showcase" &&
-            scene.studioLayout !== normalizedScenes[index]?.studioLayout) ||
           scene.mockupId !== normalizedScenes[index]?.mockupId ||
           scene.extraInstructions !== normalizedScenes[index]?.extraInstructions ||
           (scene.studioReferenceHashes ?? []).join("|") !==
@@ -879,7 +834,6 @@ export function AiShotOptions({
     catalog,
     onChange,
     sharedInstructions,
-    legacyStudioMode,
     originalApproved,
     approvedFrames,
     allAssets,
@@ -1260,7 +1214,7 @@ export function AiShotOptions({
       scenes.reduce((sum, scene) => sum + scene.durationSeconds, 0) + 1 > MAX_VIDEO_DURATION_SECONDS
     )
       return;
-    const definition = catalog.find((item) => item.code === "cinematic_product_showcase");
+    const definition = catalog.find((item) => item.code === "cinematic_showcase_reference");
     const nextScene: AiVideoSceneOptions = {
       ...BASE_SCENE,
       ...(definition?.defaults ?? {}),
@@ -1404,7 +1358,7 @@ export function AiShotOptions({
       {sharedBatchSettings && scenes.length > 0 && (
         <p className="text-muted-foreground bg-muted/30 rounded-lg border border-dashed p-3 text-xs leading-relaxed">
           {t("workflowConfig.aiShot.sharedStartFramesNote", {
-            image: scenes.some((scene) => scene.mode === "ai" && scene.templateCode === "lifestyle_in_use")
+            image: scenes.some((scene) => scene.mode === "ai" && catalog.find((item) => item.code === scene.templateCode)?.requiresLifestyle)
               ? t("workflowConfig.aiShot.sharedStartFramesLifestyle")
               : t("workflowConfig.aiShot.sharedStartFramesDefault"),
           })}
@@ -2181,7 +2135,12 @@ export function AiShotOptions({
                   )}
                 </div>
               )}
-              {!sharedBatchSettings && (
+              {waitingForApprovedMockup && (
+                <p className="text-muted-foreground bg-muted/30 rounded-md border border-dashed p-3 text-xs leading-relaxed">
+                  {t("workflowConfig.aiShot.startFrameWaiting")}
+                </p>
+              )}
+              {showStartFrame && (
                 <section
                   className="space-y-3 rounded-md border p-3"
                   aria-label={t("workflowConfig.aiShot.startFrameAria", { scene: index + 1 })}
@@ -2766,7 +2725,7 @@ export function AiShotOptions({
               )}
               {scene.mode !== "standard" && (
                 <>
-                  {!sharedBatchSettings && (
+                  {showStartFrame && (
                     <div className="flex justify-center py-1" aria-hidden="true">
                       <ArrowDown className="text-primary size-4" strokeWidth={2.25} />
                     </div>
@@ -2808,7 +2767,7 @@ export function AiShotOptions({
                     });
                   return (
                     <>
-                      {!sharedBatchSettings && (
+                      {showStartFrame && (
                         <div className="flex justify-center py-1" aria-hidden="true">
                           <ArrowDown className="text-primary size-4" strokeWidth={2.25} />
                         </div>

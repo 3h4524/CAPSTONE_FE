@@ -501,6 +501,11 @@
       "max": "Tối đa",
       "saveProfile": "Lưu hồ sơ",
       "savingProfile": "Đang lưu...",
+      "profileSaved": "Đã lưu hồ sơ người bán",
+      "saveProfileError": "Không thể lưu hồ sơ người bán",
+      "loadProfileError": "Không thể tải hồ sơ người bán.",
+      "retryLoadProfile": "Thử lại",
+      "profileEmptyHint": "Hãy điền ít nhất một trường để lưu hồ sơ.",
       "recommended": "Cơ hội được đề xuất",
       "recommendedDescription": "Sắp xếp theo tiềm năng thị trường và độ phù hợp với hồ sơ người bán.",
       "all": "Tất cả",
@@ -2021,7 +2026,8 @@
         "imagePreview": "Xem trước ảnh",
         "selectedStartFrameForScene": "Ảnh khung hình mở đầu đã chọn của cảnh {{scene}}",
         "selectedStartFramePreview": "Xem trước ảnh khung hình mở đầu đã chọn",
-        "startFrameImageAlt": "Ảnh khung hình mở đầu của cảnh {{scene}}"
+        "startFrameImageAlt": "Ảnh khung hình mở đầu của cảnh {{scene}}",
+        "startFrameWaiting": "Phần chọn khung mở đầu sẽ hiện khi đã có mock-up của sản phẩm này được duyệt ở bước Mockup Approval."
       },
       "panel": {
         "issueCount_one": "{{count}} vấn đề · ",
@@ -2550,6 +2556,56 @@
         "choose": "Chọn",
         "change": "Đổi",
         "remove": "Bỏ ảnh người mẫu của {{type}}"
+      },
+      "aiBackground": {
+        "title": "Background chung",
+        "description": "Các cảnh tạo bằng reference-to-video (Cinematic Product Showcase, Fabric Glide Detail, Macro Detail Reveal, Product On Model (Reference), Lights On Reveal, Fabric Orbit Close-Up) được quay trong bối cảnh này. Các cảnh khác giữ nền của ảnh gốc.",
+        "usedBy_other": "Dùng cho {{count}} cảnh",
+        "unused": "Chưa có cảnh nào dùng",
+        "change": "Đổi",
+        "loading": "Đang tải background…",
+        "default": "Mặc định",
+        "unavailable": "Background đã chọn không còn được cung cấp. Hãy chọn background khác trước khi tạo video.",
+        "chooseTitle": "Chọn background chung",
+        "chooseDescription": "Mọi cảnh reference-to-video của video này được quay trong background bạn chọn. AI đặt sản phẩm vào bối cảnh đó và giữ nguyên thiết kế.",
+        "listLabel": "Danh sách background",
+        "cancel": "Huỷ",
+        "apply": "Dùng background này",
+        "names": {
+          "white_cyclorama": "White Cyclorama",
+          "beige_arch_studio": "Beige Arch Studio",
+          "boutique_showroom": "Boutique Showroom",
+          "brick_alley": "Brick Alley",
+          "city_street_golden_hour": "City Street Golden Hour",
+          "concrete_alcove": "Concrete Alcove",
+          "dark_spotlight_studio": "Dark Spotlight Studio",
+          "minimal_cafe": "Minimal Café",
+          "park_greenery": "Park Greenery",
+          "seaside_boardwalk": "Seaside Boardwalk",
+          "minimal_living_room": "Minimal Living Room",
+          "luxury_boutique": "Luxury Boutique"
+        },
+        "descriptions": {
+          "white_cyclorama": "Studio trắng liền mạch, sáng và sạch, không gây xao nhãng.",
+          "beige_arch_studio": "Căn phòng tường vữa màu be ấm, có cổng vòm và nắng chiều.",
+          "boutique_showroom": "Lối đi của một cửa hàng thời trang tối giản, có giá treo quần áo và đèn spot ấm.",
+          "brick_alley": "Con hẻm phố hẹp giữa các toà nhà gạch đỏ, ánh sáng ngày nhiều mây dịu.",
+          "city_street_golden_hour": "Phố mua sắm hiện đại lúc hoàng hôn, ngược sáng vàng ấm.",
+          "concrete_alcove": "Căn phòng microcement xám tĩnh lặng với hốc tường sâu.",
+          "dark_spotlight_studio": "Studio tối với một đèn spot rọi từ trên xuống đầy kịch tính.",
+          "minimal_cafe": "Quán cà phê tối giản sáng sủa, nội thất gỗ sáng và cây xanh.",
+          "park_greenery": "Lối đi trong công viên dưới tán cây xanh, nắng dịu xuyên qua lá.",
+          "seaside_boardwalk": "Cầu gỗ đầy nắng hướng ra biển xanh ngọc, có hàng dừa.",
+          "minimal_living_room": "Góc phòng sáng và yên tĩnh với tường vữa trắng, kệ sách gỗ sồi có cây xanh và ghế đen.",
+          "luxury_boutique": "Boutique thời trang cao cấp với tường đá marble, tranh ảnh treo tường, giá sơ mi và đèn âm trần ấm."
+        },
+        "categories": {
+          "studio": "Studio",
+          "interior": "Trong nhà",
+          "outdoor": "Ngoài trời"
+        },
+        "previewAlt": "Xem trước background {{name}}",
+        "selectedName": "Đang chọn: {{name}}"
       }
     },
     "batches": {

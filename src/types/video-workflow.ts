@@ -623,6 +623,8 @@ export interface RunGroupTarget {
   generateVideo?: RunGroupStep | null;
   reviewVideo?: RunGroupStep | null;
   exportZip?: RunGroupStep | null;
+  /** The design's Listing Content step, written beside its video once its run starts. Absent from an older API. */
+  listing?: RunGroupStep | null;
   currentStep: string | null;
   stage: string | null;
   progress: number;

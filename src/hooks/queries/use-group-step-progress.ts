@@ -9,6 +9,8 @@ const STEP_FIELDS = {
   "generate-video": "generateVideo",
   "review-video": "reviewVideo",
   "export-zip": "exportZip",
+  // Written beside each design's video once Mockup Approval lets its run start.
+  "generate-listing": "listing",
 } as const;
 
 export const groupStepProgress = (targets: RunGroupTarget[], type: string) => {

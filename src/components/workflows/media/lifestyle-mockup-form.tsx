@@ -69,7 +69,7 @@ export interface LifestyleGarment {
 /** The product mock-ups of a video's product, Hero first: a lifestyle image already shows a person, so it is left out. */
 export const lifestyleGarmentsOf = (assets: MockupAsset[]): LifestyleGarment[] =>
   assets
-    .filter((asset) => asset.role !== "Lifestyle")
+    .filter((asset) => asset.role !== "Lifestyle" && !asset.outdated)
     .sort((left, right) => Number(right.role === "Hero") - Number(left.role === "Hero"))
     .map((asset) => ({
       id: asset.id,

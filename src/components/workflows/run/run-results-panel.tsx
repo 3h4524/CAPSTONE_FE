@@ -19,6 +19,7 @@ import { JobProgressCard } from "@/components/batch-jobs/job-progress-card";
 import { MockupImageEditDialog } from "@/components/batch-jobs/mockup-image-edit-dialog";
 import { MockupResultsGrid } from "@/components/batch-jobs/mockup-results-grid";
 import { RegenerateProductDialog } from "@/components/batch-jobs/regenerate-product-dialog";
+import { WrapEditDialog } from "@/components/batch-jobs/wrap-edit-dialog";
 import { SectionLoading } from "@/components/commons/loading/section-loading";
 import { MockupGenerateDialog } from "@/components/mockups/mockup-generate-dialog";
 import { Button } from "@/components/ui/button";
@@ -30,6 +31,7 @@ import {
   LifestyleMockupForm,
 } from "@/components/workflows/media/lifestyle-mockup-form";
 import { ApprovalReviewPanel } from "@/components/workflows/run/approval-review-panel";
+import { goesOnAPerson } from "@/helpers/product-person";
 import { showToast } from "@/helpers/toast";
 import { readNumber, readString, readStringArray } from "@/helpers/workflow-config";
 import { effectiveMockupTarget } from "@/helpers/workflow-graph";
@@ -38,7 +40,9 @@ import {
   DESIGNS_READY_STATUSES,
   FINISHED_JOB_STATUSES,
 } from "@/helpers/workflow-run";
+import { wrapPhotos } from "@/helpers/wrap-places";
 import { useMutation } from "@/hooks/mutations/use-mutation";
+import { useMockupTemplates } from "@/hooks/queries/use-mockup-templates";
 import { applySelectionAndGenerateMockups } from "@/hooks/use-batch-run";
 import { useWorkflowStore } from "@/stores/workflow";
 import { useWorkflowRunStore } from "@/stores/workflow-run";
@@ -85,6 +89,9 @@ export const RunResultsPanel = ({ node }: { node: WorkflowNode }) => {
   const [previewTarget, setPreviewTarget] = useState<MockupPreviewTarget | null>(null);
   // The mock-up being changed on its own, apart from the job's settings.
   const [editing, setEditing] = useState<MockupImage | null>(null);
+  // A mug's Edit opens its print laid flat first; its template and background are a click away.
+  const [otherSettings, setOtherSettings] = useState(false);
+  const { data: mockupTemplates } = useMockupTemplates();
   // The product whose prompt is being changed before it is generated again.
   const [regenerating, setRegenerating] = useState<BatchJobProductResult | null>(null);
   // The mock-ups show a Printify product when Apply mock-up says so or a Push to Printify step follows it.
@@ -152,6 +159,9 @@ export const RunResultsPanel = ({ node }: { node: WorkflowNode }) => {
   const productNameById = new Map(
     job.products.map((product) => [product.productId, product.productName])
   );
+  const productTypeById = new Map(
+    job.products.map((product) => [product.productId, product.productType])
+  );
   const designsReady = DESIGNS_READY_STATUSES.includes(job.status);
   const showsMockups = node.data.type === "apply-mockup";
   const showsApproval = node.data.type === "design-approval";
@@ -174,9 +184,17 @@ export const RunResultsPanel = ({ node }: { node: WorkflowNode }) => {
     label: t("workflowEditor.runResults.designNumber", { number: index + 1 }),
     imageUrl: image.imageUrl,
   }));
+  const editingTemplate = editing
+    ? mockupTemplates?.find((template) => template.id === editing.mockupTemplateId || template.views?.some((side) => side.id === editing.mockupTemplateId))
+    : undefined;
+  const editingWrap = !otherSettings && editing?.designImageId && editingTemplate && wrapPhotos(editingTemplate).length > 0 ? editingTemplate : null;
+  const closeEdit = () => {
+    setEditing(null);
+    setOtherSettings(false);
+  };
   const showEdited = (result: GenerateAllMockupsResult, changedCount: number) => {
     useWorkflowRunStore.getState().setMockupResult(result);
-    setEditing(null);
+    closeEdit();
     showToast(
       "success",
       changedCount > 1
@@ -267,7 +285,13 @@ export const RunResultsPanel = ({ node }: { node: WorkflowNode }) => {
             )}
             {mockupResult && mockupResult.images.length > 0 && (
               <LifestyleMockupForm
-                garments={lifestyleGarmentsOfBatch(mockupResult.images, productNameById, t)}
+                garments={lifestyleGarmentsOfBatch(
+                  mockupResult.images.filter((image) =>
+                    goesOnAPerson(productTypeById.get(image.productId))
+                  ),
+                  productNameById,
+                  t
+                )}
                 showResults
               />
             )}
@@ -307,16 +331,29 @@ export const RunResultsPanel = ({ node }: { node: WorkflowNode }) => {
         productType={previewTarget?.productType ?? ""}
         onOpenChange={(nextOpen) => !nextOpen && setPreviewTarget(null)}
       />
+      {editing && editingWrap && mockupResult && (
+        <WrapEditDialog
+          batchJobId={job.id}
+          template={editingWrap}
+          designImageId={editing.designImageId}
+          designUrl={editingDesignUrl}
+          productName={editingProduct?.productName ?? t("workflowEditor.runResults.product")}
+          result={mockupResult}
+          onClose={closeEdit}
+          onSaved={(result) => showEdited(result, 1)}
+          onOtherSettings={() => setOtherSettings(true)}
+        />
+      )}
       <MockupImageEditDialog
         batchJobId={job.id}
-        image={editing}
+        image={editingWrap ? null : editing}
         images={mockupResult?.images ?? []}
         productName={editingProduct?.productName ?? t("workflowEditor.runResults.product")}
         productType={editingProduct?.productType ?? ""}
         designImageUrl={editingDesignUrl}
         designOptions={designOptions}
         removedSlots={mockupResult?.removed ?? []}
-        onOpenChange={(nextOpen) => !nextOpen && setEditing(null)}
+        onOpenChange={(nextOpen) => !nextOpen && closeEdit()}
         onSaved={showEdited}
         printifyOnly={printifyMockups}
         templatePlacements={mockupResult?.templatePlacements}

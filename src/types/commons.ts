@@ -13,6 +13,8 @@ export interface LightboxImage {
   url: string;
   alt: string;
   caption: string;
+  /** A small copy, shown while the picture loads. */
+  thumbnailUrl?: string;
   width?: number;
   height?: number;
   /** Fills the space beside the picture, so it reads as the photo's own backdrop. */

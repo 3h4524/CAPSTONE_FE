@@ -277,6 +277,8 @@ export interface MockupAsset {
   /** The mock-up template it was composited from; null for an uploaded or AI-made image. */
   mockupTemplateId?: string | null;
   designImageId?: string | null;
+  /** Left from an earlier setup of the product (another template), which the present one has mock-ups in place of. */
+  outdated?: boolean;
 }
 export interface AiStudioFrameRequest {
   sourceMockupId: string;

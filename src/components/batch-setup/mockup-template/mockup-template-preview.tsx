@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 
 import { parsePrintArea } from "@/helpers/mockup-template";
 import { previewFallbackFor } from "@/helpers/preview-fallback";
+import { parsePlace } from "@/helpers/wrap-places";
 import type { MockupTemplate, MockupTemplatePlacement } from "@/types/mockup-templates";
 import { cn } from "@/utils/cn";
 
@@ -32,7 +33,8 @@ export const MockupTemplatePreview = ({ template, color, background, placement, 
   const { t } = useTranslation("common");
   const [failedPhotoUrl, setFailedPhotoUrl] = useState<string | null>(null);
   const photoFailed = failedPhotoUrl === template.baseImageUrl;
-  const area = placement ?? parsePrintArea(template.printAreaConfig);
+  // A design goes anywhere on a mug's print: no box on its photo says where.
+  const area = parsePlace(template.printAreaConfig) ? null : (placement ?? parsePrintArea(template.printAreaConfig));
   const width = template.outputWidthPx || 1;
   const height = template.outputHeightPx || 1;
   const tint = color && template.allowRecolor && template.garmentMaskUrl ? { color, maskUrl: template.garmentMaskUrl } : null;

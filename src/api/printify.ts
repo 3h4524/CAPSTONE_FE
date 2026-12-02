@@ -15,7 +15,15 @@ export type PrintifyConnection = {
   keyCheckedAtUtc: string | null;
   productsCreated: number;
 };
-export type PrintifyBlueprint = { id: number; title: string; brand: string; model: string; imageUrl: string | null };
+export type PrintifyBlueprint = {
+  id: number;
+  title: string;
+  brand: string;
+  model: string;
+  imageUrl: string | null;
+  /** Its first pictures; absent from servers older than this field. */
+  imageUrls?: string[] | null;
+};
 export type PrintifyProvider = { id: number; title: string; country: string | null; region: string | null };
 export type PrintifyVariantOption = { id: number; title: string; color: string | null; size: string | null };
 

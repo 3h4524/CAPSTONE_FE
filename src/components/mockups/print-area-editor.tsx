@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { curveOutline, type Roundness } from "@/helpers/mockup-curve";
 import { areaFits, keepInFrame, normalizeRotation } from "@/helpers/mockup-template";
 import type { MockupPrintArea } from "@/types/mockup-templates";
 import { cn } from "@/utils/cn";
@@ -64,6 +65,8 @@ type PrintAreaEditorProps = {
    * edited (the design) moves, resizes and turns only inside it, snapping to its center.
    */
   frame?: MockupPrintArea;
+  /** A round product's: the outline the print area has around it is drawn on the photo. */
+  roundness?: Roundness | null;
 };
 
 const clamp = (value: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, value));
@@ -360,6 +363,7 @@ export const PrintAreaEditor = ({
   imageClassName = "max-h-105",
   frame,
   areaFixed = false,
+  roundness,
 }: PrintAreaEditorProps) => {
   const { t } = useTranslation("common");
   const turn = normalizeRotation(rotation);
@@ -704,6 +708,23 @@ export const PrintAreaEditor = ({
               </span>
             </div>
           ))}
+        {natural && roundness && turn === 0 && (
+          <svg
+            aria-hidden="true"
+            className="text-primary pointer-events-none absolute inset-0 size-full"
+            viewBox={`0 0 ${natural.width} ${natural.height}`}
+            preserveAspectRatio="none"
+          >
+            <path
+              data-testid="curve-outline"
+              d={curveOutline(value, roundness)}
+              fill="currentColor"
+              fillOpacity={0.15}
+              stroke="currentColor"
+              strokeWidth={2 / (scale || 1)}
+            />
+          </svg>
+        )}
         {natural && (
           <div
             data-rect={editingGarment ? undefined : ""}

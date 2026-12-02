@@ -33,7 +33,7 @@ type MockupSidesStripProps = {
   className?: string;
 };
 
-/** Round pictures of the sides of a garment (front, back, sleeves), one of them chosen. */
+/** Round pictures of the sides of a product (front, back, sleeves, or places of a mug), one of them chosen. */
 export const MockupSidesStrip = ({
   sides,
   active,

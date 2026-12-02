@@ -13,11 +13,11 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { getErrorMessage } from "@/helpers/error-message";
+import { defaultPrintifySizes } from "@/helpers/printify-sizes";
 import { showToast } from "@/helpers/toast";
+import { coverPhoto } from "@/helpers/wrap-places";
 import type { MockupTemplate } from "@/types/mockup-templates";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-
-const DEFAULT_SIZES = ["S", "M", "L", "XL", "2XL"];
 
 type PrintifyLinkDialogProps = {
   /** A shared template made from an uploaded photo; null closes the dialog. */
@@ -65,7 +65,7 @@ const LinkForm = ({ template, onDone }: { template: MockupTemplate; onDone: () =
     staleTime: 60 * 60_000,
   });
   const provider = providers.data?.find((item) => item.id === providerId) ?? null;
-  const chosenSizes = sizes ?? (catalog.data?.sizes ?? []).filter((size) => DEFAULT_SIZES.includes(size));
+  const chosenSizes = sizes ?? defaultPrintifySizes(catalog.data?.sizes ?? []);
 
   const save = useMutation({
     mutationFn: () =>
@@ -93,7 +93,7 @@ const LinkForm = ({ template, onDone }: { template: MockupTemplate; onDone: () =
         <div className="grid grid-cols-2 gap-3">
           <figure className="space-y-1">
             {/* eslint-disable-next-line @next/next/no-img-element -- the template photo on the image CDN, shown as is */}
-            <img src={template.previewImageUrl ?? template.baseImageUrl} alt="" className="bg-ink-100 aspect-square w-full rounded-md object-contain" />
+            <img src={coverPhoto(template).previewImageUrl ?? coverPhoto(template).baseImageUrl} alt="" className="bg-ink-100 aspect-square w-full rounded-md object-contain" />
             <figcaption className="text-muted-foreground text-xs">{t("admin.mockups.linkDialog.thisTemplate")}</figcaption>
           </figure>
           <figure className="space-y-1">

@@ -18,6 +18,7 @@ import {
 import { productTypeLabel } from "@/helpers/mockup-template";
 import { APPAREL_TYPES, modelAttributesLabel, modelCategory } from "@/helpers/model-attributes";
 import { hasFeature } from "@/helpers/plan-features";
+import { goesOnAPerson, modelPhotoTypeFor } from "@/helpers/product-person";
 import { useSaveModelPhoto } from "@/hooks/mutations/use-model-photo-mutations";
 import { useEntitlements } from "@/hooks/queries/use-entitlements";
 import { useModelPhotos } from "@/hooks/queries/use-model-photos";
@@ -152,7 +153,7 @@ const ChooseModelPhoto = ({
     <div className="min-w-0 space-y-3">
       <PeopleSourceSwitch value={source} onChange={setSource} disabled={isPending} />
       {source === "library" ? (
-        <LibraryModelPicker productType={category} value={value} disabled={isPending} onChange={onChosen} />
+        <LibraryModelPicker productType={modelPhotoTypeFor(category)} value={value} disabled={isPending} onChange={onChosen} />
       ) : (
         <div className="space-y-3">
           <UploadPhoto value={file} onChange={setFile} disabled={isPending} />
@@ -196,7 +197,8 @@ const ModelPhotoRow = ({
   onRemove: () => void;
 }) => {
   const { t } = useTranslation("common");
-  const { data: photos } = useModelPhotos("seller", productType, photoId !== undefined);
+  const { data: photos } = useModelPhotos("seller", modelPhotoTypeFor(productType), photoId !== undefined);
+  const onAPerson = goesOnAPerson(productType);
   const photo = photos?.find((item) => item.id === photoId);
   // Deleted, or no longer shared, since it was chosen: the run would refuse it.
   const gone = photoId !== undefined && photos !== undefined && !photo;
@@ -220,8 +222,8 @@ const ModelPhotoRow = ({
       <div className="min-w-0 flex-1 space-y-0.5">
         <p className="text-ink-900 truncate text-sm font-medium">{label}</p>
         <p className={cn("truncate text-xs", gone ? "text-amber-700 dark:text-amber-300" : "text-muted-foreground")}>
-          {photoId === undefined
-            ? t("workflowConfig.modelPhotoSelection.none")
+          {photoId === undefined || !onAPerson
+            ? t(onAPerson ? "workflowConfig.modelPhotoSelection.none" : "workflowConfig.modelPhotoSelection.notOnAPerson")
             : photo
               ? (modelAttributesLabel(photo.attributes) ?? photo.name)
               : gone
@@ -230,9 +232,11 @@ const ModelPhotoRow = ({
         </p>
         {unused && <p className="text-xs font-medium text-amber-700 dark:text-amber-300">{t("workflowConfig.modelPhotoSelection.notUsed")}</p>}
       </div>
-      <Button type="button" variant="outline" size="sm" className="shrink-0 px-3 hover:translate-y-0" disabled={locked} onClick={onChoose}>
-        {photoId === undefined ? t("workflowConfig.modelPhotoSelection.choose") : t("workflowConfig.modelPhotoSelection.change")}
-      </Button>
+      {onAPerson && (
+        <Button type="button" variant="outline" size="sm" className="shrink-0 px-3 hover:translate-y-0" disabled={locked} onClick={onChoose}>
+          {photoId === undefined ? t("workflowConfig.modelPhotoSelection.choose") : t("workflowConfig.modelPhotoSelection.change")}
+        </Button>
+      )}
       {photoId !== undefined && (
         <Button
           type="button"

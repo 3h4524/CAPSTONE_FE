@@ -565,8 +565,12 @@ export function AiShotOptions({
   const selectedVideoPack = videoPacks.find((pack) => pack.code === selectedPackCode);
   // A pack of Standard scenes only: no AI, character or shared mock-up.
   const isStandardPack = Boolean(selectedVideoPack?.scenes.every((scene) => scene.mode === "standard"));
+  // One of a template used before is only offered while a scene still starts from it.
   const currentApproved = allAssets.filter(
-    (asset) => asset.approvalStatus === "approved" && asset.approvedRevision === asset.revision
+    (asset) =>
+      asset.approvalStatus === "approved" &&
+      asset.approvedRevision === asset.revision &&
+      (!asset.outdated || effectiveChosenMockupIds.includes(asset.id) || rawScenes.some((scene) => scene.mockupId === asset.id))
   );
   const referencedSceneAssetIds = new Set(
     rawScenes

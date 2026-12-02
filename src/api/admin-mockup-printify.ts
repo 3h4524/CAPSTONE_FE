@@ -1,6 +1,6 @@
 import { api } from "@/api/client";
 import type { PrintifyBlueprint, PrintifyCatalog, PrintifyProvider } from "@/api/printify";
-import type { MockupTemplate } from "@/types/mockup-templates";
+import type { MockupTemplate, WrapPlace } from "@/types/mockup-templates";
 
 const base = "/api/admin/mockup-templates";
 
@@ -9,7 +9,7 @@ export type PrintifySide = "front" | "back" | "left" | "right";
 
 export type PrintifyTemplateJobStatus = "queued" | "running" | "done" | "failed";
 
-/** One Printify camera of a side: its bare white photo and the print area found on it, in its pixels. */
+/** One Printify camera of a side: its bare photo in the base color and the print area found on it, in its pixels. */
 export type PrintifyCameraCandidate = {
   camera: string;
   photoUrl: string;
@@ -19,6 +19,11 @@ export type PrintifyCameraCandidate = {
   y: number;
   width: number;
   height: number;
+  /** For a round product, the cylinder on the photo; `aspect` is the shape of the part printed there. */
+  curve?: { angle: number; aspect: number } | null;
+  /** For a round product, the part of the print the photo shows, as shares of it. */
+  printBox?: { x: number; y: number; width: number; height: number } | null;
+  place?: WrapPlace | null;
 };
 
 export type PrintifySideResult = {
@@ -27,9 +32,11 @@ export type PrintifySideResult = {
   candidates: PrintifyCameraCandidate[];
   /** Why no camera of this side could be used. */
   problem: string | null;
+  /** The cameras that could not be used, and why. */
+  rejected?: { camera: string; problem: string }[] | null;
 };
 
-/** A garment color as Printify photographs it, and the hex the white photo is recolored with to match it. */
+/** A garment color as Printify photographs it, and the hex the base photo is recolored with to match it. */
 export type PrintifyMeasuredColor = { name: string; photoHex: string; recolorHex: string };
 
 /** A job measuring a Printify product on throwaway products in the platform's Printify store. */
@@ -52,6 +59,10 @@ export type PrintifyTemplateJob = {
   warnings: string[];
   sizes: string[];
   createdAt: string;
+  /** The color of the photos: White, or the light color chosen when the provider makes none. */
+  baseColor?: string;
+  /** A round product (a mug), measured as a cylinder. */
+  curved?: boolean;
 };
 
 /** A garment color of a blueprint; a shared one is used by every blueprint without its own of that name. */
@@ -62,6 +73,7 @@ export const adminPrintifyKeys = {
   blueprints: (query: string) => [...adminPrintifyKeys.all, "blueprints", query] as const,
   providers: (blueprintId: number) => [...adminPrintifyKeys.all, "providers", blueprintId] as const,
   catalog: (blueprintId: number, providerId: number) => [...adminPrintifyKeys.all, "catalog", blueprintId, providerId] as const,
+  jobs: ["admin-mockup-printify", "jobs"] as const,
   job: (jobId: string) => [...adminPrintifyKeys.all, "job", jobId] as const,
   colors: (blueprintId: number) => [...adminPrintifyKeys.all, "colors", blueprintId] as const,
 };
@@ -76,19 +88,28 @@ export const getAdminPrintifyCatalog = async (blueprintId: number, providerId: n
   (await api.get<PrintifyCatalog>(`${base}/printify/blueprints/${blueprintId}/providers/${providerId}`)).data;
 
 /** Starts measuring a Printify product for a new template. */
-export const startPrintifyTemplateJob = async (input: { blueprintId: number; printProviderId: number; views: PrintifySide[]; colors: string[] }) =>
+export const startPrintifyTemplateJob = async (input: { blueprintId: number; printProviderId: number; views: PrintifySide[]; colors: string[]; baseColor?: string; curved?: boolean }) =>
   (await api.post<PrintifyTemplateJob>(`${base}/printify/jobs`, input)).data;
 
 /** Starts measuring more sides (not the front) or colors of a template already linked to Printify. */
-export const startPrintifyTemplateUpdateJob = async (templateId: string, input: { views: PrintifySide[]; colors: string[] }) =>
+export const startPrintifyTemplateUpdateJob = async (templateId: string, input: { views: PrintifySide[]; colors: string[]; baseColor?: string }) =>
   (await api.post<PrintifyTemplateJob>(`${base}/${templateId}/printify/jobs`, input)).data;
 
 export const getPrintifyTemplateJob = async (jobId: string, signal?: AbortSignal) =>
   (await api.get<PrintifyTemplateJob>(`${base}/printify/jobs/${jobId}`, { signal })).data;
 
+/** The jobs of the last hour no template was made from yet, the newest first. */
+export const listPrintifyTemplateJobs = async (signal?: AbortSignal) =>
+  (await api.get<PrintifyTemplateJob[]>(`${base}/printify/jobs`, { signal })).data;
+
+/** Forgets a job that is over, without making a template from it. */
+export const dismissPrintifyTemplateJob = async (jobId: string): Promise<void> => {
+  await api.delete(`${base}/printify/jobs/${jobId}`);
+};
+
 export type CreatePrintifyTemplateInput = {
-  /** The measured camera picked for each side. */
-  cameras: Partial<Record<PrintifySide, string>>;
+  /** The measured camera picked for each side, or for each place of a round product. */
+  cameras: Partial<Record<PrintifySide | WrapPlace, string>>;
   /** The measured colors to keep in the blueprint's colors. */
   colors: string[];
   /** A new template's name and product type. */
@@ -142,10 +163,33 @@ export const savedColorsToMeasure = (catalogColors: string[], saved: Pick<Printi
   return catalogColors.filter((color) => color.toLowerCase() !== "white" && names.has(color.toLowerCase())).slice(0, max);
 };
 
+/** Whether a provider makes White, the color a garment is photographed in whenever it can be. */
+export const makesWhite = (catalogColors: string[]) => catalogColors.some((color) => color.toLowerCase() === "white");
+
+/**
+ * The color to photograph a product made in no White in, for the admin to check: the one a linked template's photos
+ * are in, else Natural, the usual light color of a canvas bag. Null when neither is made, so the admin chooses.
+ */
+export const suggestedBaseColor = (
+  catalogColors: string[],
+  templateColor: string | null = null,
+  saved: Pick<PrintifyColorRow, "name" | "hex">[] = []
+) => {
+  const own = templateColor && saved.find((row) => row.hex.toLowerCase() === templateColor.toLowerCase())?.name;
+  const wanted = [own, "Natural"].flatMap((name) => (name ? [name.toLowerCase()] : []));
+  return wanted.map((name) => catalogColors.find((color) => color.toLowerCase() === name)).find(Boolean) ?? null;
+};
+
+/** Whether the sizes are a cup's ("11oz"), for the admin to check: its print then wraps around it. */
+export const looksRound = (sizes: string[]) => sizes.some((size) => /\d\s*oz\b/i.test(size));
+
 /** Whether a job is still working, so its progress is asked again. */
 export const isJobRunning = (job: Pick<PrintifyTemplateJob, "status"> | undefined) => job?.status === "queued" || job?.status === "running";
 
 const JOB_POLL_MS = 3000;
+
+/** How often the jobs left behind are asked again: while one works. */
+export const jobsPollInterval = (jobs: Pick<PrintifyTemplateJob, "status">[] | undefined) => (jobs?.some(isJobRunning) ? JOB_POLL_MS : false);
 
 /** How often a job's progress is asked again: until it is first read and while it works; never once it is done or failed. */
 export const jobPollInterval = (job: Pick<PrintifyTemplateJob, "status"> | undefined) => (job === undefined || isJobRunning(job) ? JOB_POLL_MS : false);

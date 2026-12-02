@@ -1,8 +1,8 @@
-import Link from "next/link";
 import type { TFunction } from "i18next";
 import { ArrowUpRight } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
+import { AppLink as Link } from "@/components/commons/layout/app-link";
 import {
   aiSummary,
   biggestDrop,

@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import Link from "next/link";
 import { Check, CheckCircle2, ExternalLink, KeyRound, Loader2, Printer, Search, ZoomIn } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
@@ -10,6 +9,7 @@ import {
   type PrintifyProduct, publishPrintifyProduct, searchPrintifyBlueprints, syncPrintifyProduct,
 } from "@/api/printify";
 import { ImageLightbox } from "@/components/commons/data-display/image-lightbox";
+import { AppLink as Link } from "@/components/commons/layout/app-link";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";

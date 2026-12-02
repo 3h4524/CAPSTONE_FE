@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CreditCard, LogOut, Settings, User } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
+import { AppLink as Link } from "@/components/commons/layout/app-link";
 import { UserAvatar } from "@/components/commons/layout/app-shell/account/user-avatar";
 import { Button } from "@/components/ui/button";
 import {

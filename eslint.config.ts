@@ -102,6 +102,12 @@ export default tseslint.config(
       "no-restricted-imports": [
         "error",
         {
+          paths: [
+            {
+              name: "next/link",
+              message: "Use AppLink from '@/components/commons/layout/app-link' to apply the route prefetch policy.",
+            },
+          ],
           patterns: [
             {
               group: ["../*"],

@@ -1,9 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
+import { AppLink as Link } from "@/components/commons/layout/app-link";
 import { Container } from "@/components/commons/layout/container";
 import { HeroPreview } from "@/components/landing/visuals/hero-preview";
 import { Button } from "@/components/ui/button";

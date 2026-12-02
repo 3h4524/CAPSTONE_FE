@@ -1,12 +1,12 @@
 "use client";
 
 import { type ReactNode, useEffect } from "react";
-import Link from "next/link";
 import { ChevronRight, KeyRound, Loader2, Store, TriangleAlert } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import { getPrintifyCatalog, getPrintifyConnection, getPrintifyDraft, getPrintifyProviders } from "@/api/printify";
 import { getEtsyDraft } from "@/api/shop";
+import { AppLink as Link } from "@/components/commons/layout/app-link";
 import { TaxonomyPicker } from "@/components/shop/etsy-publish-dialog";
 import { BlueprintPicker } from "@/components/shop/printify-publish-dialog";
 import { Button } from "@/components/ui/button";

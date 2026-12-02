@@ -2,10 +2,10 @@
 
 import { useRef, useState } from "react";
 import Image from "next/image";
-import Link from "next/link";
 import { Check, Sparkles } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
+import { AppLink as Link } from "@/components/commons/layout/app-link";
 import { GarmentColorSwatch } from "@/components/mockups/garment-color-picker";
 import { GenerateModelPhotoDialog } from "@/components/mockups/generate-model-photo-dialog";
 import {

@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import type { TFunction } from "i18next";
 import type { LucideIcon } from "lucide-react";
 import {
@@ -24,6 +23,7 @@ import { useTranslation } from "react-i18next";
 import { ArrowScroller } from "@/components/admin/subscription-plans/arrow-scroller";
 import { FeatureAdoptionCard } from "@/components/admin/subscription-plans/feature-adoption-card";
 import { PlanAiReviewSection } from "@/components/admin/subscription-plans/plan-ai-review-section";
+import { AppLink as Link } from "@/components/commons/layout/app-link";
 import { Card } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { formatShare, splitAiLabel } from "@/helpers/plan-adoption";

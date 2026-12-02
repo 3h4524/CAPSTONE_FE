@@ -1,11 +1,11 @@
 "use client";
 
 import { useMemo } from "react";
-import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import { RevenueTrendCard } from "@/components/admin/revenue/RevenueTrendCard";
+import { AppLink as Link } from "@/components/commons/layout/app-link";
 import { dashboardTrendFilter } from "@/helpers/revenue-trend";
 import { useRevenueCharts } from "@/hooks/queries/use-revenue";
 

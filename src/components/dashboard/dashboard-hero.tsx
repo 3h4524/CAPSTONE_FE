@@ -1,10 +1,10 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
 import { ArrowRight, Compass } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
+import { AppLink as Link } from "@/components/commons/layout/app-link";
 import { HERO_MERCH_FRAME, HERO_PRIMARY_ACTION } from "@/components/commons/layout/merch-hero";
 import { describeGreeting } from "@/helpers/seller-dashboard";
 import { useAuthStore } from "@/stores/auth";

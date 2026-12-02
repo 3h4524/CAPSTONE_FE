@@ -26,7 +26,7 @@ vi.mock("@/hooks/queries/use-model-photos", () => ({
   // The API lists a t-shirt's and a hoodie's model photos together for "apparel".
   useModelPhotos: (_scope: string, productType?: string) => ({
     data:
-      productType === "apparel"
+      productType === undefined || productType === "apparel"
         ? [
             { id: "ava", name: "Ava", baseImageUrl: "https://example.com/ava.jpg", attributes: null, isSystemTemplate: true },
             { id: "mia", name: "Mia", baseImageUrl: "https://example.com/mia.jpg", attributes: null, isSystemTemplate: false },
@@ -137,6 +137,32 @@ describe("ModelPhotoSelectionField", () => {
     await user.click(screen.getByRole("button", { name: "Remove the model photo for Apparel" }));
 
     expect(onChange).toHaveBeenCalledWith({});
+  });
+
+  it("offers no model photo for a product nobody wears or carries, but a choice can still be removed", async () => {
+    mocks.counts = { mug: 2 };
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<ModelPhotoSelectionField value={{ mug: "ava" }} onChange={onChange} />);
+
+    expect(within(rowOf("Mug")).getByText(/not worn or carried/i)).toBeInTheDocument();
+    expect(within(rowOf("Mug")).queryByRole("button", { name: /choose|change/i })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Remove the model photo for Mug" }));
+
+    expect(onChange).toHaveBeenCalledWith({});
+  });
+
+  it("offers every model photo for a tote bag, which is carried whatever the person wears", async () => {
+    mocks.counts = { tote_bag: 2 };
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<ModelPhotoSelectionField value={{}} onChange={onChange} />);
+
+    await user.click(within(rowOf("Tote bag")).getByRole("button", { name: "Choose" }));
+    await user.click(screen.getByRole("button", { name: "From model photos" }));
+    await user.click(screen.getByRole("radio", { name: /Ava/ }));
+
+    expect(onChange).toHaveBeenCalledWith({ tote_bag: "ava" });
   });
 
   it("asks for a batch before there is a product type to choose for", () => {

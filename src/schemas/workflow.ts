@@ -193,6 +193,26 @@ export const applyMockupConfigSchema = z.object({
       })
     )
     .optional(),
+  // Per template of a round product, the places it is printed on; one left out is printed on both sides of the handle.
+  templateWraps: z
+    .record(
+      z.string(),
+      z
+        .array(
+          z.object({
+            x: z.number(),
+            y: z.number(),
+            width: z.number().positive(),
+            height: z.number().positive(),
+            rotation: z.number(),
+            pattern: z
+              .object({ kind: z.enum(["grid", "brick_horizontal", "brick_vertical"]), spacingX: z.number().min(0), spacingY: z.number().min(0) })
+              .nullish(),
+          })
+        )
+        .min(1)
+    )
+    .optional(),
   // What the mock-ups are for: export only, or a Printify product (one Printify template per type).
   // A workflow saved before the choice existed is "zip".
   mockupTarget: z.enum(["zip", "printify"]).default("zip"),
@@ -542,12 +562,14 @@ export const publishPrintifyConfigSchema = z
     leadPhoto: z.enum(["printify", "apcs"]).optional(),
     // "mockup": the product is read from the approved mock-ups when the step runs. Unset, a node with a product keeps it.
     source: z.enum(["mockup", "manual"]).optional(),
+    // The product chosen on the node is made in no color to choose (a plain mug).
+    noColorOption: z.boolean().optional(),
   })
   .superRefine((value, context) => {
     if (value.source ? value.source === "mockup" : !value.blueprintId) return;
     if (!value.blueprintId) context.addIssue({ code: "custom", path: ["blueprintId"], message: i18n.t("workflowConfig.schema.chooseProductType") });
     else if (!value.printProviderId) context.addIssue({ code: "custom", path: ["printProviderId"], message: i18n.t("workflowConfig.schema.choosePrintProvider") });
-    else if (value.colors.length === 0 || value.sizes.length === 0)
+    else if ((value.colors.length === 0 && !value.noColorOption) || value.sizes.length === 0)
       context.addIssue({ code: "custom", path: ["colors"], message: i18n.t("workflowConfig.schema.chooseColorSize") });
   });
 

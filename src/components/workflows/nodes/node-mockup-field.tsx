@@ -22,6 +22,7 @@ import {
   readTemplatePlacements,
 } from "@/helpers/workflow-config";
 import { hasPrintifyDownstream } from "@/helpers/workflow-graph";
+import { readTemplateWraps } from "@/helpers/wrap-layout";
 import { useBatchProducts } from "@/hooks/queries/use-batch-products";
 import { useMockupTemplates } from "@/hooks/queries/use-mockup-templates";
 import { useWorkflowStore } from "@/stores/workflow";
@@ -144,13 +145,15 @@ export const NodeMockupField = ({ nodeId, data, disabled = false }: NodeMockupFi
               pending={false}
               productTypeCounts={counts}
               sampleDesignUrl={sampleDesignUrl}
-              onApply={(nextIds, nextColors, nextBackgrounds, nextPlacements) => {
+              initialTemplateWraps={readTemplateWraps(data.config.templateWraps)}
+              onApply={(nextIds, nextColors, nextBackgrounds, nextPlacements, nextWraps) => {
                 updateNodeConfig(nodeId, {
                   ...data.config,
                   mockupTemplateIds: nextIds,
                   templateColors: nextColors,
                   templateBackgrounds: nextBackgrounds,
                   templatePlacements: nextPlacements,
+                  templateWraps: nextWraps,
                 });
                 setOpen(false);
               }}

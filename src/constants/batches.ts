@@ -3,7 +3,7 @@ import type { ProductLine, ProductType } from "@/types/batches";
 export const productTypeLabels: Record<ProductType, string> = { tshirt: "T-shirt", hoodie: "Hoodie", mug: "Mug", poster: "Poster", tote_bag: "Tote bag", phone_case: "Phone case" };
 
 // A batch makes one product line, because each line prints, shows and sells its products its own way: a transparent
-// chest graphic, a mug wrap, a full-bleed poster or a tall phone case, each its own Printify product and Etsy listing.
+// chest graphic, a graphic on one side of a mug, a full-bleed poster or a tall phone case, each its own Printify product and Etsy listing.
 // T-shirts and hoodies share a line, so one design goes on both. Mirrors the backend's ProductLines.
 export const productLines = ["apparel", "bags", "drinkware", "wall_art", "phone_cases"] as const satisfies readonly ProductLine[];
 export const productLineTypes: Record<ProductLine, ProductType[]> = {
@@ -18,12 +18,12 @@ export const productLineOf = (type: string | null | undefined): ProductLine | nu
   productLines.find((line) => (productLineTypes[line] as string[]).includes((type ?? "").toLowerCase())) ?? null;
 
 // The design aspect ratios closest to each line's print area, the first the one a new run should use. A chest print is
-// taller than wide, a mug print wraps around the mug, a phone case is tall. Any ratio can still run: a design is fitted
+// taller than wide, a mug print is on one side of it, a phone case is tall. Any ratio can still run: a design is fitted
 // whole inside the print area, so one outside the list prints smaller and leaves space around it.
 export const productLineRatios: Record<ProductLine, { ratios: string[] }> = {
   apparel: { ratios: ["3:4", "1:1"] },
   bags: { ratios: ["1:1", "3:4"] },
-  drinkware: { ratios: ["16:9", "1:1"] },
+  drinkware: { ratios: ["1:1", "3:4"] },
   wall_art: { ratios: ["3:4", "4:3", "1:1"] },
   phone_cases: { ratios: ["9:16"] },
 };

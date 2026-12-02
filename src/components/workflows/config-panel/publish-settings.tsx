@@ -225,6 +225,13 @@ export function PrintifyPublishSettings({ node, disabled }: { node: WorkflowNode
   const toggle = (key: "colors" | "sizes", list: string[], value: string) =>
     patch({ [key]: list.includes(value) ? list.filter((item) => item !== value) : [...list, value] });
 
+  // A plain mug is made in no color to choose, so none is asked for.
+  const noColorOption = catalog.data ? catalog.data.colors.length === 0 : undefined;
+  useEffect(() => {
+    if (!disabled && noColorOption !== undefined && noColorOption !== (config.noColorOption === true)) patch({ noColorOption });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- patch is rebuilt each render; the catalog is what changes
+  }, [noColorOption, disabled, config.noColorOption]);
+
   const addMockups = publishToEtsy && config.addMockups !== false;
   const shopTitle = connection.data?.shopTitle;
 
@@ -307,9 +314,9 @@ export function PrintifyPublishSettings({ node, disabled }: { node: WorkflowNode
                 {catalog.isFetching && <p className="text-muted-foreground flex items-center gap-2 text-xs"><Loader2 className="size-3.5 animate-spin" />{t("workflowConfig.publish.loadingColorsSizes")}</p>}
                 {catalog.data && (
                   <>
-                    <PickerChips label={t("workflowConfig.publish.colors")} swatch options={catalog.data.colors} selected={colors}
+                    {catalog.data.colors.length > 0 && <PickerChips label={t("workflowConfig.publish.colors")} swatch options={catalog.data.colors} selected={colors}
                       actions={colors.length > 0 && <QuickAction label={t("workflowConfig.publish.clear")} onClick={() => patch({ colors: [] })} />}
-                      onToggle={(value) => toggle("colors", colors, value)} />
+                      onToggle={(value) => toggle("colors", colors, value)} />}
                     <PickerChips label={t("workflowConfig.publish.sizes")} options={catalogSizes} selected={sortSizes(sizes)}
                       actions={
                         <>

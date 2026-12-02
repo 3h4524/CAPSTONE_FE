@@ -8,6 +8,7 @@ import { GarmentColorSwatch } from "@/components/mockups/garment-color-picker";
 import { MockupKindBadge } from "@/components/mockups/mockup-kind-badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { previewFallbackFor } from "@/helpers/preview-fallback";
+import { coverPhoto, wrapPhotos } from "@/helpers/wrap-places";
 import type { MockupTemplate } from "@/types/mockup-templates";
 import { cn } from "@/utils/cn";
 
@@ -24,7 +25,8 @@ type MockupTemplateCardProps = {
 // The template's own photo, cropped square; the stored preview is used when there is one.
 const TemplateThumbnail = ({ template }: { template: MockupTemplate }) => {
   const [failed, setFailed] = useState(false);
-  const source = template.previewImageUrl ?? template.baseImageUrl;
+  const photo = coverPhoto(template);
+  const source = photo.previewImageUrl ?? photo.baseImageUrl;
 
   return failed || !source ? (
     <span aria-hidden="true" className={cn("size-14 shrink-0 rounded-lg bg-linear-to-br", previewFallbackFor(template.id))} />
@@ -59,7 +61,9 @@ export const MockupTemplateCard = ({ template, selected, onToggle, onFocusTempla
       <span className="text-muted-foreground mt-0.5 flex flex-wrap items-center gap-1.5 text-xs">
         <span className="line-clamp-2">{template.productType}</span>
         {template.allowRecolor && <span>· {t("batchSetup.mockup.recolorableLower")}</span>}
-        {template.views && template.views.length > 0 && <span>· {t("batchSetup.mockup.sides", { count: template.views.length + 1 })}</span>}
+        {template.views && template.views.length > 0 && (
+          <span>· {t(wrapPhotos(template).length > 0 ? "mockups.wrap.placeCount" : "batchSetup.mockup.sides", { count: template.views.length + 1 })}</span>
+        )}
         {(selected && colors.length > 0 ? colors : template.garmentColor ? [template.garmentColor] : []).map((hex) => (
           <GarmentColorSwatch key={hex} hex={hex} />
         ))}

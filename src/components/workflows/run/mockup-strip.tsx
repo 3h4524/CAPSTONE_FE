@@ -10,8 +10,11 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { garmentColorName } from "@/helpers/garment-colors";
 import { sideOfTemplate, type TemplateSide, viewOrder } from "@/helpers/mockup-sides";
+import { mockupViewLabel } from "@/helpers/mockup-template";
+import { personUseOf } from "@/helpers/product-person";
+import { leadOf, wrapPlaceLabel } from "@/helpers/wrap-places";
 import { useReviewMockupAsset } from "@/hooks/mutations/use-review-mockup-asset";
-import type { MockupView } from "@/types/mockup-templates";
+import type { MockupView, WrapPlace } from "@/types/mockup-templates";
 import type { MockupAsset } from "@/types/video-workflow";
 import { cn } from "@/utils/cn";
 
@@ -272,7 +275,7 @@ export const MockupStripCard = ({
 export type ProductMockupColor = {
   key: string;
   hex: string | null;
-  sides: { view: MockupView; asset: MockupAsset }[];
+  sides: { view: MockupView; asset: MockupAsset; place?: WrapPlace; productType?: string }[];
 };
 
 /** The mock-ups made on one garment template for a design: every color, each with its sides. */
@@ -302,7 +305,7 @@ export const groupProductMockups = (
       color = { key: colorKey, hex: SWATCH_PATTERN.test(colorKey) ? colorKey : null, sides: [] };
       card.colors.push(color);
     }
-    color.sides.push({ view, asset });
+    color.sides.push({ view, asset, place: side?.place, productType: side?.productType });
     cards.set(card.key, card);
   }
   return [...cards.values()].map((card) => ({
@@ -353,9 +356,9 @@ export const ProductMockupCard = ({
 }) => {
   const { t } = useTranslation("common");
   const [colorKey, setColorKey] = useState(card.colors[0]?.key);
-  const [view, setView] = useState<MockupView>("front");
+  const [view, setView] = useState<MockupView | null>(null);
   const color = card.colors.find((item) => item.key === colorKey) ?? card.colors[0];
-  const shown = color.sides.find((side) => side.view === view) ?? color.sides[0];
+  const shown = color.sides.find((side) => side.view === view) ?? leadOf(color.sides) ?? color.sides[0];
   const isOff = (key: string) => choice?.isOff(key) ?? false;
   const onColors = card.colors.filter((item) => !isOff(item.key));
   const status = statusOf(onColors.flatMap((item) => item.sides.map((side) => side.asset)));
@@ -365,7 +368,12 @@ export const ProductMockupCard = ({
     : (STATE[statusOf(color.sides.map((side) => side.asset))] ?? PENDING_STATE);
   const stateLabel = t(state.labelKey);
   const withSides = card.colors.some((item) => item.sides.length > 1);
-  const sideLabel = withSides ? t(SIDE_KEYS[shown.view]) : null;
+  // A mug's photos are named by their place on it.
+  const labelOf = (side: ProductMockupColor["sides"][number]) => {
+    if (side.place) return wrapPlaceLabel(side.place);
+    return personUseOf(side.productType) === "worn" ? t(SIDE_KEYS[side.view]) : mockupViewLabel(side.view, side);
+  };
+  const sideLabel = withSides ? labelOf(shown) : null;
   const warnings = [...new Set(color.sides.flatMap((side) => side.asset.warnings))];
   const colorName = (item: ProductMockupColor) =>
     item.hex ? garmentColorName(item.hex) : t("workflowEditor.mockupStrip.photoColor");
@@ -437,7 +445,7 @@ export const ProductMockupCard = ({
               sides={color.sides.map((side) => ({
                 view: side.view,
                 thumbnail: side.asset.previewUrl,
-                title: t(SIDE_KEYS[side.view]),
+                title: labelOf(side),
               }))}
             />
           )}

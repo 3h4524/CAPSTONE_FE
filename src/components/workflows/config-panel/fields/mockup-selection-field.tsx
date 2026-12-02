@@ -18,11 +18,13 @@ import type { TemplateBackgrounds } from "@/helpers/mockup-backgrounds";
 import { printifySelectionIssue, productTypeLabel, uncoveredProductTypes } from "@/helpers/mockup-template";
 import { readTemplateBackgrounds, readTemplateColors, readTemplatePlacements } from "@/helpers/workflow-config";
 import { hasPrintifyDownstream, type MockupTarget } from "@/helpers/workflow-graph";
+import { readTemplateWraps } from "@/helpers/wrap-layout";
+import { coverPhoto } from "@/helpers/wrap-places";
 import { useMockupTemplates } from "@/hooks/queries/use-mockup-templates";
 import { useRunProductTypeCounts, useWorkflowBatchId } from "@/hooks/use-run-product-types";
 import { useWorkflowStore } from "@/stores/workflow";
 import { useWorkflowRunStore } from "@/stores/workflow-run";
-import type { TemplatePlacements } from "@/types/mockup-templates";
+import type { TemplatePlacements, TemplateWraps } from "@/types/mockup-templates";
 import type { WorkflowNodeConfig } from "@/types/workflow";
 import { cn } from "@/utils/cn";
 
@@ -33,6 +35,8 @@ type MockupSelectionFieldProps = {
   templateBackgroundsName: string;
   /** Config key of where this workflow puts the design on each template. */
   templatePlacementsName: string;
+  /** Config key of the places each round product's template is printed on. */
+  templateWrapsName: string;
   /** Config key of what the mock-ups are for: "zip" or "printify". */
   targetName: string;
   value: string[];
@@ -51,13 +55,14 @@ const usePrintifyLocked = () =>
     return node ? hasPrintifyDownstream(node.id, state.nodes, state.edges) : false;
   });
 
-export const MockupSelectionField = ({ templateColorsName, templateBackgroundsName, templatePlacementsName, targetName, value, onChange }: MockupSelectionFieldProps) => {
+export const MockupSelectionField = ({ templateColorsName, templateBackgroundsName, templatePlacementsName, templateWrapsName, targetName, value, onChange }: MockupSelectionFieldProps) => {
   const { t } = useTranslation("common");
   const [open, setOpen] = useState(false);
   const { control, setValue } = useFormContext<WorkflowNodeConfig>();
   const templateColors = readTemplateColors(useWatch({ control, name: templateColorsName }));
   const templateBackgrounds = readTemplateBackgrounds(useWatch({ control, name: templateBackgroundsName }));
   const templatePlacements = readTemplatePlacements(useWatch({ control, name: templatePlacementsName }));
+  const templateWraps = readTemplateWraps(useWatch({ control, name: templateWrapsName }));
   const printifyLocked = usePrintifyLocked();
   const storedTarget: MockupTarget = useWatch({ control, name: targetName }) === "printify" ? "printify" : "zip";
   const target: MockupTarget = printifyLocked ? "printify" : storedTarget;
@@ -89,11 +94,12 @@ export const MockupSelectionField = ({ templateColorsName, templateBackgroundsNa
     ? uncoveredProductTypes(runTypes, selectedTemplates)
     : [];
 
-  const apply = (templateIds: string[], colorsByTemplate: TemplateColors, backgroundsByTemplate: TemplateBackgrounds, placements: TemplatePlacements) => {
+  const apply = (templateIds: string[], colorsByTemplate: TemplateColors, backgroundsByTemplate: TemplateBackgrounds, placements: TemplatePlacements, wraps: TemplateWraps) => {
     onChange(templateIds);
     setValue(templateColorsName, colorsByTemplate, { shouldDirty: true, shouldValidate: true });
     setValue(templateBackgroundsName, backgroundsByTemplate, { shouldDirty: true, shouldValidate: true });
     setValue(templatePlacementsName, placements, { shouldDirty: true, shouldValidate: true });
+    setValue(templateWrapsName, wraps, { shouldDirty: true, shouldValidate: true });
     setOpen(false);
   };
 
@@ -133,12 +139,13 @@ export const MockupSelectionField = ({ templateColorsName, templateBackgroundsNa
         <ul className="bg-card divide-y overflow-hidden rounded-lg border" aria-label={t("workflowConfig.mockupSelection.selectedTemplates")}>
           {selectedTemplates.map((template) => {
             const colors = template.allowRecolor ? (templateColors[template.id] ?? defaultTemplateColors(template)) : [];
+            const cover = coverPhoto(template);
             // Chosen for a product type the next run has nothing to make for: kept, but not used.
             const unused = productTypeCounts !== undefined && !(template.productType.toLowerCase() in productTypeCounts);
             return (
               <li key={template.id} className={cn("flex items-center gap-3 px-2.5 py-2", unused && "bg-ink-50/80")}>
                 <Image
-                  src={template.previewImageUrl ?? template.baseImageUrl}
+                  src={cover.previewImageUrl ?? cover.baseImageUrl}
                   alt=""
                   width={40}
                   height={40}
@@ -196,6 +203,7 @@ export const MockupSelectionField = ({ templateColorsName, templateBackgroundsNa
               initialTemplateColors={templateColors}
               initialTemplateBackgrounds={templateBackgrounds}
               initialTemplatePlacements={templatePlacements}
+              initialTemplateWraps={templateWraps}
               pending={false}
               productTypeCounts={productTypeCounts && Object.keys(productTypeCounts).length > 0 ? productTypeCounts : undefined}
               sampleDesignUrl={sampleDesignUrl}

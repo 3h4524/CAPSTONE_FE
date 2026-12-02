@@ -2,13 +2,14 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { Check, CheckCircle2, ExternalLink, KeyRound, Loader2, Printer, Search } from "lucide-react";
+import { Check, CheckCircle2, ExternalLink, KeyRound, Loader2, Printer, Search, ZoomIn } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import {
   createPrintifyProduct, getPrintifyCatalog, getPrintifyDraft, getPrintifyProviders, type PrintifyBlueprint, type PrintifyDraft,
   type PrintifyProduct, publishPrintifyProduct, searchPrintifyBlueprints, syncPrintifyProduct,
 } from "@/api/printify";
+import { ImageLightbox } from "@/components/commons/data-display/image-lightbox";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -440,14 +441,18 @@ export function BlueprintPicker({
     const timer = window.setTimeout(() => setDebounced(query.trim()), 300);
     return () => window.clearTimeout(timer);
   }, [query]);
+  // The product last picked here, whose pictures stay a click away; a value from before has only its name.
+  const [picked, setPicked] = useState<PrintifyBlueprint | null>(null);
+  const [viewed, setViewed] = useState<{ item: PrintifyBlueprint; index: number } | null>(null);
   const results = useQuery({ queryKey: [queryKey, debounced], queryFn: () => search(debounced), enabled: editing, staleTime: 60 * 60_000 });
 
   return (
     <div className="space-y-1.5 sm:col-span-2">
       <Label htmlFor="printify-blueprint">{t("shop.printifyPublish.productType")}</Label>
       {value && !editing ? (
-        <div className="border-ink-200 flex items-center justify-between gap-3 rounded-md border px-3 py-2 text-sm">
-          <span className="text-ink-800 truncate">{value.title}</span>
+        <div className="border-ink-200 flex items-center gap-3 rounded-md border px-3 py-2 text-sm">
+          {picked?.id === value.id && <BlueprintThumbnail item={picked} onView={() => setViewed({ item: picked, index: 0 })} />}
+          <span className="text-ink-800 min-w-0 flex-1 truncate">{value.title}</span>
           <button type="button" className="shrink-0 text-xs font-medium text-emerald-700 hover:underline dark:text-emerald-300" onClick={() => setEditing(true)}>{t("shop.etsyPublish.change")}</button>
         </div>
       ) : (
@@ -459,13 +464,12 @@ export function BlueprintPicker({
           {results.isFetching && <p className="text-ink-500 text-xs">{t("shop.etsyPublish.searching")}</p>}
           {results.isError && <p className="text-xs text-rose-700 dark:text-rose-300">{getErrorMessage(results.error)}</p>}
           {results.data && (
-            <ul className="border-ink-200 max-h-48 overflow-y-auto rounded-md border text-sm">
+            <ul className="border-ink-200 max-h-72 overflow-y-auto rounded-md border text-sm">
               {results.data.length === 0 && <li className="text-ink-500 px-3 py-2">{t("shop.printifyPublish.nothingMatches")}</li>}
               {results.data.map((item) => (
-                <li key={item.id}>
-                  <button type="button" className="hover:bg-ink-50 flex w-full items-center gap-2 px-3 py-1.5 text-left" onClick={() => { onChange(item); setEditing(false); }}>
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    {item.imageUrl ? <img src={item.imageUrl} alt="" className="size-8 shrink-0 rounded object-cover" /> : <span className="bg-ink-100 size-8 shrink-0 rounded" />}
+                <li key={item.id} className="hover:bg-ink-50 flex items-center gap-1 pl-3">
+                  <BlueprintThumbnail item={item} onView={() => setViewed({ item, index: 0 })} />
+                  <button type="button" className="flex min-w-0 flex-1 items-center gap-2 self-stretch py-1.5 pr-3 pl-2 text-left" onClick={() => { onChange(item); setPicked(item); setEditing(false); }}>
                     <span className="min-w-0 flex-1 truncate">{item.title}</span>
                     <span className="text-ink-400 shrink-0 text-xs">{item.brand} {item.model}</span>
                   </button>
@@ -475,7 +479,47 @@ export function BlueprintPicker({
           )}
         </>
       )}
+      <ImageLightbox
+        images={viewed ? blueprintPictures(viewed.item) : []}
+        index={viewed?.index ?? null}
+        onIndexChange={(index) => setViewed((current) => (current && index !== null ? { ...current, index } : null))}
+      />
     </div>
+  );
+}
+
+const THUMBNAIL_PX = 320;
+const LARGE_PX = 1200;
+
+// Printify keeps its pictures as photos of one to two megabytes; it gives a smaller copy when asked for a size.
+const sizedPicture = (url: string, pixels: number) =>
+  url.startsWith("https://images.printify.com/") && !url.includes("?") ? `${url}?s=${pixels}` : url;
+
+const blueprintPictures = (item: PrintifyBlueprint) => {
+  const urls = item.imageUrls?.length ? item.imageUrls : [item.imageUrl].filter((url) => url !== null);
+  const caption = [item.title, `${item.brand} ${item.model}`.trim()].filter(Boolean).join(" · ");
+  return urls.map((url) => ({
+    id: url,
+    url: sizedPicture(url, LARGE_PX),
+    thumbnailUrl: sizedPicture(url, THUMBNAIL_PX),
+    alt: item.title,
+    caption,
+  }));
+};
+
+/** A product's small picture, opened large by a click: choosing the product is beside it. */
+function BlueprintThumbnail({ item, onView }: { item: PrintifyBlueprint; onView: () => void }) {
+  const { t } = useTranslation("common");
+  if (!item.imageUrl) return <span className="bg-ink-100 my-1.5 size-12 shrink-0 rounded" />;
+  const label = t("shop.printifyPublish.viewBlueprint", { title: item.title });
+  return (
+    <button type="button" aria-label={label} title={label} onClick={onView} className="group relative my-1.5 size-12 shrink-0 cursor-zoom-in overflow-hidden rounded">
+      {/* eslint-disable-next-line @next/next/no-img-element -- Printify's product photo, shown as is */}
+      <img src={sizedPicture(item.imageUrl, THUMBNAIL_PX)} alt="" loading="lazy" className="size-full object-cover" />
+      <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+        <ZoomIn className="size-4 text-white" />
+      </span>
+    </button>
   );
 }
 

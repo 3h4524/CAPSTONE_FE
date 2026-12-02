@@ -316,6 +316,16 @@ describe("RunGroupPanel: once the videos started", () => {
     expect(screen.queryByRole("button", { name: "Approve mock-up" })).not.toBeInTheDocument();
   });
 
+  it("keeps the mock-ups of a template used before apart, to look at only", async () => {
+    mocks.assets = [mockup("front", "approved"), { ...mockup("old", "approved"), outdated: true }, { ...mockup("older", "rejected"), outdated: true }];
+    render(<RunGroupPanel />);
+
+    expect(screen.getByText("1 approved mock-up")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "2 mock-ups of a template used before" }));
+    expect(screen.getByText(/Nothing is printed or listed from them/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Approve mock-up" })).not.toBeInTheDocument();
+  });
+
   it("offers to resume a stopped run from where it stopped", async () => {
     mocks.group = { ...mocks.group!, status: "cancelled", revision: 6 };
     render(<RunGroupPanel />);

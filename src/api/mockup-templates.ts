@@ -1,4 +1,5 @@
 import { api } from "@/api/client";
+import type { Roundness } from "@/helpers/mockup-curve";
 import type {
   BatchMockupSelection,
   GarmentMaskPreview,
@@ -10,6 +11,8 @@ import type {
   MockupTemplate,
   MockupView,
   TemplatePlacements,
+  TemplateWraps,
+  WrapItem,
 } from "@/types/mockup-templates";
 
 /** Who manages the templates: a seller their own, an admin the shared ones every seller can use. */
@@ -41,9 +44,10 @@ export const applyBatchMockupTemplates = async (
   templateColors: Record<string, string[]> = {},
   templateBackgrounds: Record<string, Record<string, string>> = {},
   areaSources: Record<string, Record<string, MockupAreaSource>> = {},
-  templatePlacements: TemplatePlacements = {}
+  templatePlacements: TemplatePlacements = {},
+  templateWraps: TemplateWraps = {}
 ): Promise<BatchMockupSelection> =>
-  (await api.put<BatchMockupSelection>(`/api/batch-jobs/${batchJobId}/mockups`, { templateIds, garmentColors, templateColors, templateBackgrounds, areaSources, templatePlacements })).data;
+  (await api.put<BatchMockupSelection>(`/api/batch-jobs/${batchJobId}/mockups`, { templateIds, garmentColors, templateColors, templateBackgrounds, areaSources, templatePlacements, templateWraps })).data;
 
 export type SaveMockupTemplateInput = {
   name: string;
@@ -61,6 +65,8 @@ export type SaveMockupTemplateInput = {
   areas?: MockupArea[];
   /** On create: the photo is another side (`view`) of this template and is linked to it in the same save. */
   mainTemplateId?: string;
+  /** How round the product is (a mug); `angle` 0 for a flat one. Left out, a template stays as it is. */
+  roundness?: Roundness;
 };
 
 const toTemplateForm = (input: SaveMockupTemplateInput) => {
@@ -82,6 +88,10 @@ const toTemplateForm = (input: SaveMockupTemplateInput) => {
     );
   }
   if (input.mainTemplateId) form.append("mainTemplateId", input.mainTemplateId);
+  if (input.roundness) {
+    form.append("curveAngle", String(input.roundness.angle));
+    form.append("curveBow", String(input.roundness.bow));
+  }
   return form;
 };
 
@@ -138,6 +148,13 @@ export const saveMockupOverrides = async (
   overrides: { slotKey: string; override: MockupOverride; replacedMockupImageId?: string | null }[]
 ): Promise<GenerateAllMockupsResult> =>
   (await api.put<GenerateAllMockupsResult>(`/api/batch-jobs/${batchJobId}/mockups/overrides/bulk`, { overrides })).data;
+
+// Arranges one design on a round product's print apart from the job's arrangement; null goes back to the job's.
+export const saveDesignWrap = async (
+  batchJobId: string,
+  input: { designImageId: string; mockupTemplateId: string; items: WrapItem[] | null }
+): Promise<GenerateAllMockupsResult> =>
+  (await api.put<GenerateAllMockupsResult>(`/api/batch-jobs/${batchJobId}/mockups/wrap`, input)).data;
 
 // Puts one of the job's mock-ups back on the job's settings, or back at all when it was removed.
 export const resetMockupOverride = async (batchJobId: string, slotKey: string, replacedMockupImageId?: string | null): Promise<GenerateAllMockupsResult> =>

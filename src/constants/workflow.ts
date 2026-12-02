@@ -303,6 +303,7 @@ export const WORKFLOW_NODE_DEFINITIONS: Record<WorkflowNodeType, WorkflowNodeDef
         templateColorsName: "templateColors",
         templateBackgroundsName: "templateBackgrounds",
         templatePlacementsName: "templatePlacements",
+        templateWrapsName: "templateWraps",
         targetName: "mockupTarget",
         label: "Mock-up templates",
       },

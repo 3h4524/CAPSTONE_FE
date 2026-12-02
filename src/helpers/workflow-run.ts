@@ -2,11 +2,12 @@ import { BATCH_RUN_NODE_TYPES, PUBLISH_NODE_TYPES, RUNNABLE_NODE_TYPES, VIDEO_RU
 import { backgroundKeys, backgroundsFor, type TemplateBackgrounds } from "@/helpers/mockup-backgrounds";
 import { readProductConfigs } from "@/helpers/product-video-configs";
 import { readString, readStringArray, readTemplateBackgrounds, readTemplateColors, readTemplatePlacements } from "@/helpers/workflow-config";
+import { readTemplateWraps } from "@/helpers/wrap-layout";
 import { i18n } from "@/i18n/client";
 import { workflowNodeConfigSchemas } from "@/schemas/workflow";
 import type { MockupState, RunStep } from "@/stores/workflow-run";
 import type { BatchJobDetail, ImageProvider } from "@/types/batch-jobs";
-import type { GenerateAllMockupsResult, TemplatePlacements } from "@/types/mockup-templates";
+import type { GenerateAllMockupsResult, TemplatePlacements, TemplateWraps } from "@/types/mockup-templates";
 import type { WorkflowEdge, WorkflowIssue, WorkflowNode, WorkflowNodeConfig, WorkflowNodeStatus, WorkflowNodeType } from "@/types/workflow";
 
 export const ACTIVE_JOB_STATUSES = ["queued", "running", "paused"];
@@ -22,6 +23,8 @@ export type MockupSelection = {
   templateBackgrounds: TemplateBackgrounds;
   /** Where this workflow puts the design on a template; only the ones moved from the template's own. */
   templatePlacements?: TemplatePlacements;
+  /** How the design is arranged on a round product's print; only where it was changed. */
+  templateWraps?: TemplateWraps;
 };
 
 export type RunPlan = {
@@ -403,8 +406,11 @@ export const extractMockupSelection = (config: WorkflowNodeConfig): MockupSelect
       .map(([id, byColor]) => [id, backgroundsFor(byColor, backgroundKeys(templateColors[id] ?? []))] as const)
       .filter(([, byColor]) => Object.keys(byColor).length > 0)
   );
-  const templatePlacements = Object.fromEntries(
-    Object.entries(readTemplatePlacements(config.templatePlacements)).filter(([id]) => templateIds.includes(id))
+  // A position may be one of a template's other side, which only the templates themselves tell (see
+  // narrowMockupSelection); the backend leaves out any the selected templates have no photo for.
+  const templatePlacements = templateIds.length > 0 ? readTemplatePlacements(config.templatePlacements) : {};
+  const templateWraps = Object.fromEntries(
+    Object.entries(readTemplateWraps(config.templateWraps)).filter(([id]) => templateIds.includes(id))
   );
   return {
     templateIds,
@@ -412,6 +418,7 @@ export const extractMockupSelection = (config: WorkflowNodeConfig): MockupSelect
     templateColors,
     templateBackgrounds,
     ...(Object.keys(templatePlacements).length > 0 ? { templatePlacements } : {}),
+    ...(Object.keys(templateWraps).length > 0 ? { templateWraps } : {}),
   };
 };
 
@@ -421,7 +428,7 @@ export const extractMockupSelection = (config: WorkflowNodeConfig): MockupSelect
 // chosen again, when the picker drops them.
 export const narrowMockupSelection = (
   selection: MockupSelection,
-  templates: { id: string; productType: string }[],
+  templates: { id: string; productType: string; views?: { id: string }[] | null }[],
   productTypes: Record<string, number>
 ): MockupSelection => {
   const templateIds = selection.templateIds.filter((id) => {
@@ -430,12 +437,16 @@ export const narrowMockupSelection = (
     return type === undefined || type in productTypes;
   });
   const kept = <T>(byTemplate: Record<string, T>) => Object.fromEntries(Object.entries(byTemplate).filter(([id]) => templateIds.includes(id)));
+  // A template's positions are its own and those of its other sides.
+  const photoIds = templateIds.flatMap((id) => [id, ...(templates.find((template) => template.id === id)?.views ?? []).map((view) => view.id)]);
+  const keptPlacements = (byPhoto: TemplatePlacements) => Object.fromEntries(Object.entries(byPhoto).filter(([id]) => photoIds.includes(id)));
   return {
     ...selection,
     templateIds,
     templateColors: kept(selection.templateColors),
     templateBackgrounds: kept(selection.templateBackgrounds),
-    ...(selection.templatePlacements ? { templatePlacements: kept(selection.templatePlacements) } : {}),
+    ...(selection.templatePlacements ? { templatePlacements: keptPlacements(selection.templatePlacements) } : {}),
+    ...(selection.templateWraps ? { templateWraps: kept(selection.templateWraps) } : {}),
   };
 };
 

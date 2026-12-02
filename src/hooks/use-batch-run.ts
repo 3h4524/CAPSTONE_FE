@@ -127,7 +127,7 @@ export const saveRunMockupSelection = async (batchJobId: string): Promise<boolea
         return false;
       }
     }
-    await applyBatchMockupTemplates(batchJobId, selection.templateIds, selection.garmentColors, selection.templateColors, selection.templateBackgrounds, undefined, selection.templatePlacements);
+    await applyBatchMockupTemplates(batchJobId, selection.templateIds, selection.garmentColors, selection.templateColors, selection.templateBackgrounds, undefined, selection.templatePlacements, selection.templateWraps);
     return true;
   } catch (error) {
     showWorkflowActionToast("error", getErrorMessage(error));
@@ -290,7 +290,8 @@ export const useBatchRun = (activeWorkflowId: string | null, isEditorReady: bool
             plan.mockup.templateColors,
             plan.mockup.templateBackgrounds,
             undefined,
-            plan.mockup.templatePlacements
+            plan.mockup.templatePlacements,
+            plan.mockup.templateWraps
           );
         }
         // Stopping before this point leaves a draft job that the next run reuses; after it, the job is running.

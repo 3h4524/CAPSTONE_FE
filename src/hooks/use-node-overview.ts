@@ -35,7 +35,7 @@ export const useNodeOverview = (node: WorkflowNode): PanelStat[] => {
     // Drafts never started, so they are not runs (the Previous runs list leaves them out the same way).
     startedRunCount: jobs?.filter((item) => item.status.toLowerCase() !== "draft").length,
     templates,
-    assets,
+    assets: assets?.filter((asset) => !asset.outdated),
     job,
   });
 };

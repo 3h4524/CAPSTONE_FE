@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import { Pencil, Plus, Shirt } from "lucide-react";
 import { useFormContext, useWatch } from "react-hook-form";
@@ -13,9 +13,11 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { PanelEmptyState } from "@/components/workflows/config-panel/layout/panel-empty-state";
 import { PanelNotice } from "@/components/workflows/config-panel/layout/panel-notice";
+import { colorsForTemplates, templatesForBatch } from "@/helpers/batch-mockup-templates";
 import { defaultTemplateColors, type TemplateColors } from "@/helpers/garment-colors";
 import type { TemplateBackgrounds } from "@/helpers/mockup-backgrounds";
 import { printifySelectionIssue, productTypeLabel, uncoveredProductTypes } from "@/helpers/mockup-template";
+import { showWorkflowActionToast } from "@/helpers/toast";
 import { readTemplateBackgrounds, readTemplateColors, readTemplatePlacements } from "@/helpers/workflow-config";
 import { hasPrintifyDownstream, type MockupTarget } from "@/helpers/workflow-graph";
 import { readTemplateWraps } from "@/helpers/wrap-layout";
@@ -93,6 +95,18 @@ export const MockupSelectionField = ({ templateColorsName, templateBackgroundsNa
   const uncoveredTypes = runTypes && selectedTemplates.length > 0 && !printifyProblem
     ? uncoveredProductTypes(runTypes, selectedTemplates)
     : [];
+
+  // A template of a product type the run has none of was chosen for another batch: the selection follows this one, as
+  // choosing the batch does, also for a workflow saved before. A type left without one on purpose is left as it is.
+  const staleTypes = runTypes !== null && selectedTemplates.some((template) => !runTypes.includes(typeOf(template)));
+  useEffect(() => {
+    if (!staleTypes || !templates || !runTypes) return;
+    const ids = templatesForBatch(templates, value, runTypes, printify);
+    if (!ids) return;
+    onChange(ids);
+    setValue(templateColorsName, colorsForTemplates(templates, ids, templateColors), { shouldDirty: true, shouldValidate: true });
+    showWorkflowActionToast("info", t("workflowConfig.fields.mockupTemplatesFollowBatch"));
+  }, [staleTypes, templates, runTypes, value, printify, onChange, setValue, templateColorsName, templateColors, t]);
 
   const apply = (templateIds: string[], colorsByTemplate: TemplateColors, backgroundsByTemplate: TemplateBackgrounds, placements: TemplatePlacements, wraps: TemplateWraps) => {
     onChange(templateIds);

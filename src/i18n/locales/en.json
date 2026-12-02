@@ -2141,6 +2141,7 @@
         "productCount_other": "{{count}} products",
         "noBatches": "No batches yet. Create one on the Batches page, then choose it here.",
         "noPendingProducts": "This batch has no pending products. Add some on the Batches page before running.",
+        "mockupTemplatesFollowBatch": "Mock-up templates now match this batch's products. Check them in Apply mock-up.",
         "manageBatches": "Create or manage batches",
         "mineLabel": "{{name}} (mine)",
         "systemTemplate": "System template",
@@ -3537,6 +3538,7 @@
         "approvedMockupsOf": "Approved mock-ups of {{product}} · {{design}}"
       },
       "mockupStrip": {
+        "enlarge": "View {{name}} large",
         "showLater": "Show later mock-ups",
         "showEarlier": "Show earlier mock-ups",
         "approved": "Approved",

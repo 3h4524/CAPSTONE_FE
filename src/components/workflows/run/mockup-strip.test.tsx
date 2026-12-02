@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { MockupStripCard, ScrollStrip } from "@/components/workflows/run/mockup-strip";
+import { MockupStripCard, ProductMockupCard, ScrollStrip } from "@/components/workflows/run/mockup-strip";
 import type { MockupAsset } from "@/types/video-workflow";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -79,6 +79,47 @@ describe("MockupStripCard", () => {
   it("shows the first warning of the mock-up", () => {
     renderCard({ warnings: ["Artwork is small.", "Another"] });
     expect(screen.getByText("Artwork is small.")).toBeInTheDocument();
+  });
+
+  it("opens the picture large when it is clicked", async () => {
+    renderCard();
+    await userEvent.click(screen.getByRole("button", { name: "View Hero large" }));
+    expect(screen.getByRole("dialog", { name: "Hero · Black" })).toBeInTheDocument();
+  });
+});
+
+describe("ProductMockupCard", () => {
+  const card: ProductMockupCard = {
+    key: "template-1",
+    templateId: "template-1",
+    colors: [
+      {
+        key: "#FFFFFF",
+        hex: "#FFFFFF",
+        sides: [
+          { view: "front", asset: asset({ id: "white-front", variantKey: "#FFFFFF", previewUrl: "https://example.com/white-front.png" }) },
+          { view: "back", asset: asset({ id: "white-back", variantKey: "#FFFFFF", previewUrl: "https://example.com/white-back.png" }) },
+        ],
+      },
+      {
+        key: "#1A1A1A",
+        hex: "#1A1A1A",
+        sides: [{ view: "front", asset: asset({ id: "black-front", previewUrl: "https://example.com/black-front.png" }) }],
+      },
+    ],
+  };
+
+  it("opens the shown picture large, with every color and side of the product a step away", async () => {
+    render(
+      <ul>
+        <ProductMockupCard card={card} name="Cotton Tote" />
+      </ul>
+    );
+    await userEvent.click(screen.getByRole("button", { name: /^View Cotton Tote \(front\) large$/i }));
+    const dialog = screen.getByRole("dialog", { name: "Cotton Tote · White · Front" });
+    expect(dialog).toHaveTextContent("1 / 3");
+    await userEvent.keyboard("{ArrowRight}");
+    expect(screen.getByRole("dialog", { name: "Cotton Tote · White · Back" })).toHaveTextContent("2 / 3");
   });
 });
 

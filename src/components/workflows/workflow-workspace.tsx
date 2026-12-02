@@ -21,10 +21,12 @@ import { RUN_GROUP_PARAM } from "@/constants/run-group";
 import { SITE_CONFIG } from "@/constants/site";
 import { DEFAULT_WORKFLOW_DEFINITION, DEFAULT_WORKFLOW_NAME } from "@/constants/workflow";
 import { isDockedPanelOpen } from "@/helpers/assistant-display-mode";
+import { groupOfAnotherBatch, openRunOfAnotherBatch } from "@/helpers/open-run";
 import { showToast } from "@/helpers/toast";
 import { applyCompactDefaultLayoutIfStillVertical, resolveActiveWorkflowId } from "@/helpers/workflow-graph";
 import { runsPerDesign } from "@/helpers/workflow-run";
 import { useCreateWorkflow } from "@/hooks/mutations/use-create-workflow";
+import { useRunGroup } from "@/hooks/queries/use-run-group";
 import { useWorkflow } from "@/hooks/queries/use-workflow";
 import { useWorkflows } from "@/hooks/queries/use-workflows";
 import { BATCH_JOB_PARAM } from "@/hooks/use-batch-run";
@@ -154,7 +156,8 @@ export const WorkflowWorkspace = () => {
   }, [productId, resetProductDependentState, router]);
 
   // The open job belongs to one batch: choosing another batch on the same workflow closes it, so the steps
-  // stop showing that batch's designs and statuses. (Opening a workflow is not a change of batch.)
+  // stop showing that batch's designs and statuses, a group of runs started per design too. (Opening a workflow is
+  // not a change of batch.)
   useEffect(() => {
     const previous = previousBatch.current;
     previousBatch.current = { workflowId: loadedWorkflowId, batchId };
@@ -162,16 +165,31 @@ export const WorkflowWorkspace = () => {
     if (useWorkflowStore.getState().isRunning) return;
 
     const run = useWorkflowRunStore.getState();
-    if (!run.batchJobId || run.job?.batchId === batchId) return;
+    const params = new URLSearchParams(window.location.search);
+    if (!openRunOfAnotherBatch(run, batchId, params.has(RUN_GROUP_PARAM))) return;
     run.reset();
     resetProductDependentState();
-    const params = new URLSearchParams(window.location.search);
     params.delete("job");
     params.delete("then");
     params.delete("run");
+    params.delete(RUN_GROUP_PARAM);
     const query = params.toString();
     router.replace(query ? `/workflows?${query}` : "/workflows", { scroll: false });
   }, [loadedWorkflowId, batchId, resetProductDependentState, router]);
+
+  // A group of another batch can stay in the link (opened before, or a link kept): the steps show the batch chosen, so
+  // its designs are not shown under them, which would list none of this batch's.
+  const { data: openGroup } = useRunGroup(searchParams.get(RUN_GROUP_PARAM));
+  useEffect(() => {
+    if (!groupOfAnotherBatch(openGroup, batchId)) return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get(RUN_GROUP_PARAM) !== openGroup?.id) return;
+    params.delete(RUN_GROUP_PARAM);
+    params.delete(VIDEO_RUN_PARAM);
+    useWorkflowStore.getState().setVideoRunId(null);
+    const query = params.toString();
+    router.replace(query ? `/workflows?${query}` : "/workflows", { scroll: false });
+  }, [openGroup, batchId, router]);
 
   useEffect(() => {
     if (workflows && workflows.length === 0 && loadedWorkflowId) resetEditor();

@@ -231,6 +231,17 @@ describe("PrintifyRunStatus: a batch run", () => {
     expect(mocks.action.mock.calls[0]![0]).toEqual({ runId: "run-1", expectedRevision: 7, action: "retry" });
   });
 
+  it("retries Push to Printify of a design without a video, whose run Printify failed", async () => {
+    mocks.group = groupPrintify([{ ...design(0, printifyStep("failed", "Rejected.")), runStatus: "failed", videoStatus: null }]);
+    mocks.getRun.mockResolvedValue({ id: "run-0", revision: 3 });
+    renderWithQuery(<PrintifyRunStatus />);
+
+    await userEvent.click(screen.getByRole("button", { name: "Retry Push to Printify" }));
+
+    await waitFor(() => expect(mocks.action).toHaveBeenCalled());
+    expect(mocks.action.mock.calls[0]![0]).toEqual({ runId: "run-0", expectedRevision: 3, action: "retry" });
+  });
+
   it("offers no Printify retry for a design whose video failed too", () => {
     mocks.group = groupPrintify([design(0, printifyStep("failed", "Rejected."), "failed")]);
     renderWithQuery(<PrintifyRunStatus />);

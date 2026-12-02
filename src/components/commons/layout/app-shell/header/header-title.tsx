@@ -1,9 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { useTranslation } from "react-i18next";
 
 import { Logo } from "@/components/commons/icons/logo";
+import { AppLink as Link } from "@/components/commons/layout/app-link";
 import { useRouteTitle } from "@/hooks/use-route-title";
 
 export const HeaderTitle = () => {

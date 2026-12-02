@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import Link from "next/link";
 import { Check, ExternalLink, Loader2, Search, Store } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import { type EtsyDraft, getEtsyDraft, publishEtsyDraft, type PublishEtsyDraftResult, searchEtsyTaxonomy, type ShopDesign } from "@/api/shop";
+import { AppLink as Link } from "@/components/commons/layout/app-link";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";

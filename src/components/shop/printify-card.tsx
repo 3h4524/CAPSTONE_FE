@@ -1,11 +1,11 @@
 "use client";
 
-import Link from "next/link";
 import { AlertTriangle, KeyRound, Loader2, Printer, RefreshCw } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
 import { getPrintifyConnection, type PrintifyConnection } from "@/api/printify";
+import { AppLink as Link } from "@/components/commons/layout/app-link";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { useAuthStore } from "@/stores/auth";

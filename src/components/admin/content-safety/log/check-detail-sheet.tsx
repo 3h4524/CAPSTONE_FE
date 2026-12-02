@@ -1,7 +1,6 @@
 "use client";
 
 import { Fragment } from "react";
-import Link from "next/link";
 import { ArrowUpRight, ShieldCheck } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
@@ -14,6 +13,7 @@ import {
   PanelMessage,
   subjectLabel,
 } from "@/components/admin/content-safety/shared";
+import { AppLink as Link } from "@/components/commons/layout/app-link";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";

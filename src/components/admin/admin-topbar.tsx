@@ -1,10 +1,10 @@
 "use client";
 
-import Link from "next/link";
 import { Menu } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import { Logo } from "@/components/commons/icons/logo";
+import { AppLink as Link } from "@/components/commons/layout/app-link";
 import { NotificationBell } from "@/components/commons/layout/app-shell/notifications/notification-bell";
 import {
   Breadcrumb,

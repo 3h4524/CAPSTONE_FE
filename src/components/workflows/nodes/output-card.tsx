@@ -1,9 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 
+import { AppLink as Link } from "@/components/commons/layout/app-link";
 import { NodeFrame } from "@/components/workflows/nodes/node-frame";
 import { NodeReadonlyText } from "@/components/workflows/nodes/node-readonly-text";
 import { readPrintifyProducts } from "@/helpers/printify-source";

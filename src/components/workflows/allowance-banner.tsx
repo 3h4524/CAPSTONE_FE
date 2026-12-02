@@ -1,9 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { Gauge } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
+import { AppLink as Link } from "@/components/commons/layout/app-link";
 import { allowanceLine, allowanceResetLine, orderAllowances, remaining } from "@/helpers/allowance";
 import { SUBSCRIPTION_PATH } from "@/helpers/plan-errors";
 import { useAllowances } from "@/hooks/queries/use-allowances";

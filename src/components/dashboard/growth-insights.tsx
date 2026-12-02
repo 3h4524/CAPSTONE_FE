@@ -1,12 +1,12 @@
 "use client";
 
 import { useMemo } from "react";
-import Link from "next/link";
 import type { TFunction } from "i18next";
 import { ArrowUpRight, ChartNoAxesCombined, CircleDollarSign, Lightbulb, Search, Sparkles, Target } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import { listSellerOpportunities, type SellerOpportunity } from "@/api/market-opportunities";
+import { AppLink as Link } from "@/components/commons/layout/app-link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";

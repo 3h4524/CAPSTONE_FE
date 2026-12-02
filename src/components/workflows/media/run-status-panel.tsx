@@ -157,8 +157,10 @@ const GroupPrintifyStatus = ({ batch }: { batch: GroupPrintify }) => {
     <p className="text-sm font-medium">{summary}</p>
     {batch.targets.map(target => {
       const step = target.printify!;
-      // Retried alone only while the video did not fail: the server retries a failed video with it otherwise.
-      const canRetry = step.status === "failed" && videoStatusOf(target) !== "failed" && target.runStatus !== "cancelled";
+      // Retried alone only while the video did not fail: the server retries a failed video with it otherwise. A design
+      // without a video (its video status is null) has only Printify to retry, although Printify failed its whole run.
+      const videoFailed = target.videoStatus === null ? false : videoStatusOf(target) === "failed";
+      const canRetry = step.status === "failed" && !videoFailed && target.runStatus !== "cancelled";
       return <div key={target.key} className="border-ink-200 space-y-1.5 rounded-md border px-3 py-2 text-xs">
         <p className="flex items-center justify-between gap-2">
           <span className="text-ink-800 truncate font-medium">{target.designLabel} · {target.productName}</span>

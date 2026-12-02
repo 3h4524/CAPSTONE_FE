@@ -2141,6 +2141,7 @@
         "productCount_other": "{{count}} sản phẩm",
         "noBatches": "Chưa có lô sản phẩm nào. Hãy tạo ở trang Lô sản phẩm rồi chọn tại đây.",
         "noPendingProducts": "Lô này không có sản phẩm nào đang chờ. Hãy thêm ở trang Lô sản phẩm trước khi chạy.",
+        "mockupTemplatesFollowBatch": "Đã đổi mẫu mock-up cho khớp với sản phẩm của lô này. Hãy xem lại ở bước Apply mock-up.",
         "manageBatches": "Tạo hoặc quản lý lô sản phẩm",
         "mineLabel": "{{name}} (của tôi)",
         "systemTemplate": "Mẫu hệ thống",
@@ -3536,6 +3537,7 @@
         "approvedMockupsOf": "Mock-up đã duyệt của {{product}} · {{design}}"
       },
       "mockupStrip": {
+        "enlarge": "Xem lớn {{name}}",
         "showLater": "Xem các mock-up sau",
         "showEarlier": "Xem các mock-up trước",
         "approved": "Đã duyệt",

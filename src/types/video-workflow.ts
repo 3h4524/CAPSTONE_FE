@@ -54,7 +54,25 @@ export interface VideoOverlay {
   fontScale: number;
   textColor: string;
   backgroundColor: string;
+  /** How the text comes in, lives and goes; absent on overlays saved before text animations (they fade). */
+  animation?: TextAnimation | null;
 }
+/** The text animations the video composition draws (OVERLAY_ANIMATIONS in `video-composition.tsx`). */
+export const TEXT_ANIMATIONS = [
+  "fade",
+  "pop",
+  "slide_up",
+  "bounce",
+  "typewriter",
+  "word_pop",
+  "highlight",
+  "neon",
+  "stamp",
+  "pulse",
+  "shine",
+  "glitch",
+] as const;
+export type TextAnimation = (typeof TEXT_ANIMATIONS)[number];
 export interface VideoMusicConfig {
   trackId: string;
   startFrame: number;

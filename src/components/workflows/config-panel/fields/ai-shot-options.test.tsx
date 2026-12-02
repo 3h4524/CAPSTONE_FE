@@ -47,6 +47,9 @@ vi.mock("@/hooks/mutations/use-workflow-run-action", () => ({
 vi.mock("@/components/workflows/media/video-timeline-editor", () => ({
   VideoTimelineEditor: () => null,
 }));
+vi.mock("@/components/workflows/media/background-music-field", () => ({
+  BackgroundMusicField: () => null,
+}));
 vi.mock("@/hooks/use-query-client", () => ({
   useAppQueryClient: () => ({ invalidateQueries: vi.fn() }),
 }));
@@ -379,11 +382,11 @@ describe("AiShotOptions start frame of a style with a person", () => {
 
   it("offers only lifestyle images for Product On Model", async () => {
     aiTemplates = [{
-      code: "lifestyle_in_use", version: 1, name: "Product On Model", description: "On a model.", requiresLifestyle: true,
-      requiresDetail: false, defaults: { ...scene("ai"), templateCode: "lifestyle_in_use" }, allowedSettings: {},
+      code: "product_on_model_reference", version: 1, name: "Product On Model", description: "On a model.", requiresLifestyle: true,
+      requiresDetail: false, defaults: { ...scene("ai"), templateCode: "product_on_model_reference" }, allowedSettings: {},
     }];
     assets = [image("hero", "Hero"), image("model", "Lifestyle")];
-    renderWithScene("ai", { templateCode: "lifestyle_in_use", mockupId: "model" });
+    renderWithScene("ai", { templateCode: "product_on_model_reference", mockupId: "model" });
 
     await userEvent.click(screen.getByRole("button", { name: /start frame for scene 1/ }));
     const picker = await screen.findByRole("dialog");
@@ -417,8 +420,8 @@ describe("AiShotOptions retired templates", () => {
 
   // The server no longer offers them, so a scene saved with one moves to the closest template still offered.
   it.each([
-    ["creator_pov_ugc", "lifestyle_in_use"],
-    ["everyday_story_moment", "lifestyle_in_use"],
+    ["creator_pov_ugc", "product_on_model_reference"],
+    ["everyday_story_moment", "product_on_model_reference"],
     ["signature_product_reveal", "cinematic_showcase_reference"],
     ["cinematic_product_showcase", "cinematic_showcase_reference"],
     ["fabric_glide_detail", "fabric_glide_reference"],
@@ -435,6 +438,21 @@ describe("AiShotOptions retired templates", () => {
     const [saved] = useWorkflowStore.getState().nodes[1]!.data.config.aiScenes as AiVideoSceneOptions[];
     expect(saved!.templateCode).toBe(current);
     expect(saved!.subtemplateCode).not.toBe("anything");
+  });
+
+  // Product On Model is now made from the model photo as a reference: the opening-frame version is hidden, and a scene
+  // saved with it keeps its shot, since both versions have the same ones.
+  it("moves a scene saved with the opening-frame Product On Model to the reference version, keeping its shot", () => {
+    const input = { id: "input", type: "workflow", position: { x: 0, y: 0 },
+      data: { type: "product-input", config: { productId: "product", batchId: "" } } } as unknown as WorkflowNode;
+    const video = { id: "video", type: "workflow", position: { x: 0, y: 0 },
+      data: { type: "generate-video", config: { mode: "ai_shot", aiScenes: [{ ...scene("ai"), templateCode: "lifestyle_in_use", subtemplateCode: "brand_focus" }] } } } as unknown as WorkflowNode;
+    useWorkflowStore.setState({ nodes: [input, video] });
+    render(<AiShotOptions nodeId="video" disabled={false} onChange={vi.fn()} />);
+
+    const [saved] = useWorkflowStore.getState().nodes[1]!.data.config.aiScenes as AiVideoSceneOptions[];
+    expect(saved!.templateCode).toBe("product_on_model_reference");
+    expect(saved!.subtemplateCode).toBe("brand_focus");
   });
 });
 

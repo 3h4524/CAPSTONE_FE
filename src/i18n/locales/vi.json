@@ -2637,7 +2637,7 @@
       },
       "aiBackground": {
         "title": "Background chung",
-        "description": "Các cảnh tạo bằng reference-to-video (Cinematic Product Showcase, Fabric Glide Detail, Macro Detail Reveal, Product On Model (Reference), Lights On Reveal, Fabric Orbit Close-Up) được quay trong bối cảnh này. Các cảnh khác giữ nền của ảnh gốc.",
+        "description": "Các cảnh tạo bằng reference-to-video (Cinematic Product Showcase, Fabric Glide Detail, Macro Detail Reveal, Product On Model, Lights On Reveal, Fabric Orbit Close-Up) được quay trong bối cảnh này. Các cảnh khác giữ nền của ảnh gốc.",
         "usedBy_other": "Dùng cho {{count}} cảnh",
         "unused": "Chưa có cảnh nào dùng",
         "change": "Đổi",
@@ -3849,6 +3849,7 @@
         "previewProductAria": "Sản phẩm {{index}}: {{name}}",
         "previewSceneAi": "AI",
         "previewScenePhoto": "Photo motion",
+        "previewFullVideo": "Video tổng",
         "previewPlayScene": "Phát {{scene}}",
         "previewExpandVideo": "Phóng to video",
         "previewExpandScene": "Phóng to {{scene}}",
@@ -4448,6 +4449,8 @@
         "saveChanges": "Lưu thay đổi",
         "editingTools": "Công cụ chỉnh sửa video",
         "tools": {
+          "text": "Văn bản",
+          "textHint": "Mẫu chữ có hiệu ứng",
           "headline": "Tiêu đề",
           "headlineHint": "Tiêu đề xuyên suốt các cảnh",
           "cta": "CTA",
@@ -4467,7 +4470,7 @@
         "selectElement": "Chọn một thành phần",
         "selectElementHint": "Chọn chữ, nhạc hoặc chuyển cảnh để chỉnh cài đặt.",
         "chooseOption": "Chọn một tùy chọn",
-        "chooseOptionHint": "Chọn Nhạc hoặc Chuyển cảnh ở trên để chọn nội dung muốn thêm.",
+        "chooseOptionHint": "Chọn Văn bản, Nhạc hoặc Chuyển cảnh ở trên để chọn nội dung muốn thêm.",
         "framePosition": "Vị trí khung hình",
         "sceneLabel": "Cảnh {{scene}}",
         "framePositionHint": "Điều chỉnh phần hiển thị của video AI. Bản xem trước khớp với bản dựng cuối.",
@@ -4482,7 +4485,89 @@
         "frameRotationAria": "Góc xoay khung {{frame}} (độ)",
         "frameRotationDialAria": "Núm xoay khung {{frame}}",
         "framePositionAria": "Vị trí {{axis}} của khung {{frame}}",
+        "textAnimations": {
+          "fade": "Mờ dần",
+          "pop": "Bật nảy",
+          "slide_up": "Trượt lên",
+          "bounce": "Rơi nảy",
+          "typewriter": "Đánh máy",
+          "word_pop": "Từng chữ",
+          "highlight": "Bút dạ quang",
+          "neon": "Đèn neon",
+          "stamp": "Đóng dấu",
+          "pulse": "Nhịp đập",
+          "shine": "Lấp lánh",
+          "glitch": "Nhiễu sóng"
+        },
+        "textTemplates": {
+          "title": "Mẫu văn bản",
+          "description": "Rê chuột vào mẫu để xem hiệu ứng, bấm để thêm. Đổi nội dung, màu và hiệu ứng trong phần cài đặt của chữ.",
+          "full": "Mỗi video có tối đa 12 văn bản. Xóa bớt một cái để thêm cái mới.",
+          "add": "Thêm văn bản {{name}}",
+          "items": {
+            "pop_title": {
+              "name": "Tiêu đề bật nảy",
+              "sample": "Bộ sưu tập mới"
+            },
+            "kinetic_words": {
+              "name": "Chữ chuyển động",
+              "sample": "Nổi bật. Cá tính."
+            },
+            "marker": {
+              "name": "Bút dạ quang",
+              "sample": "Bán chạy nhất"
+            },
+            "neon": {
+              "name": "Biển neon",
+              "sample": "Tỏa sáng"
+            },
+            "typewriter": {
+              "name": "Máy đánh chữ",
+              "sample": "Thiết kế bằng cả trái tim"
+            },
+            "slide_caption": {
+              "name": "Chú thích trượt",
+              "sample": "Mặc đẹp mỗi ngày"
+            },
+            "bounce_tag": {
+              "name": "Nhãn rơi nảy",
+              "sample": "Phiên bản giới hạn"
+            },
+            "glitch": {
+              "name": "Tiêu đề nhiễu",
+              "sample": "Drop 01"
+            },
+            "sale_stamp": {
+              "name": "Tem giảm giá",
+              "sample": "Giảm 50%"
+            },
+            "shop_pulse": {
+              "name": "Nút nhấp nháy",
+              "sample": "Mua ngay"
+            },
+            "shine_badge": {
+              "name": "Huy hiệu lấp lánh",
+              "sample": "Hàng mới về"
+            },
+            "classic": {
+              "name": "Cổ điển",
+              "sample": "Tiêu đề của bạn"
+            }
+          }
+        },
+        "textTrack": {
+          "clipAria": "Văn bản: {{text}}. Kéo để di chuyển, hoặc dùng phím mũi tên",
+          "clipHint": "Kéo để di chuyển · kéo mép để thu ngắn hoặc kéo dài",
+          "startAria": "Điểm bắt đầu của văn bản {{text}}",
+          "endAria": "Điểm kết thúc của văn bản {{text}}"
+        },
         "overlay": {
+          "select": "Chọn văn bản: {{text}}",
+          "animation": "Hiệu ứng",
+          "textColor": "Màu chữ",
+          "backgroundColor": "Màu nền",
+          "markerColor": "Màu tô nổi bật",
+          "size": "Cỡ chữ",
           "callToAction": "Lời kêu gọi hành động",
           "description": "Hiển thị trên bất kỳ khoảng cảnh nào.",
           "text": "Chữ",
@@ -4514,7 +4599,13 @@
           "start": "Bắt đầu (giây)",
           "sourceOffset": "Độ lệch nguồn",
           "loop": "Lặp nhạc nền",
-          "chooseTrack": "Chọn một bản nhạc có bản quyền từ thư viện."
+          "chooseTrack": "Chọn một bản nhạc có bản quyền từ thư viện.",
+          "background": "Nhạc nền",
+          "choose": "Chọn nhạc nền",
+          "preview": "Nghe thử {{name}}",
+          "stopPreview": "Dừng nghe thử {{name}}",
+          "previewFailed": "Không phát được {{name}}.",
+          "loading": "Đang tải thư viện nhạc…"
         },
         "transitionEffects": "Hiệu ứng chuyển cảnh cho Cảnh {{scene}}",
         "transitionNames": {

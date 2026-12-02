@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { i18n } from "@/i18n/client";
+import { TEXT_ANIMATIONS } from "@/types/video-workflow";
 import type { WorkflowNodeConfig, WorkflowNodeType } from "@/types/workflow";
 
 const AI_ADVANCED_CONTROLS_ENABLED = false;
@@ -88,6 +89,7 @@ const videoOverlaySchema = z
     fontScale: z.number().finite().min(0.02).max(0.2),
     textColor: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
     backgroundColor: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
+    animation: z.enum(TEXT_ANIMATIONS).nullable().optional(),
   })
   .superRefine((overlay, ctx) => {
     if (overlay.endFrame - overlay.startFrame < 15)

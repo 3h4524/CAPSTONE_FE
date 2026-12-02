@@ -16,6 +16,11 @@ describe("videoSyncedStatus", () => {
     expect(videoSyncedStatus("approval-gate", undefined, true, "review")).toMatchObject({ status: "waiting_for_input", stage: "Review mock-ups" });
   });
 
+  it("shows Mockup Approval as done once the batch video run went past it, with no single video run open", () => {
+    expect(videoSyncedStatus("approval-gate", undefined, true, "done")).toMatchObject({ status: "success", progress: 100 });
+    expect(videoSyncedStatus("generate-video", undefined, true, "done")).toMatchObject({ status: "idle" });
+  });
+
   it("does not let a phase hide what the video run says about the step", () => {
     const step = { status: "succeeded", stage: null, progress: 100 } as Parameters<typeof videoSyncedStatus>[1];
     expect(videoSyncedStatus("approval-gate", step, true, "review")).toMatchObject({ status: "success" });

@@ -2,7 +2,8 @@
 import { useEffect, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 
-import { showWorkflowActionToast } from "@/helpers/toast";
+import { getErrorMessage } from "@/helpers/error-message";
+import { showToast, showWorkflowActionToast } from "@/helpers/toast";
 import { hasListingSteps, isBatchRunNode, isServerRunNode, toCanvasStatus } from "@/helpers/workflow-run";
 import { useStartWorkflowRun } from "@/hooks/mutations/use-start-workflow-run";
 import { useWorkflowRunAction } from "@/hooks/mutations/use-workflow-run-action";
@@ -43,12 +44,13 @@ export const useWorkflowRuntime = () => {
     if (urlRunId && urlRunId !== stored) setVideoRunId(urlRunId);
     else if (!urlRunId && previous && stored === previous) setVideoRunId(null);
   }, [urlRunId, setVideoRunId]);
-  const startRun = () => {
+  // `onFailed` is called when no run was started, so a caller waiting for it can stop waiting.
+  const startRun = (onFailed?: () => void) => {
     const state = useWorkflowStore.getState();
-    if (!state.workflowId) return;
-    if (state.isDirty) { showWorkflowActionToast("warning", "Save your configuration before running."); return; }
+    if (!state.workflowId) { onFailed?.(); return; }
+    if (state.isDirty) { showWorkflowActionToast("warning", "Save your configuration before running."); onFailed?.(); return; }
     const listingStreamId = hasListingSteps(state.nodes) ? openListingStream() : undefined;
-    start({ workflowId: state.workflowId, revision: state.revision, key: uuid(), listingStreamId }, { onSuccess: result => {
+    start({ workflowId: state.workflowId, revision: state.revision, key: uuid(), listingStreamId }, { onError: error => { showToast("error", getErrorMessage(error)); onFailed?.(); }, onSuccess: result => {
       // The listing is written while the run starts. Failing it does not stop a video, so it is easy to miss.
       if (result.nodes.some(node => node.nodeType === "generate-listing" && node.status === "failed"))
         showWorkflowActionToast("warning", `Listing content could not be generated. Open the Listing content node to try again${result.status === "failed" ? "." : "; the video steps go on."}`);
@@ -89,13 +91,16 @@ type SyncedStatus = Pick<WorkflowNodeData, "status" | "stage" | "progress">;
  * - `preparing`: the mock-ups are being stored as video sources, so there is nothing to review yet (manual mode).
  * - `approving`: the server approves the mock-ups by itself and makes the model photos (automatic mode).
  * - `review`: the mock-ups are there to review; any model photos still being made arrive in them one by one (manual mode).
+ * - `done`: the batch video run went past Mockup Approval (its videos started, or it finished): the step is done, even
+ *   though no single video run is open to say so.
  */
-export type MockupApprovalPhase = "preparing" | "approving" | "review";
+export type MockupApprovalPhase = "preparing" | "approving" | "review" | "done";
 
 const APPROVAL_PHASE_STATUS: Record<MockupApprovalPhase, SyncedStatus> = {
   preparing: { status: "running", stage: "Preparing mock-ups", progress: 0 },
   approving: { status: "running", stage: "Approving mock-ups", progress: 0 },
   review: { status: "waiting_for_input", stage: "Review mock-ups", progress: 0 },
+  done: { status: "success", stage: null, progress: 100 },
 };
 
 /**

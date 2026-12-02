@@ -2637,7 +2637,7 @@
       },
       "aiBackground": {
         "title": "Shared background",
-        "description": "Scenes made with reference-to-video (Cinematic Product Showcase, Fabric Glide Detail, Macro Detail Reveal, Product On Model (Reference), Lights On Reveal, Fabric Orbit Close-Up) are filmed in this place. Other scenes keep the background of their own image.",
+        "description": "Scenes made with reference-to-video (Cinematic Product Showcase, Fabric Glide Detail, Macro Detail Reveal, Product On Model, Lights On Reveal, Fabric Orbit Close-Up) are filmed in this place. Other scenes keep the background of their own image.",
         "usedBy_one": "Used by {{count}} scene",
         "usedBy_other": "Used by {{count}} scenes",
         "unused": "No scene uses it yet",
@@ -3850,6 +3850,7 @@
         "previewProductAria": "Product {{index}}: {{name}}",
         "previewSceneAi": "AI",
         "previewScenePhoto": "Photo motion",
+        "previewFullVideo": "Full video",
         "previewPlayScene": "Play {{scene}}",
         "previewExpandVideo": "Expand video",
         "previewExpandScene": "Expand {{scene}}",
@@ -4449,6 +4450,8 @@
         "saveChanges": "Save changes",
         "editingTools": "Video editing tools",
         "tools": {
+          "text": "Text",
+          "textHint": "Animated text styles",
           "headline": "Headline",
           "headlineHint": "Title across scenes",
           "cta": "CTA",
@@ -4468,7 +4471,7 @@
         "selectElement": "Select an element",
         "selectElementHint": "Choose text, music, or a transition to edit its settings.",
         "chooseOption": "Choose an option",
-        "chooseOptionHint": "Select Music or Transition above to choose what you want to add.",
+        "chooseOptionHint": "Select Text, Music or Transition above to choose what you want to add.",
         "framePosition": "Frame position",
         "sceneLabel": "Scene {{scene}}",
         "framePositionHint": "Adjust the visible part of the AI video. The preview matches the final render.",
@@ -4483,7 +4486,89 @@
         "frameRotationAria": "{{frame}} frame rotation in degrees",
         "frameRotationDialAria": "{{frame}} frame rotation dial",
         "framePositionAria": "{{frame}} frame {{axis}} position",
+        "textAnimations": {
+          "fade": "Fade",
+          "pop": "Pop",
+          "slide_up": "Slide up",
+          "bounce": "Bounce drop",
+          "typewriter": "Typewriter",
+          "word_pop": "Word by word",
+          "highlight": "Marker sweep",
+          "neon": "Neon glow",
+          "stamp": "Stamp",
+          "pulse": "Pulse",
+          "shine": "Shine",
+          "glitch": "Glitch"
+        },
+        "textTemplates": {
+          "title": "Text templates",
+          "description": "Point at a template to play it, click to add it. Change the wording, colors and animation in its settings.",
+          "full": "A video holds up to 12 texts. Delete one to add another.",
+          "add": "Add the {{name}} text",
+          "items": {
+            "pop_title": {
+              "name": "Pop title",
+              "sample": "New collection"
+            },
+            "kinetic_words": {
+              "name": "Kinetic words",
+              "sample": "Bold. Bright. Yours."
+            },
+            "marker": {
+              "name": "Marker highlight",
+              "sample": "Best seller"
+            },
+            "neon": {
+              "name": "Neon sign",
+              "sample": "Glow up"
+            },
+            "typewriter": {
+              "name": "Typewriter",
+              "sample": "Designed with love"
+            },
+            "slide_caption": {
+              "name": "Slide caption",
+              "sample": "Made for every day"
+            },
+            "bounce_tag": {
+              "name": "Bounce tag",
+              "sample": "Limited edition"
+            },
+            "glitch": {
+              "name": "Glitch title",
+              "sample": "Drop 01"
+            },
+            "sale_stamp": {
+              "name": "Sale stamp",
+              "sample": "50% off"
+            },
+            "shop_pulse": {
+              "name": "Pulsing button",
+              "sample": "Shop now"
+            },
+            "shine_badge": {
+              "name": "Shine badge",
+              "sample": "New arrival"
+            },
+            "classic": {
+              "name": "Classic",
+              "sample": "Your headline"
+            }
+          }
+        },
+        "textTrack": {
+          "clipAria": "Text: {{text}}. Drag to move it, or use the arrow keys",
+          "clipHint": "Drag to move · drag an edge to shorten or lengthen",
+          "startAria": "Start of the text {{text}}",
+          "endAria": "End of the text {{text}}"
+        },
         "overlay": {
+          "select": "Select text: {{text}}",
+          "animation": "Animation",
+          "textColor": "Text color",
+          "backgroundColor": "Background color",
+          "markerColor": "Highlight color",
+          "size": "Size",
           "callToAction": "Call to action",
           "description": "Visible across any scene range.",
           "text": "Text",
@@ -4515,7 +4600,13 @@
           "start": "Start (sec)",
           "sourceOffset": "Source offset",
           "loop": "Loop soundtrack",
-          "chooseTrack": "Choose a licensed track from the library."
+          "chooseTrack": "Choose a licensed track from the library.",
+          "background": "Background music",
+          "choose": "Choose background music",
+          "preview": "Play a preview of {{name}}",
+          "stopPreview": "Stop the preview of {{name}}",
+          "previewFailed": "{{name}} could not be played.",
+          "loading": "Loading the music library…"
         },
         "transitionEffects": "Transition effects for Scene {{scene}}",
         "transitionNames": {

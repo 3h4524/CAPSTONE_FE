@@ -57,6 +57,7 @@ import {
   type VideoTemplateOption,
 } from "@/components/workflows/config-panel/fields/video-template-list";
 import { VideoTemplateThumbnail } from "@/components/workflows/config-panel/fields/video-template-thumbnail";
+import { BackgroundMusicField } from "@/components/workflows/media/background-music-field";
 import { VideoTimelineEditor } from "@/components/workflows/media/video-timeline-editor";
 import { type AiCharacter, getAiCharacter } from "@/constants/ai-characters";
 import { confirmAiShot } from "@/helpers/confirm-ai-shot";
@@ -133,20 +134,29 @@ const BASE_SCENE: AiVideoSceneOptions = {
 const EMPTY_SCENES: AiVideoSceneOptions[] = [];
 // AI templates the server no longer offers (AiVideoPromptCompiler.RetiredTemplateCodes and HiddenTemplateCodes), and the
 // one a scene saved with each moves to: the two with a person to Product On Model, the reveal to the product showcase,
-// the opening-frame product showcase, fabric glide and macro detail to their reference-image versions, which carry the
-// same names.
+// the opening-frame product showcase, fabric glide, macro detail and Product On Model to their reference-image versions,
+// which carry the same names.
 // Without it such a scene would show no template.
+const PRODUCT_ON_MODEL = "product_on_model_reference";
 const RETIRED_TEMPLATES: Record<string, string> = {
-  creator_pov_ugc: "lifestyle_in_use",
-  everyday_story_moment: "lifestyle_in_use",
+  creator_pov_ugc: PRODUCT_ON_MODEL,
+  everyday_story_moment: PRODUCT_ON_MODEL,
+  lifestyle_in_use: PRODUCT_ON_MODEL,
   signature_product_reveal: "cinematic_showcase_reference",
   cinematic_product_showcase: "cinematic_showcase_reference",
   fabric_glide_detail: "fabric_glide_reference",
   macro_detail_reveal: "macro_detail_reference",
 };
+// Both Product On Model versions have the same shots (Natural Motion, Fabric Detail Close-Up...), so the shot stays.
+const KEEPS_SUBTEMPLATE = new Set(["lifestyle_in_use"]);
 const withCurrentTemplate = (scene: AiVideoSceneOptions): AiVideoSceneOptions => {
   const replacement = RETIRED_TEMPLATES[scene.templateCode];
-  return replacement ? { ...scene, templateCode: replacement, subtemplateCode: null } : scene;
+  if (!replacement) return scene;
+  return {
+    ...scene,
+    templateCode: replacement,
+    subtemplateCode: KEEPS_SUBTEMPLATE.has(scene.templateCode) ? scene.subtemplateCode : null,
+  };
 };
 const EMPTY_IDS: string[] = [];
 const workflowModeForScenes = (scenes: AiVideoSceneOptions[]) =>
@@ -211,9 +221,9 @@ function convertLegacy(
     legacy?.concept === "material_detail"
       ? "macro_detail_reference"
       : legacy?.concept === "lifestyle_motion"
-        ? "lifestyle_in_use"
+        ? PRODUCT_ON_MODEL
         : legacy?.concept === "product_in_use"
-          ? "lifestyle_in_use"
+          ? PRODUCT_ON_MODEL
           : "cinematic_showcase_reference";
   const duration = legacy?.coverage === "full_video" ? 8 : legacy ? 6 : 4;
   const defaults = definition?.defaults ?? BASE_SCENE;
@@ -527,6 +537,17 @@ export function AiShotOptions({
   const { data: previewSceneVideos = [] } = useRunSceneVideos(previewClipRunId);
   const { mutateAsync: actOnRun } = useWorkflowRunAction();
   const { canApply: canApplyEdit, apply: applyEdit, isApplying: isApplyingEdit } = useApplyVideoEdit();
+  // Saves an edit of the whole video: from the full video editor, or the background music chosen beside it.
+  const saveFullVideo = (next: GenerateVideoConfig) => {
+    useWorkflowStore.getState().updateNodeConfig(nodeId, next);
+    onChange(next.aiScenes ?? [], next.durationSeconds, next.aiGlobalInstructions ?? null);
+    // The joined video already waits at Review Video: the edit goes to it too, or approving it would
+    // render and export the video as it was before the edit.
+    if (canApplyEdit)
+      void applyEdit(next).then((applied) => {
+        if (applied) showToast("success", t("workflowMedia.videoReview.editApplied"));
+      });
+  };
   const chosenMockupIds = designRun ? EMPTY_IDS : readStringArray(applyMockupNode?.data.config.mockupIds);
   const artworkGroupKey =
     designRun?.artworkGroupKey ??
@@ -719,9 +740,9 @@ export function AiShotOptions({
         legacy?.concept === "material_detail"
           ? "macro_detail_reference"
           : legacy?.concept === "lifestyle_motion"
-            ? "lifestyle_in_use"
+            ? PRODUCT_ON_MODEL
             : legacy?.concept === "product_in_use"
-              ? "lifestyle_in_use"
+              ? PRODUCT_ON_MODEL
               : "cinematic_showcase_reference";
       migrated = convertLegacy(
         legacy,
@@ -1359,6 +1380,18 @@ export function AiShotOptions({
         )}
       </section>
       {afterTemplate}
+      {/* Below the background (in `afterTemplate`): the soundtrack of the whole video, chosen without opening the full video editor. */}
+      <BackgroundMusicField
+        music={(node.data.config as GenerateVideoConfig).videoEdit?.music}
+        disabled={disabled || isApplyingEdit}
+        onChange={(music) => {
+          const config = node.data.config as GenerateVideoConfig;
+          saveFullVideo({
+            ...config,
+            videoEdit: { ...(config.videoEdit ?? { version: 1, music: null, overlays: [] }), music },
+          });
+        }}
+      />
       {sharedBatchSettings && scenes.length > 0 && (
         <p className="text-muted-foreground bg-muted/30 rounded-lg border border-dashed p-3 text-xs leading-relaxed">
           {t("workflowConfig.aiShot.sharedStartFramesNote", {
@@ -3101,16 +3134,7 @@ export function AiShotOptions({
             config={node.data.config as GenerateVideoConfig}
             assets={allAssets}
             sceneVideos={previewSceneVideos}
-            onSave={(next) => {
-              useWorkflowStore.getState().updateNodeConfig(nodeId, next);
-              onChange(next.aiScenes ?? [], next.durationSeconds, next.aiGlobalInstructions ?? null);
-              // The joined video already waits at Review Video: the edit goes to it too, or approving it would
-              // render and export the video as it was before the edit.
-              if (canApplyEdit)
-                void applyEdit(next).then((applied) => {
-                  if (applied) showToast("success", t("workflowMedia.videoReview.editApplied"));
-                });
-            }}
+            onSave={saveFullVideo}
           />
         </section>
         <details className="group text-muted-foreground text-xs">

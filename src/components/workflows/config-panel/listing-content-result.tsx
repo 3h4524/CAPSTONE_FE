@@ -164,7 +164,7 @@ export const ListingContentResultPanel = () => {
         >
           {mutation.isPending ? <Loader2 className="size-4 animate-spin" /> : <RefreshCw className="size-4" />}
           {mutation.isPending ? t("workflowConfig.listing.generating") : result ? t("workflowConfig.listing.regenerate") : t("workflowConfig.listing.generate")}
-          {regenerateLocked && <Badge variant="outline" className="ml-1 text-[10px]">Pro</Badge>}
+          {!listingLocked && regenerateLocked && <Badge variant="outline" className="ml-1 text-[10px]">Pro</Badge>}
         </Button>
       </div>
 

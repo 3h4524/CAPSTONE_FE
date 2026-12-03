@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { planLines } from "@/components/subscription/plan-comparison-card";
 import { Button } from "@/components/ui/button";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { getAnnualDiscountPercent } from "@/helpers/annual-discount";
 import { catalogFeatures } from "@/helpers/plan-features";
 import { useFeatureCatalog } from "@/hooks/queries/use-feature-catalog";
 import type { AvailablePlan, BillingCycle } from "@/types/subscription";
@@ -39,11 +40,14 @@ export const CheckoutStepReview = ({
   onContinue,
   onCancel,
 }: CheckoutStepReviewProps) => {
-  const { t } = useTranslation("common");
+  const { t, i18n } = useTranslation("common");
   const today = new Date();
   const { data: catalog } = useFeatureCatalog();
   // BR191: a plan with no annual price must never offer the Annual option.
   const canChooseAnnual = plan.annualPriceUsd !== null;
+  const annualDiscountPercent = plan.annualPriceVnd === null
+    ? null
+    : getAnnualDiscountPercent(plan.monthlyPriceVnd, plan.annualPriceVnd);
   const dueToday = billingCycle === "annual" && plan.annualPriceVnd !== null
     ? plan.annualPriceVnd
     : plan.monthlyPriceVnd;
@@ -67,7 +71,7 @@ export const CheckoutStepReview = ({
             </div>
           </div>
           <p className="text-xl font-bold whitespace-nowrap">
-            {formatVnd(plan.monthlyPriceVnd)}
+            {formatVnd(plan.monthlyPriceVnd, i18n.language)}
             <span className="text-muted-foreground text-sm font-normal">{t("subscription.perMonthText")}</span>
           </p>
         </div>
@@ -95,6 +99,11 @@ export const CheckoutStepReview = ({
           </label>
           <label className="flex items-center gap-2 text-sm">
             <RadioGroupItem value="annual" /> {t("subscription.annualLabel")}
+            {annualDiscountPercent !== null && (
+              <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-xs leading-none font-bold text-emerald-700">
+                {t("subscription.savePercent", { percent: annualDiscountPercent })}
+              </span>
+            )}
           </label>
         </RadioGroup>
       )}
@@ -102,7 +111,7 @@ export const CheckoutStepReview = ({
       <div className="bg-muted grid grid-cols-3 divide-x rounded-lg text-sm">
         <div className="space-y-0.5 px-4 py-3">
           <p className="text-muted-foreground text-xs">{t("subscription.dueToday")}</p>
-          <p className="font-semibold">{formatVnd(dueToday)}</p>
+          <p className="font-semibold">{formatVnd(dueToday, i18n.language)}</p>
         </div>
         <div className="space-y-0.5 px-4 py-3">
           <p className="text-muted-foreground text-xs">{t("subscription.firstRenewal")}</p>
@@ -110,7 +119,7 @@ export const CheckoutStepReview = ({
         </div>
         <div className="space-y-0.5 px-4 py-3">
           <p className="text-muted-foreground text-xs">{t("subscription.monthlyRate")}</p>
-          <p className="font-semibold">{formatVnd(monthlyRate)}</p>
+          <p className="font-semibold">{formatVnd(monthlyRate, i18n.language)}</p>
         </div>
       </div>
 

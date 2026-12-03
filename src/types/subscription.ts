@@ -25,6 +25,9 @@ export type CurrentSubscription = {
   // price and renewalPrice (stored in USD) in whole đồng, as PayOS charges them.
   priceVnd: number;
   renewalPriceVnd: number | null;
+  // A retired plan stays visible to current subscribers but cannot be bought or renewed.
+  planIsOnSale: boolean;
+  canCancelScheduledDowngrade: boolean;
 };
 
 export type UsageQuota = {
@@ -125,6 +128,7 @@ export type Entitlements = {
   maxConcurrentJobs: number;
   prioritySupport: boolean;
   features: EntitlementFeature[];
+  usesOnlySystemKeys?: boolean;
 };
 
 export type BillingCycle = "monthly" | "annual";

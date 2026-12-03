@@ -12,6 +12,7 @@ import { useSystemStatisticsOverview } from "@/hooks/queries/use-system-statisti
 import { DailyJobsBarChart } from "./DailyJobsBarChart";
 import { IntegrationHealthCards } from "./IntegrationHealthCards";
 import { PipelineStageBreakdown } from "./PipelineStageBreakdown";
+import { ProductWorkflowPerformance } from "./ProductWorkflowPerformance";
 import { RecentErrorsTable } from "./RecentErrorsTable";
 import { StatisticsHeader } from "./StatisticsHeader";
 import { sectionId, StatisticsInsightsPanel } from "./StatisticsInsightsPanel";
@@ -137,6 +138,8 @@ export function SystemStatisticsDashboard() {
               />
             </div>
           </div>
+
+          <ProductWorkflowPerformance />
 
           {/* 4. Full-width Section: Recent Operational Errors */}
           <div id={sectionId("errors")} className="scroll-mt-24 max-md:order-2">

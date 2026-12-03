@@ -268,6 +268,8 @@ export const buildSubscriptionOverview = (
     renewalPrice: 19,
     priceVnd: 475_000,
     renewalPriceVnd: 475_000,
+    planIsOnSale: true,
+    canCancelScheduledDowngrade: false,
   },
   usageQuotas: [],
   availablePlans: [buildAvailablePlan()],

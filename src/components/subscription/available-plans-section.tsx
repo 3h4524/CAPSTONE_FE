@@ -13,10 +13,13 @@ import { PlanComparisonCard, type PlanEmphasis } from "./plan-comparison-card";
 type AvailablePlansSectionProps = {
   plans: AvailablePlan[];
   hasActivePaidPlan: boolean;
+  currentTrialPlanId?: string | null;
+  currentTrialEndsAt?: string | null;
   cycle: BillingCycle;
   onBuyClick: (plan: AvailablePlan) => void;
   onUpgradeClick: (plan: AvailablePlan) => void;
   onDowngradeClick: (plan: AvailablePlan) => void;
+  onManagePlan?: () => void;
   // The free trial card, shown first in the same row as the plans.
   trialOffer?: ReactNode;
   // The trial's name on a phone's plan tabs.
@@ -24,8 +27,10 @@ type AvailablePlansSectionProps = {
 };
 
 // The plan in effect is marked current; the one an Admin marked Recommended is shown dark.
-const emphasisOf = (plans: AvailablePlan[], hasActivePaidPlan: boolean): Map<string, PlanEmphasis> => {
-  const current = hasActivePaidPlan ? plans.find((plan) => plan.isCurrentPlan) : undefined;
+const emphasisOf = (plans: AvailablePlan[], hasActivePaidPlan: boolean, currentTrialPlanId?: string | null): Map<string, PlanEmphasis> => {
+  const current = hasActivePaidPlan
+    ? plans.find((plan) => plan.isCurrentPlan)
+    : plans.find((plan) => currentTrialPlanId && plan.planId === currentTrialPlanId);
   return new Map(
     plans.map((plan) => [plan.planId, plan === current ? "current" : plan.isRecommended ? "recommended" : "none"])
   );
@@ -37,17 +42,19 @@ const nextCheaper = (plans: AvailablePlan[], plan: AvailablePlan) =>
     .filter((other) => other.monthlyPriceUsd < plan.monthlyPriceUsd)
     .sort((a, b) => b.monthlyPriceUsd - a.monthlyPriceUsd)[0];
 
-// Three cards span the row, lining up with the sections around them.
-const THREE_ACROSS_WIDTH = "w-full sm:w-[calc((100%-1.25rem)/2)] lg:w-[calc((100%-2*1.25rem)/3)]";
-const CARD_WIDTH = `${THREE_ACROSS_WIDTH} xl:w-[calc((100%-3*1.25rem)/4)]`;
+// Keep seller plan cards close to the admin card width instead of stretching them across a wide page.
+const SCROLL_CARD_WIDTH = "w-full sm:w-[calc((100%-1.25rem)/2)] lg:w-[calc((100%-2*1.25rem)/3)] xl:w-[400px]";
 
 export const AvailablePlansSection = ({
   plans,
   hasActivePaidPlan,
+  currentTrialPlanId,
+  currentTrialEndsAt,
   cycle,
   onBuyClick,
   onUpgradeClick,
   onDowngradeClick,
+  onManagePlan,
   trialOffer,
   trialLabel,
 }: AvailablePlansSectionProps) => {
@@ -55,7 +62,7 @@ export const AvailablePlansSection = ({
   const isPhone = useIsPhone();
   const trialLabelText = trialLabel ?? t("subscription.trialDefaultLabel");
   const currentPlanPrice = plans.find((plan) => plan.isCurrentPlan)?.monthlyPriceUsd ?? null;
-  const emphasis = emphasisOf(plans, hasActivePaidPlan);
+  const emphasis = emphasisOf(plans, hasActivePaidPlan, currentTrialPlanId);
   const scrollRef = useRef<HTMLDivElement>(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(false);
@@ -71,6 +78,8 @@ export const AvailablePlansSection = ({
           key={plan.planId}
           plan={plan}
           hasActivePaidPlan={hasActivePaidPlan}
+          isCurrentTrial={Boolean(currentTrialPlanId && plan.planId === currentTrialPlanId)}
+          currentTrialEndsAt={currentTrialEndsAt}
           currentPlanPrice={currentPlanPrice}
           cycle={cycle}
           emphasis={emphasis.get(plan.planId) ?? "none"}
@@ -78,6 +87,7 @@ export const AvailablePlansSection = ({
           onBuyClick={onBuyClick}
           onUpgradeClick={onUpgradeClick}
           onDowngradeClick={onDowngradeClick}
+          onManagePlan={onManagePlan}
         />
       ),
     })),
@@ -151,19 +161,17 @@ export const AvailablePlansSection = ({
       )}
 
       {/* Plans Container */}
-      {totalCards < 4 ? (
-        // A card left alone on its line stays centred.
-        <div className="flex flex-wrap justify-center gap-5">
+      {totalCards <= 4 ? (
+        // A short set stays centred and each card is capped at 400px, whether there are two, three, or four.
+        <div
+          className="mx-auto grid w-full justify-center gap-5"
+          style={{
+            gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 17.5rem), 1fr))",
+            maxWidth: Math.min(totalCards * 540 + (totalCards - 1) * 20, 1320),
+          }}
+        >
           {cardItems.map(({ key, node }) => (
-            <div key={key} className={totalCards === 3 ? THREE_ACROSS_WIDTH : CARD_WIDTH}>
-              {node}
-            </div>
-          ))}
-        </div>
-      ) : totalCards === 4 ? (
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {cardItems.map(({ key, node }) => (
-            <div key={key} className="h-full">
+            <div key={key} className="mx-auto h-full w-full max-w-[34rem] min-w-0">
               {node}
             </div>
           ))}
@@ -178,7 +186,7 @@ export const AvailablePlansSection = ({
             <div
               key={key}
               data-plan-card
-              className={`${CARD_WIDTH} shrink-0 snap-start`}
+              className={`${SCROLL_CARD_WIDTH} shrink-0 snap-start`}
             >
               {node}
             </div>

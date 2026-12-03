@@ -12,7 +12,7 @@ export const MRR_MOVEMENT_COLORS = {
 } as const;
 
 /** A signed VND amount, e.g. "+249.750 ₫" or "−1.499.500 ₫". */
-export const signedVnd = (value: number) => `${value >= 0 ? "+" : "−"}${formatVnd(Math.abs(value))}`;
+export const signedVnd = (value: number, language?: string) => `${value >= 0 ? "+" : "−"}${formatVnd(Math.abs(value), language)}`;
 
 export interface BridgeRow {
   label: string;

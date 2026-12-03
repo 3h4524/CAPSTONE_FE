@@ -1101,6 +1101,7 @@
       "findGarment": "Tìm garment",
       "adjustGarmentArea": "Điều chỉnh vùng garment",
       "done": "Xong",
+      "embroideredTag": "Thêu",
       "productTypes": {
         "apparel": "Quần áo",
         "tshirt": "T-shirt",
@@ -1108,7 +1109,8 @@
         "mug": "Ly",
         "poster": "Poster",
         "tote_bag": "Túi tote",
-        "phone_case": "Ốp điện thoại"
+        "phone_case": "Ốp điện thoại",
+        "cap": "Mũ"
       },
       "cardGrid": {
         "pageLabel": "Trang mẫu mock-up",
@@ -2141,11 +2143,11 @@
         "productCount_other": "{{count}} sản phẩm",
         "noBatches": "Chưa có lô sản phẩm nào. Hãy tạo ở trang Lô sản phẩm rồi chọn tại đây.",
         "noPendingProducts": "Lô này không có sản phẩm nào đang chờ. Hãy thêm ở trang Lô sản phẩm trước khi chạy.",
-        "mockupTemplatesFollowBatch": "Đã đổi mẫu mock-up cho khớp với sản phẩm của lô này. Hãy xem lại ở bước Apply mock-up.",
-        "manageBatches": "Tạo hoặc quản lý lô sản phẩm",
         "batchProducts": "Sản phẩm trong lô",
         "pendingProducts": "Đang chờ, lần chạy tới sẽ tạo ({{count}})",
         "ranProducts": "Đã chạy ({{count}})",
+        "mockupTemplatesFollowBatch": "Đã đổi mẫu mock-up cho khớp với sản phẩm của lô này. Hãy xem lại ở bước Apply mock-up.",
+        "manageBatches": "Tạo hoặc quản lý lô sản phẩm",
         "mineLabel": "{{name}} (của tôi)",
         "systemTemplate": "Mẫu hệ thống",
         "myTemplate": "Mẫu của tôi",
@@ -2542,9 +2544,9 @@
         "productStatuses": {
           "pending": "đang chờ",
           "processing": "đang xử lý",
+          "queued": "đã xếp hàng",
           "review": "chờ duyệt",
           "completed": "hoàn tất",
-          "queued": "đã xếp hàng",
           "failed": "thất bại",
           "image_review_required": "cần duyệt ảnh",
           "approved": "đã duyệt",
@@ -2806,7 +2808,8 @@
         "mug": "Ly",
         "poster": "Poster",
         "tote_bag": "Túi tote",
-        "phone_case": "Ốp điện thoại"
+        "phone_case": "Ốp điện thoại",
+        "cap": "Mũ"
       },
       "history": {
         "jobs": "Job ({{count}})",
@@ -2907,14 +2910,16 @@
         "bags": "Túi tote",
         "drinkware": "Ly",
         "wall_art": "Tranh treo tường",
-        "phone_cases": "Ốp điện thoại"
+        "phone_cases": "Ốp điện thoại",
+        "headwear": "Mũ"
       },
       "productLineRatioWhy": {
         "apparel": "Hình in trước ngực cao hơn rộng một chút.",
         "bags": "Vùng in của túi tote gần như vuông.",
         "drinkware": "Hình in quấn quanh ly; 1:1 vừa một mặt.",
         "wall_art": "Poster in theo khổ dọc 3:4, ngang 4:3 hoặc vuông.",
-        "phone_cases": "Ốp điện thoại cao và hẹp."
+        "phone_cases": "Ốp điện thoại cao và hẹp.",
+        "headwear": "Mặt trước của mũ in một huy hiệu rộng và thấp; 16:9 lấp đầy vùng đó."
       },
       "schema": {
         "enterBatchName": "Nhập tên lô.",
@@ -7501,6 +7506,13 @@
           "colors": "Đang đo màu"
         },
         "createDialog": {
+          "baseColorLight": "sáng",
+          "baseColorDark": "tối, không tô màu được",
+          "decoration": "Cách làm",
+          "decorationPrint": "In (DTF)",
+          "decorationEmbroidery": "Thêu",
+          "decorationBothHint": "{{provider}} in hoặc thêu được mặt trước. Sản phẩm làm từ mẫu này sẽ được làm theo cách này trên Printify.",
+          "decorationEmbroideryOnlyHint": "{{provider}} chỉ thêu mặt trước, nên sản phẩm làm từ mẫu này sẽ được thêu.",
           "titleCreate": "Tạo mẫu từ Printify",
           "titleMeasure": "Đo thêm cho {{name}}",
           "description": "Máy chủ in một tờ chuẩn màu lên một sản phẩm tạm trong cửa hàng Printify của nền tảng, tìm vùng in trên chính ảnh của Printify, đo các màu và xóa sản phẩm. Không có gì được tải lên.",

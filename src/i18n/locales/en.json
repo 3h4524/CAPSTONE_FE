@@ -1101,6 +1101,7 @@
       "findGarment": "Find garment",
       "adjustGarmentArea": "Adjust garment area",
       "done": "Done",
+      "embroideredTag": "Embroidered",
       "productTypes": {
         "apparel": "Apparel",
         "tshirt": "T-shirt",
@@ -1108,7 +1109,8 @@
         "mug": "Mug",
         "poster": "Poster",
         "tote_bag": "Tote bag",
-        "phone_case": "Phone case"
+        "phone_case": "Phone case",
+        "cap": "Cap"
       },
       "cardGrid": {
         "pageLabel": "Mock-up template pages",
@@ -2141,11 +2143,11 @@
         "productCount_other": "{{count}} products",
         "noBatches": "No batches yet. Create one on the Batches page, then choose it here.",
         "noPendingProducts": "This batch has no pending products. Add some on the Batches page before running.",
-        "mockupTemplatesFollowBatch": "Mock-up templates now match this batch's products. Check them in Apply mock-up.",
-        "manageBatches": "Create or manage batches",
         "batchProducts": "Products in this batch",
         "pendingProducts": "Pending, made by the next run ({{count}})",
         "ranProducts": "Already run ({{count}})",
+        "mockupTemplatesFollowBatch": "Mock-up templates now match this batch's products. Check them in Apply mock-up.",
+        "manageBatches": "Create or manage batches",
         "mineLabel": "{{name}} (mine)",
         "systemTemplate": "System template",
         "myTemplate": "My template",
@@ -2542,9 +2544,9 @@
         "productStatuses": {
           "pending": "pending",
           "processing": "processing",
+          "queued": "queued",
           "review": "review",
           "completed": "completed",
-          "queued": "queued",
           "failed": "failed",
           "image_review_required": "image review required",
           "approved": "approved",
@@ -2807,7 +2809,8 @@
         "mug": "Mug",
         "poster": "Poster",
         "tote_bag": "Tote bag",
-        "phone_case": "Phone case"
+        "phone_case": "Phone case",
+        "cap": "Cap"
       },
       "history": {
         "jobs": "Jobs ({{count}})",
@@ -2908,14 +2911,16 @@
         "bags": "Tote bags",
         "drinkware": "Mugs",
         "wall_art": "Wall art",
-        "phone_cases": "Phone cases"
+        "phone_cases": "Phone cases",
+        "headwear": "Caps"
       },
       "productLineRatioWhy": {
         "apparel": "A chest print is a little taller than wide.",
         "bags": "A tote's print area is about square.",
         "drinkware": "A mug print wraps around the mug; 1:1 fits one side.",
         "wall_art": "Posters print at 3:4 portrait, 4:3 landscape or square.",
-        "phone_cases": "A phone case is tall and narrow."
+        "phone_cases": "A phone case is tall and narrow.",
+        "headwear": "A cap's front prints a wide, short badge; 16:9 fills it."
       },
       "schema": {
         "enterBatchName": "Enter a batch name.",
@@ -7502,6 +7507,13 @@
           "colors": "Measuring colors"
         },
         "createDialog": {
+          "baseColorLight": "light",
+          "baseColorDark": "dark, can't be recolored",
+          "decoration": "How it is made",
+          "decorationPrint": "Printed (DTF)",
+          "decorationEmbroidery": "Embroidered",
+          "decorationBothHint": "{{provider}} can print or embroider the front. Products made from this template are made this way on Printify.",
+          "decorationEmbroideryOnlyHint": "{{provider}} only embroiders the front, so products made from this template are embroidered.",
           "titleCreate": "Create a template from Printify",
           "titleMeasure": "Measure more of {{name}}",
           "description": "The server prints a calibration sheet on a temporary product in the platform’s Printify store, finds the print area on Printify’s own photos, measures the colors and deletes the product. Nothing is uploaded.",

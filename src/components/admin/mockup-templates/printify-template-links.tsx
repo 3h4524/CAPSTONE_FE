@@ -136,6 +136,7 @@ function TemplateLinkCard({ template, canSearch }: { template: AdminMockupTempla
           <p className="text-ink-900 font-medium">{template.name}</p>
           <p className="text-ink-500 text-xs">
             {t(`mockups.productTypes.${template.productType.toLowerCase()}`, { defaultValue: productTypeLabel(template.productType) })} · {template.kind}
+            {link?.embroidered ? ` · ${t("mockups.embroideredTag")}` : ""}
             {template.isActive ? "" : ` · ${t("admin.mockups.links.inactive")}`}
           </p>
         </div>

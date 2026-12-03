@@ -193,7 +193,7 @@ export const printifyColorHex = (name: string): string | null => PRINTIFY_COLOR_
 export const colorLightness = (hex: string) => {
   const value = hex.replace("#", "");
   const channel = (offset: number) => {
-    const c = parseInt(value.slice(offset, offset + 2), 16) / 255;
+    const c = Number.parseInt(value.slice(offset, offset + 2), 16) / 255;
     return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
   };
   return 0.2126 * channel(0) + 0.7152 * channel(2) + 0.0722 * channel(4);

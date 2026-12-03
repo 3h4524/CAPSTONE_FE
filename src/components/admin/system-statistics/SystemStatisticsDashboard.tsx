@@ -11,8 +11,8 @@ import { useSystemStatisticsOverview } from "@/hooks/queries/use-system-statisti
 
 import { DailyJobsBarChart } from "./DailyJobsBarChart";
 import { IntegrationHealthCards } from "./IntegrationHealthCards";
-import { ProductWorkflowPerformance } from "./ProductWorkflowPerformance";
 import { PipelineStageBreakdown } from "./PipelineStageBreakdown";
+import { ProductWorkflowPerformance } from "./ProductWorkflowPerformance";
 import { RecentErrorsTable } from "./RecentErrorsTable";
 import { StatisticsHeader } from "./StatisticsHeader";
 import { sectionId, StatisticsInsightsPanel } from "./StatisticsInsightsPanel";

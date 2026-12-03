@@ -1,11 +1,12 @@
 "use client";
 
-import { Box, CalendarDays, Clock3, Gauge, History, Timer } from "lucide-react";
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { Box, CalendarDays, Clock3, Gauge, History, Timer } from "lucide-react";
 import { useTranslation } from "react-i18next";
+
 import { getProductWorkflowAttempts, getProductWorkflowPerformance } from "@/api/system-statistics";
 import type { ProductWorkflowRow } from "@/types/system-statistics";
+import { useQuery } from "@tanstack/react-query";
 
 export function ProductWorkflowPerformance() {
   const { t, i18n } = useTranslation("common");

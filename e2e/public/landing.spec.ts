@@ -1,5 +1,31 @@
 import { expect, test } from "@playwright/test";
 
+test("prefetches only the cookie-independent features page", async ({ page }) => {
+  const prefetchedPaths = new Set<string>();
+  page.on("request", (request) => {
+    if (request.headers()["next-router-prefetch"]) {
+      prefetchedPaths.add(new URL(request.url()).pathname);
+    }
+  });
+
+  await page.route("**/api/auth/me", (route) => route.fulfill({ status: 401, json: {} }));
+  await page.route("**/api/auth/refresh", (route) => route.fulfill({ status: 401, json: {} }));
+  await page.goto("/");
+  await page.getByRole("link", { name: "Explore all features" }).scrollIntoViewIfNeeded();
+  await expect.poll(() => prefetchedPaths.has("/features")).toBe(true);
+
+  await page.getByRole("link", { name: "Get started for free" }).first().click();
+  await expect(page).toHaveURL(/\/login$/);
+  await page.getByRole("link", { name: "Sign up", exact: true }).hover();
+  await page.goto("/register");
+  await page.locator('main a[href="/login"]').hover();
+
+  await page.goto("/features");
+  await page.locator('header a[href="/"]').hover();
+
+  expect(prefetchedPaths).toEqual(new Set(["/features"]));
+});
+
 test.describe("landing page", () => {
   test.beforeEach(async ({ page }) => {
     await page.goto("/");

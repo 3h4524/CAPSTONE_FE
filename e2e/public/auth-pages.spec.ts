@@ -10,6 +10,47 @@ test.describe("auth pages", () => {
     await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeEnabled();
   });
 
+  test("the landing CTA opens login while an expired session is being checked", async ({
+    baseURL,
+    context,
+    page,
+  }) => {
+    const cookieUrl = new URL("/", baseURL);
+    cookieUrl.protocol = "https:";
+    await context.addCookies([
+      {
+        name: "__Host-apcs_refresh",
+        value: "expired-refresh-token",
+        url: cookieUrl.href,
+        httpOnly: true,
+        secure: true,
+        sameSite: "Lax",
+      },
+    ]);
+
+    const allowRefresh = Promise.withResolvers<void>();
+    await page.route("**/api/auth/me", (route) => route.fulfill({ status: 401, json: {} }));
+    await page.route("**/api/auth/refresh", async (route) => {
+      await allowRefresh.promise;
+      await context.clearCookies({ name: "__Host-apcs_refresh" });
+      await route.fulfill({ status: 401, json: {} });
+    });
+
+    try {
+      const refreshRequest = page.waitForRequest("**/api/auth/refresh");
+      await page.goto("/");
+      await refreshRequest;
+      await page.getByRole("link", { name: "Get started for free" }).first().click();
+      await expect(page).toHaveURL(/\/login$/);
+      await expect(page.getByRole("status", { name: "Checking sign-in" })).toBeVisible();
+    } finally {
+      allowRefresh.resolve();
+    }
+
+    await expect(page.getByLabel("Email")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeEnabled();
+  });
+
   test("forgot password exposes a single email field", async ({ page }) => {
     await page.goto("/forgot-password");
     await page.waitForLoadState("domcontentloaded");

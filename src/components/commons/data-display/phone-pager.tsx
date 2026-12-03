@@ -12,13 +12,15 @@ type PhonePagerProps = {
   label: string;
   /** Where the list starts, when that is not the top of the page. */
   anchorId?: string;
+  /** Shown for a single page too, so the list looks the same however long it is. */
+  always?: boolean;
 };
 
 /** Previous and Next for a list shown a few items at a time, which then starts again from its top.
  * The bottom padding keeps Next clear of the floating assistant button. */
-export const PhonePager = ({ page, pageCount, onPageChange, label, anchorId }: PhonePagerProps) => {
+export const PhonePager = ({ page, pageCount, onPageChange, label, anchorId, always = false }: PhonePagerProps) => {
   const { t } = useTranslation("common");
-  if (pageCount <= 1) return null;
+  if (pageCount <= 1 && !always) return null;
 
   const goTo = (next: number) => {
     onPageChange(next);

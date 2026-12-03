@@ -1,12 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { Trans, useTranslation } from "react-i18next";
 
 import { FormResendVerification } from "@/components/auth/form-resend-verification";
 import { FormInputField } from "@/components/commons/forms/form-input-field";
+import { AppLink as Link } from "@/components/commons/layout/app-link";
 import { Button } from "@/components/ui/button";
 import { useRegister } from "@/hooks/mutations/use-register";
 import { type RegisterFormValues, registerSchema } from "@/schemas/auth";

@@ -92,8 +92,10 @@ export interface BatchMockupSelection {
   templateBackgrounds?: Record<string, Record<string, string>>;
   /** What each print area of a template prints, keyed by template id and then area key. */
   areaSources?: Record<string, Record<string, MockupAreaSource>> | null;
-  /** Where this job puts the design on each template's main print area, keyed by template id. */
+  /** Where this job puts the design on the main print area of each template and of its other sides, keyed by photo. */
   templatePlacements?: TemplatePlacements | null;
+  /** How this job arranges the design on the print of each round product's template, keyed by template id. */
+  templateWraps?: TemplateWraps | null;
 }
 
 export interface MockupPrintArea {
@@ -109,7 +111,35 @@ export interface MockupTemplatePlacement extends MockupPrintArea {
   rotation: number;
 }
 
-/** The print position chosen per template, keyed by template id. */
+/** A place of a print that wraps around a mug, named after the side the handle is on; "center" when it is behind. */
+export type WrapPlace = "left" | "center" | "right";
+
+export type WrapPatternKind = "grid" | "brick_horizontal" | "brick_vertical";
+
+/** How a copy of the design is repeated over a print; the gaps are shares of the design's width and height. */
+export interface WrapPattern {
+  kind: WrapPatternKind;
+  spacingX: number;
+  spacingY: number;
+}
+
+/**
+ * A copy of the design on a round product's print laid flat: the box it is fitted into and centered in, as shares of the
+ * print's width and height, and the degrees it is turned about the box's center.
+ */
+export interface WrapItem {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  rotation: number;
+  pattern?: WrapPattern | null;
+}
+
+/** How the design is arranged on the print of each round product's template, keyed by template id. */
+export type TemplateWraps = Record<string, WrapItem[]>;
+
+/** The print position chosen per template photo, keyed by the id of the template or of its other side. */
 export type TemplatePlacements = Record<string, MockupTemplatePlacement>;
 
 /** Which side of the garment a template photo shows. */
@@ -203,6 +233,10 @@ export interface GenerateAllMockupsResult {
   removed?: RemovedMockupSlot[] | null;
   /** Where the job puts the design on its templates: a mock-up not moved on its own starts from this. */
   templatePlacements?: TemplatePlacements | null;
+  /** How the job arranges the design on the print of its round products. */
+  templateWraps?: TemplateWraps | null;
+  /** The arrangements of single designs, keyed by design id and then template id. */
+  designWraps?: Record<string, TemplateWraps> | null;
 }
 
 export interface GarmentMaskPreview {

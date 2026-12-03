@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { deriveNodeStatuses, hasServerPart, runsPerDesign, showsInputProduct, supportsBatchVideos, videoRunProducts } from "@/helpers/workflow-run";
+import { deriveNodeStatuses, followsDesigns, hasServerPart, runsPerDesign, showsInputProduct, supportsBatchVideos, videoRunProducts } from "@/helpers/workflow-run";
 import { buildWorkflowNode } from "@/test/factories";
+import type { BatchJobDetail } from "@/types/batch-jobs";
 import type { WorkflowNodeConfig, WorkflowNodeType } from "@/types/workflow";
 
 const video = (config: WorkflowNodeConfig) =>
@@ -32,6 +33,45 @@ describe("supportsBatchVideos", () => {
 
   it("is false without a Generate Video step", () => {
     expect(supportsBatchVideos([])).toBe(false);
+  });
+});
+
+const gate = (type: WorkflowNodeType, mode: string) => buildWorkflowNode({ id: type, data: { type, label: type, config: { mode }, status: "idle" } });
+
+describe("followsDesigns", () => {
+  const design = step("design-image");
+  const autoGate = gate("approval-gate", "auto");
+
+  it("starts the run with its designs when both approvals are automatic", () => {
+    expect(followsDesigns([design, gate("design-approval", "auto"), autoGate, printify])).toBe(true);
+    expect(followsDesigns([design, autoGate, video({ mode: "standard" })])).toBe(true);
+  });
+
+  it("waits for the person when either approval is manual", () => {
+    expect(followsDesigns([design, gate("design-approval", "manual"), autoGate, printify])).toBe(false);
+    expect(followsDesigns([design, gate("approval-gate", "manual"), printify])).toBe(false);
+  });
+
+  it("is only for workflows that make designs and go on for each of them", () => {
+    expect(followsDesigns([autoGate, printify])).toBe(false);
+    expect(followsDesigns([design, autoGate, video({ mode: "ai_shot" })])).toBe(false);
+  });
+});
+
+describe("deriveNodeStatuses while the run follows its designs", () => {
+  const nodes = [step("design-image"), step("design-approval"), step("apply-mockup")];
+  const job = (...statuses: string[]) =>
+    ({ status: "running", requireApproval: false, products: statuses.map((status) => ({ status })) }) as unknown as BatchJobDetail;
+  const statuses = (products: string[], followed: boolean) =>
+    deriveNodeStatuses(nodes, { step: "watching", job: job(...products), mockupState: "idle", followed });
+
+  it("shows the steps after the designs at work once the first design is made", () => {
+    expect(statuses(["approved", "generating_image"], true)).toMatchObject({ "design-image": "running", "design-approval": "running", "apply-mockup": "running" });
+  });
+
+  it("leaves them idle before that, and when the run waits for every design", () => {
+    expect(statuses(["generating_image"], true)).toMatchObject({ "design-approval": "idle", "apply-mockup": "idle" });
+    expect(statuses(["approved", "generating_image"], false)).toMatchObject({ "design-approval": "idle", "apply-mockup": "idle" });
   });
 });
 
@@ -111,5 +151,19 @@ describe("videoRunProducts", () => {
 
   it("keeps every product when the workflow only makes videos", () => {
     expect(videoRunProducts([video({})], products)).toEqual(products);
+  });
+
+  it("keeps the run's own products once its designs are made and nothing is pending", () => {
+    const made = products.map((item) => (item.id === "new" ? { ...item, status: "approved" } : item));
+    expect(videoRunProducts([step("design-image"), video({})], made, new Set(["new"])).map((item) => item.id)).toEqual(["new"]);
+  });
+
+  it("keeps the pending products over the products of a run viewed from before", () => {
+    expect(videoRunProducts([step("design-image"), video({})], products, new Set(["done"])).map((item) => item.id)).toEqual(["new"]);
+  });
+
+  it("keeps every product when the run's products are not in the batch", () => {
+    const finished = products.filter((item) => item.status !== "pending");
+    expect(videoRunProducts([step("design-image"), video({})], finished, new Set(["elsewhere"]))).toEqual(finished);
   });
 });

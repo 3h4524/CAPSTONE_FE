@@ -1,9 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { Sparkles, UserMinus } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
+import { AppLink as Link } from "@/components/commons/layout/app-link";
 import { churnInsightsFor, type PlanChurnInsight } from "@/helpers/plan-ai-review";
 import type { PlanAiReviewResponse } from "@/types/plan-ai-review";
 

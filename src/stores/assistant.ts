@@ -22,6 +22,7 @@ import type {
 
 type AssistantState = AssistantChatState & {
   isOpen: boolean;
+  hasDismissedWorkflowHint: boolean;
   selectedConversationId: string | null;
   launcherPosition: LauncherPosition | null;
   panelWidth: number;
@@ -38,6 +39,7 @@ type AssistantState = AssistantChatState & {
   setLauncherPosition: (position: LauncherPosition | null) => void;
   setOpen: (open: boolean) => void;
   toggleOpen: () => void;
+  dismissWorkflowHint: () => void;
   startNewConversation: () => void;
   selectConversation: (id: string) => void;
   restoreSelectedConversation: (id: string | null) => void;
@@ -140,6 +142,7 @@ const resumeLoadedStream = (state: AssistantState, chat: AssistantChatState): Pa
 export const useAssistantStore = create<AssistantState>((set) => ({
   ...EMPTY_CHAT,
   isOpen: false,
+  hasDismissedWorkflowHint: false,
   selectedConversationId: null,
   launcherPosition: null,
   panelWidth: ASSISTANT_PANEL_DEFAULT_WIDTH_PX,
@@ -163,6 +166,8 @@ export const useAssistantStore = create<AssistantState>((set) => ({
 
   toggleOpen: () => set((state) => ({ isOpen: !state.isOpen })),
 
+  dismissWorkflowHint: () => set({ hasDismissedWorkflowHint: true }),
+
   startNewConversation: () =>
     set((state) => ({ ...EMPTY_CHAT, selectedConversationId: null, parkedStreams: parkActiveStream(state) })),
 
@@ -180,6 +185,7 @@ export const useAssistantStore = create<AssistantState>((set) => ({
     set({
       ...EMPTY_CHAT,
       isOpen: false,
+      hasDismissedWorkflowHint: false,
       selectedConversationId: null,
       drafts: {},
       sessionUserId: userId,

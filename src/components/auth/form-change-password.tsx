@@ -1,10 +1,10 @@
 "use client";
 
-import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 
 import { FormInputField } from "@/components/commons/forms/form-input-field";
+import { AppLink as Link } from "@/components/commons/layout/app-link";
 import { Button } from "@/components/ui/button";
 import { getErrorMessage } from "@/helpers/error-message";
 import { useChangePassword } from "@/hooks/mutations/use-change-password";

@@ -1,10 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import { ArrowRight, Check, Sparkles } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
+import { AppLink as Link } from "@/components/commons/layout/app-link";
 import { SubscriptionCheckoutModal } from "@/components/subscription/checkout-modal/subscription-checkout-modal";
 import { HighlightPro, ProLockBadge } from "@/components/subscription/pro-paywall/pro-locked";
 import { SubscriptionUpgradeModal } from "@/components/subscription/upgrade-modal/subscription-upgrade-modal";

@@ -23,6 +23,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { getErrorMessage } from "@/helpers/error-message";
+import { isRoundProduct } from "@/helpers/mockup-curve";
 import { showToast } from "@/helpers/toast";
 import { usePopupStore } from "@/stores/popup";
 import type { MockupTemplate } from "@/types/mockup-templates";
@@ -144,16 +145,26 @@ const SettingsBody = ({ template, onMeasure, onUnlinked }: { template: MockupTem
         </Button>
       </section>
 
-      <section className="space-y-2">
-        <h3 className="text-ink-900 text-sm font-medium">{t("admin.mockups.settingsDialog.sideColorsTitle")}</h3>
-        <p className="text-muted-foreground text-xs">{t("admin.mockups.settingsDialog.sideColorsDescription")}</p>
-        <Button type="button" size="sm" variant="outline" onClick={onMeasure}>
-          <Ruler aria-hidden="true" />
-          {t("admin.mockups.settingsDialog.measureSidesOrColors")}
-        </Button>
-      </section>
+      {isRoundProduct(template.productType) ? (
+        // Its places are all measured at once when the template is made, in one color.
+        <section className="space-y-2">
+          <h3 className="text-ink-900 text-sm font-medium">{t("mockups.wrap.title")}</h3>
+          <p className="text-muted-foreground text-xs">{t("admin.mockups.settingsDialog.placesDescription")}</p>
+        </section>
+      ) : (
+        <>
+          <section className="space-y-2">
+            <h3 className="text-ink-900 text-sm font-medium">{t("admin.mockups.settingsDialog.sideColorsTitle")}</h3>
+            <p className="text-muted-foreground text-xs">{t("admin.mockups.settingsDialog.sideColorsDescription")}</p>
+            <Button type="button" size="sm" variant="outline" onClick={onMeasure}>
+              <Ruler aria-hidden="true" />
+              {t("admin.mockups.settingsDialog.measureSidesOrColors")}
+            </Button>
+          </section>
 
-      <ColorTable blueprintId={linked.blueprintId} catalogColors={catalog.data?.colors ?? []} />
+          <ColorTable blueprintId={linked.blueprintId} catalogColors={catalog.data?.colors ?? []} />
+        </>
+      )}
 
       <section className="space-y-2 border-t pt-4">
         {unlink.isError && (

@@ -14,8 +14,8 @@ import { useQueryClient } from "@tanstack/react-query";
 
 /**
  * Each scene of a made video on its own, Photo motion and AI alike, drawn by the composition Export ZIP packages a scene
- * with (`ExportScene`): its picture, motion, crop and text, without the music. A video without scene data (an older API)
- * plays whole instead.
+ * with (`ExportScene`): its picture, motion, crop and text, without the music; and the whole video under them. A video
+ * without scene data (an older API) plays whole instead.
  */
 export const ScenePreviews = ({ video }: { video: PromoVideo }) => {
   const { t } = useTranslation("common");
@@ -47,6 +47,7 @@ export const ScenePreviews = ({ video }: { video: PromoVideo }) => {
     );
 
   return (
+    <div className="grid gap-2.5">
     <div className="grid grid-cols-2 gap-1.5">
       {composition.storyboard.scenes.map((scene) => {
         const label = t("workflowEditor.runView.previewScene", { scene: scene.sceneOrder + 1 });
@@ -82,6 +83,38 @@ export const ScenePreviews = ({ video }: { video: PromoVideo }) => {
         );
       })}
     </div>
+    <FullVideo video={video} />
+    </div>
+  );
+};
+
+/**
+ * The whole video, scenes, transitions, texts and music together: its file once it is rendered, otherwise drawn from its
+ * scenes by the composition that renders it (as at Review Video).
+ */
+const FullVideo = ({ video }: { video: PromoVideo }) => {
+  const { t } = useTranslation("common");
+  return (
+    <section className="nodrag nowheel grid gap-1.5" aria-label={t("workflowEditor.runView.previewFullVideo")}>
+      <h3 className="text-wf-dim text-[10px] font-semibold tracking-wider uppercase">
+        {t("workflowEditor.runView.previewFullVideo")}
+      </h3>
+      {video.previewUrl ? (
+        <VideoPreviewFrame width={video.width} height={video.height} maxHeightRem={18}>
+          <video
+            src={video.previewUrl}
+            poster={video.thumbnailUrl ?? undefined}
+            className="size-full object-contain"
+            controls
+            playsInline
+            preload="metadata"
+            aria-label={t("workflowEditor.videoPreview.alt", { version: video.version })}
+          />
+        </VideoPreviewFrame>
+      ) : (
+        <ComposedVideoPreview video={video} compact />
+      )}
+    </section>
   );
 };
 

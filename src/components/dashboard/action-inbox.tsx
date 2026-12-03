@@ -1,7 +1,7 @@
-import Link from "next/link";
 import { CheckCircle2, ChevronRight } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
+import { AppLink as Link } from "@/components/commons/layout/app-link";
 import {
   Sheet,
   SheetContent,

@@ -501,6 +501,11 @@
       "max": "Tối đa",
       "saveProfile": "Lưu hồ sơ",
       "savingProfile": "Đang lưu...",
+      "profileSaved": "Đã lưu hồ sơ người bán",
+      "saveProfileError": "Không thể lưu hồ sơ người bán",
+      "loadProfileError": "Không thể tải hồ sơ người bán.",
+      "retryLoadProfile": "Thử lại",
+      "profileEmptyHint": "Hãy điền ít nhất một trường để lưu hồ sơ.",
       "recommended": "Cơ hội được đề xuất",
       "recommendedDescription": "Sắp xếp theo tiềm năng thị trường và độ phù hợp với hồ sơ người bán.",
       "all": "Tất cả",
@@ -1097,6 +1102,7 @@
       "adjustGarmentArea": "Điều chỉnh vùng garment",
       "done": "Xong",
       "productTypes": {
+        "apparel": "Quần áo",
         "tshirt": "T-shirt",
         "hoodie": "Hoodie",
         "mug": "Ly",
@@ -1137,6 +1143,18 @@
         "printAreasCount": "{{count}} vùng in",
         "usedCount": "Đã dùng {{count}} lần",
         "frontAnd": "Mặt trước + {{sides}}"
+      },
+      "templateFilter": {
+        "label": "Lọc mẫu",
+        "search": "Tìm theo tên hoặc sản phẩm Printify",
+        "productType": "Sản phẩm",
+        "origin": "Ảnh",
+        "printify": "Printify",
+        "uploaded": "Tự tải lên",
+        "count_one": "{{count}} / {{total}} mẫu",
+        "count_other": "{{count}} / {{total}} mẫu",
+        "noneTitle": "Không có mẫu nào khớp bộ lọc.",
+        "clear": "Xóa bộ lọc"
       },
       "templatesPage": {
         "title": "Mẫu mock-up",
@@ -1188,9 +1206,9 @@
       },
       "generateModelPhoto": {
         "title": "Tạo ảnh người mẫu bằng AI",
-        "description": "AI tạo ảnh những người bạn chọn mặc áo thun hoặc hoodie trắng trơn. Mock-up được đặt lên không cần AI, nên bản in giữ nguyên như thiết kế.",
-        "descriptionAi": "AI tạo ảnh những người bạn chọn mặc áo thun hoặc hoodie trắng trơn. Sau đó mock-up được đặt lên ảnh bằng AI.",
-        "productType": "Loại sản phẩm",
+        "description": "AI tạo ảnh những người bạn chọn mặc áo thun hoặc hoodie trắng trơn. Đây là người mẫu quần áo, dùng chung cho cả áo thun lẫn hoodie. Mock-up được đặt lên không cần AI, nên bản in giữ nguyên như thiết kế.",
+        "descriptionAi": "AI tạo ảnh những người bạn chọn mặc áo thun hoặc hoodie trắng trơn. Đây là người mẫu quần áo, dùng chung cho cả áo thun lẫn hoodie. Sau đó mock-up được đặt lên ảnh bằng AI.",
+        "productType": "Áo người mẫu mặc",
         "scene": "Bối cảnh",
         "outfit": "Trang phục",
         "pose": "Dáng",
@@ -1286,7 +1304,9 @@
         "sameDesign": "Thiết kế của mock-up",
         "nothing": "Không in gì",
         "ariaWhatItPrints": "Vùng này in lên gì",
-        "printAreasAria": "Các vùng in"
+        "printAreasAria": "Các vùng in",
+        "printifyFrame": "Ô nét đứt màu xanh là vùng in của Printify. Kéo hoặc đổi kích thước thiết kế trong đó, giống trình chỉnh sửa của Printify: mọi mock-up bắt đầu từ vị trí này, và nút Sửa trên một mock-up vẫn dời được riêng mock-up đó.",
+        "printifyFixed": "Vùng in này lấy từ Printify và giữ nguyên."
       },
       "printAreaEditor": {
         "alt": "Ảnh mock-up gốc",
@@ -1325,17 +1345,79 @@
         "selectionNote": "Đã chọn: {{percent}}% của ảnh. Chỉ garment mới nên có màu xanh: không da, tóc hay áo khác.",
         "clickNote": "Nhấp lên garment để chọn. Thêm phần bị thiếu bằng cọ; xóa những gì không phải garment."
       },
+      "productSides": {
+        "main": "Ảnh chính",
+        "opposite": "Mặt đối diện",
+        "front": "Mặt trước",
+        "back": "Mặt sau",
+        "left": "Bên trái",
+        "right": "Bên phải",
+        "side": "Mặt bên"
+      },
+      "wrap": {
+        "title": "Vị trí in",
+        "choosePhotos": "Cốc không có mặt trước hay mặt sau. Chọn một ảnh cho mỗi vị trí mà mẫu có; người bán sẽ chọn in ở những vị trí nào. Bấm lại ảnh đang chọn để bỏ vị trí đó. Ảnh chụp riêng cốc xếp trước; ảnh bối cảnh hợp với ít thiết kế hơn.",
+        "left": "Trái",
+        "center": "Giữa",
+        "right": "Phải",
+        "leftHandle": "Trái (quai ở bên trái)",
+        "centerHandle": "Giữa (quai ở phía sau)",
+        "rightHandle": "Phải (quai ở bên phải)",
+        "printedHere": "Vùng in trải phẳng: thiết kế có thể nằm ở các phần màu xanh.",
+        "oneStays": "Phải in ít nhất một vị trí",
+        "places": "Vị trí: {{places}}",
+        "placeCount_one": "1 vị trí",
+        "placeCount_other": "{{count}} vị trí",
+        "arrange": "Sắp xếp thiết kế trên {{name}}",
+        "copy": "Bản sao {{number}} của thiết kế",
+        "design": "Thiết kế",
+        "addCopy": "Thêm bản sao",
+        "removeCopy": "Xóa",
+        "centerRow": "Căn giữa dọc",
+        "reset": "Đặt lại",
+        "arrangeHint_one": "Kéo thiết kế đến bất kỳ đâu trên mặt in; kéo góc để đổi kích thước, kéo nút tròn để xoay. Printify in đúng như vậy. Một góc chụp của ly có mock-up.",
+        "arrangeHint_other": "Kéo thiết kế đến bất kỳ đâu trên mặt in; kéo góc để đổi kích thước, kéo nút tròn để xoay. Printify in đúng như vậy. {{count}} góc chụp của ly có mock-up.",
+        "arrangeDescription": "Kéo thả thiết kế trên mặt in trải phẳng của ly, giống trình chỉnh sửa của Printify. Chỉ áp dụng cho workflow này.",
+        "editTitle": "Sắp xếp thiết kế của {{name}}",
+        "editDescription": "Chỉ thiết kế này thay đổi. Mọi mock-up của ly được tạo lại, và Printify in y như vậy.",
+        "otherSettings": "Đổi mẫu và nền…",
+        "saving": "Đang lưu…",
+        "arrangedBySeller": "Thiết kế được kéo thả trên mặt in trải phẳng khi áp mock-up. Ảnh này chỉ cho thấy ly nhìn từ phía đó.",
+        "previewNote": "Ly như mock-up sẽ hiện. Bấm bút chì để sắp xếp thiết kế.",
+        "previewOf": "Ly có thiết kế, {{place}}",
+        "previewPlaces": "Các ảnh của ly",
+        "noMockup": "Không có bản thiết kế nào ở vị trí này nên không có mock-up.",
+        "arrangedElsewhere": "Vị trí thiết kế được sắp xếp trên mặt in trải phẳng của ly: đóng hộp thoại này rồi bấm Sửa.",
+        "pattern": "Tạo họa tiết",
+        "patternHint": "Lặp thiết kế trên toàn bộ mặt in.",
+        "spacingX": "Khoảng cách ngang: {{percent}}%",
+        "spacingY": "Khoảng cách dọc: {{percent}}%",
+        "kinds": { "grid": "Lưới", "brick_horizontal": "So le ngang", "brick_vertical": "So le dọc" }
+      },
+      "roundness": {
+        "round": "Sản phẩm tròn",
+        "roundDescription": "Thiết kế được uốn quanh thân. Chỉnh đường viền khớp với sản phẩm: cốc phải đứng thẳng trên ảnh.",
+        "angle": "Phủ {{degrees}}° quanh sản phẩm",
+        "angleHint": "Vùng in phủ càng nhiều thân sản phẩm thì thiết kế càng thu hẹp ở hai bên.",
+        "bow": "Đường ngang võng {{percent}}%",
+        "bowHint": "Chỉnh khớp đường cong của miệng và đáy: 0 khi ảnh chụp ngang thẳng."
+      },
       "templateForm": {
         "titleNew": "Mẫu mock-up mới",
         "titleEdit": "Sửa {{name}}",
         "description": "Đánh dấu vị trí đặt thiết kế trên từng ảnh. Thêm mặt sau hoặc tay áo để in thêm: mỗi mặt tạo một mock-up riêng.",
         "descriptionPrintifyLocked": "Ảnh và vùng in của Printify giữ nguyên khi mẫu đang liên kết với Printify: hãy đặt thiết kế bên trong vùng đó. Muốn đo lại một mặt hoặc bỏ liên kết, hãy vào phần cài đặt Printify.",
+        "descriptionProduct": "Đánh dấu vị trí đặt thiết kế trên từng ảnh. Thêm mặt khác để in thêm: mỗi mặt tạo một mock-up riêng.",
+        "descriptionPrintifyPlaces": "Đây là ảnh ly của Printify. Vị trí thiết kế được sắp xếp trên mặt in trải phẳng. Muốn đổi ảnh, hãy xóa mẫu và đo lại bằng Tạo từ Printify.",
         "nameLabel": "Tên",
         "namePlaceholder": "Áo thun cổ điển",
         "productTypeLabel": "Loại sản phẩm *",
         "allowRecolor": "Cho phép đổi màu garment",
         "allowRecolorDescription": "Mọi màu garment, trên mọi mặt. Cần garment trắng hoặc xám nhạt trên nền trơn.",
+        "allowRecolorProduct": "Cho phép đổi màu",
+        "allowRecolorProductDescription": "Mọi màu, trên mọi ảnh. Cần sản phẩm trắng hoặc xám nhạt trên nền trơn.",
         "garmentColorLabel": "Màu garment",
+        "productColorLabel": "Màu sản phẩm",
         "garmentColorUsedNote": "Dùng màu này trừ khi lô chọn màu riêng; để trống sẽ giữ màu của ảnh.",
         "realisticPrintNote": "Khi lưu, hệ thống cũng chuẩn bị bản in chân thực (nếp gấp và bóng vải) cho ảnh này.",
         "frontRequiredError": "Thêm ảnh mặt trước cho mẫu mới.",
@@ -1367,7 +1449,7 @@
         "fileNotImage": "Hãy chọn tệp ảnh cho ảnh này.",
         "fileTooLarge": "Ảnh không được vượt quá 10 MB.",
         "addSideHint": "{{label}}: thêm ảnh",
-        "ariaLabel": "Các mặt của garment"
+        "ariaLabel": "Các mặt của sản phẩm"
       },
       "generateDialog": {
         "title": "Xem trước trên mock-up",
@@ -2020,7 +2102,8 @@
         "imagePreview": "Xem trước ảnh",
         "selectedStartFrameForScene": "Ảnh khung hình mở đầu đã chọn của cảnh {{scene}}",
         "selectedStartFramePreview": "Xem trước ảnh khung hình mở đầu đã chọn",
-        "startFrameImageAlt": "Ảnh khung hình mở đầu của cảnh {{scene}}"
+        "startFrameImageAlt": "Ảnh khung hình mở đầu của cảnh {{scene}}",
+        "startFrameWaiting": "Phần chọn khung mở đầu sẽ hiện khi đã có mock-up của sản phẩm này được duyệt ở bước Mockup Approval."
       },
       "panel": {
         "issueCount_one": "{{count}} vấn đề · ",
@@ -2058,6 +2141,7 @@
         "productCount_other": "{{count}} sản phẩm",
         "noBatches": "Chưa có lô sản phẩm nào. Hãy tạo ở trang Lô sản phẩm rồi chọn tại đây.",
         "noPendingProducts": "Lô này không có sản phẩm nào đang chờ. Hãy thêm ở trang Lô sản phẩm trước khi chạy.",
+        "mockupTemplatesFollowBatch": "Đã đổi mẫu mock-up cho khớp với sản phẩm của lô này. Hãy xem lại ở bước Apply mock-up.",
         "manageBatches": "Tạo hoặc quản lý lô sản phẩm",
         "mineLabel": "{{name}} (của tôi)",
         "systemTemplate": "Mẫu hệ thống",
@@ -2169,7 +2253,9 @@
         "aiVideoPro": "Video cảnh AI thuộc gói Pro. Gói của bạn dựng video Trình diễn chuẩn.",
         "useStandard": "Dùng Trình diễn chuẩn",
         "landscapePro": "Khung video này thuộc gói Pro. Gói của bạn dựng video vuông và dọc.",
-        "usePortrait": "Dùng khung dọc"
+        "usePortrait": "Dùng khung dọc",
+        "modelPhotosPro": "Ảnh người mẫu AI thuộc gói Pro.",
+        "removeModelPhotos": "Bỏ ảnh người mẫu"
       },
       "validation": {
         "title": "Kiểm tra quy trình",
@@ -2445,7 +2531,9 @@
         "wholeNumber": "Giá trị {{label}} phải là số nguyên.",
         "numberMin": "Giá trị {{label}} phải ít nhất là {{min}}.",
         "numberMax": "Giá trị {{label}} không được vượt quá {{max}}.",
-        "aiSceneDuration": "Cảnh AI {{scene}} phải dài từ 4 đến 15 giây."
+        "aiSceneDuration": "Cảnh AI {{scene}} phải dài từ 4 đến 15 giây.",
+        "chooseModelPhoto": "Hãy chọn ảnh người mẫu cho từng loại sản phẩm, hoặc bỏ chọn.",
+        "modelPhotosMax": "Chỉ chọn ảnh người mẫu cho tối đa {{count}} loại sản phẩm."
       },
       "overview": {
         "productStatuses": {
@@ -2511,6 +2599,8 @@
         "missingOutput": "Hãy thêm ít nhất một bước đầu ra, ví dụ Xuất ZIP.",
         "unreachable": "{{label}} chưa được nối với Đầu vào sản phẩm.",
         "configIssue": "{{label}}: {{issue}}",
+        "videoDuration": "video hiện dài {{total}} giây, nhưng video phải dài từ {{min}} đến {{max}} giây. Hãy tăng thời lượng cảnh hoặc thêm cảnh trước khi chạy.",
+        "productVideoDuration": "cấu hình video riêng của một sản phẩm: {{issue}}",
         "checkSettings": "hãy kiểm tra cài đặt.",
         "printifyTemplate": "{{label}}: hãy chọn một mẫu Printify cho mỗi loại sản phẩm.",
         "needsApproval": "{{label}} cần một bước Duyệt mock-up trước nó."
@@ -2524,6 +2614,76 @@
         "title_other": "Tạo {{count}} clip AI?",
         "description": "Chỉ tạo những clip mà thay đổi của bạn cần; các clip đã có được giữ lại. Tạo bằng {{models}}. Kết quả cuối có thể khác với ảnh nguồn.",
         "generate": "Tạo"
+      },
+      "modelPhotoSelection": {
+        "description": "AI (Ideogram) mặc mock-up chính của từng thiết kế lên ảnh người mẫu bạn chọn ngay khi lượt chạy tạo xong mock-up: mỗi thiết kế một ảnh, tính phí theo ảnh. Ảnh chờ duyệt ở bước Duyệt mock-up cùng các mock-up khác. Áo thun và hoodie dùng chung một ảnh quần áo. Loại sản phẩm không chọn ảnh thì không tạo.",
+        "proOnly": "Ảnh người mẫu AI thuộc gói Pro. Hãy bỏ chọn để chạy quy trình với gói hiện tại.",
+        "chooseBatchFirst": "Chọn lô sản phẩm ở Product Input để xem các loại sản phẩm.",
+        "listLabel": "Ảnh người mẫu theo loại sản phẩm",
+        "chooseTitle": "Chọn ảnh người mẫu cho {{type}}",
+        "chooseDescription": "Tải lên ảnh có người, hoặc chọn một ảnh người mẫu có sẵn. Mỗi thiết kế của loại sản phẩm này được đặt lên ảnh bạn chọn.",
+        "uploadNote": "Ảnh được lưu cùng các ảnh người mẫu của bạn, nên có thể chọn lại ở các quy trình khác.",
+        "uploadedName": "Ảnh tải lên",
+        "usePhoto": "Dùng ảnh này",
+        "saving": "Đang lưu ảnh…",
+        "none": "Không dùng ảnh người mẫu",
+        "notOnAPerson": "Không ai mặc hay mang theo sản phẩm này nên không có ảnh người mẫu",
+        "gone": "Ảnh người mẫu này không còn dùng được. Hãy chọn ảnh khác.",
+        "loading": "Đang tải ảnh người mẫu…",
+        "notUsed": "Không dùng trong lượt chạy này",
+        "choose": "Chọn",
+        "change": "Đổi",
+        "remove": "Bỏ ảnh người mẫu của {{type}}"
+      },
+      "aiBackground": {
+        "title": "Background chung",
+        "description": "Các cảnh tạo bằng reference-to-video (Cinematic Product Showcase, Fabric Glide Detail, Macro Detail Reveal, Product On Model, Lights On Reveal, Fabric Orbit Close-Up) được quay trong bối cảnh này. Các cảnh khác giữ nền của ảnh gốc.",
+        "usedBy_other": "Dùng cho {{count}} cảnh",
+        "unused": "Chưa có cảnh nào dùng",
+        "change": "Đổi",
+        "loading": "Đang tải background…",
+        "default": "Mặc định",
+        "unavailable": "Background đã chọn không còn được cung cấp. Hãy chọn background khác trước khi tạo video.",
+        "chooseTitle": "Chọn background chung",
+        "chooseDescription": "Mọi cảnh reference-to-video của video này được quay trong background bạn chọn. AI đặt sản phẩm vào bối cảnh đó và giữ nguyên thiết kế.",
+        "listLabel": "Danh sách background",
+        "cancel": "Huỷ",
+        "apply": "Dùng background này",
+        "names": {
+          "white_cyclorama": "White Cyclorama",
+          "beige_arch_studio": "Beige Arch Studio",
+          "boutique_showroom": "Boutique Showroom",
+          "brick_alley": "Brick Alley",
+          "city_street_golden_hour": "City Street Golden Hour",
+          "concrete_alcove": "Concrete Alcove",
+          "dark_spotlight_studio": "Dark Spotlight Studio",
+          "minimal_cafe": "Minimal Café",
+          "park_greenery": "Park Greenery",
+          "seaside_boardwalk": "Seaside Boardwalk",
+          "minimal_living_room": "Minimal Living Room",
+          "luxury_boutique": "Luxury Boutique"
+        },
+        "descriptions": {
+          "white_cyclorama": "Studio trắng liền mạch, sáng và sạch, không gây xao nhãng.",
+          "beige_arch_studio": "Căn phòng tường vữa màu be ấm, có cổng vòm và nắng chiều.",
+          "boutique_showroom": "Lối đi của một cửa hàng thời trang tối giản, có giá treo quần áo và đèn spot ấm.",
+          "brick_alley": "Con hẻm phố hẹp giữa các toà nhà gạch đỏ, ánh sáng ngày nhiều mây dịu.",
+          "city_street_golden_hour": "Phố mua sắm hiện đại lúc hoàng hôn, ngược sáng vàng ấm.",
+          "concrete_alcove": "Căn phòng microcement xám tĩnh lặng với hốc tường sâu.",
+          "dark_spotlight_studio": "Studio tối với một đèn spot rọi từ trên xuống đầy kịch tính.",
+          "minimal_cafe": "Quán cà phê tối giản sáng sủa, nội thất gỗ sáng và cây xanh.",
+          "park_greenery": "Lối đi trong công viên dưới tán cây xanh, nắng dịu xuyên qua lá.",
+          "seaside_boardwalk": "Cầu gỗ đầy nắng hướng ra biển xanh ngọc, có hàng dừa.",
+          "minimal_living_room": "Góc phòng sáng và yên tĩnh với tường vữa trắng, kệ sách gỗ sồi có cây xanh và ghế đen.",
+          "luxury_boutique": "Boutique thời trang cao cấp với tường đá marble, tranh ảnh treo tường, giá sơ mi và đèn âm trần ấm."
+        },
+        "categories": {
+          "studio": "Studio",
+          "interior": "Trong nhà",
+          "outdoor": "Ngoài trời"
+        },
+        "previewAlt": "Xem trước background {{name}}",
+        "selectedName": "Đang chọn: {{name}}"
       }
     },
     "batches": {
@@ -2636,6 +2796,7 @@
         "published": "Hoàn thành"
       },
       "productTypes": {
+        "apparel": "Quần áo",
         "tshirt": "T-shirt",
         "hoodie": "Hoodie",
         "mug": "Ly",
@@ -3141,6 +3302,9 @@
         "apply-mockup": {
           "mockupTemplateIds": {
             "label": "Mẫu mock-up"
+          },
+          "modelPhotos": {
+            "label": "Ảnh người mẫu (AI)"
           }
         },
         "approval-gate": {
@@ -3366,9 +3530,14 @@
         "resume": "Tiếp tục",
         "approvedMockupCount_one": "{{count}} mock-up đã duyệt",
         "approvedMockupCount_other": "{{count}} mock-up đã duyệt",
+        "earlierMockups_one": "{{count}} mock-up của mẫu dùng trước đó",
+        "earlierMockups_other": "{{count}} mock-up của mẫu dùng trước đó",
+        "earlierMockupsNote": "Chúng được giữ cho các video đã làm từ chúng. Không còn được in hay đăng bán nữa.",
+        "earlierMockupsOf": "Mock-up của mẫu dùng trước đó, {{name}}",
         "approvedMockupsOf": "Mock-up đã duyệt của {{product}} · {{design}}"
       },
       "mockupStrip": {
+        "enlarge": "Xem lớn {{name}}",
         "showLater": "Xem các mock-up sau",
         "showEarlier": "Xem các mock-up trước",
         "approved": "Đã duyệt",
@@ -3680,6 +3849,7 @@
         "previewProductAria": "Sản phẩm {{index}}: {{name}}",
         "previewSceneAi": "AI",
         "previewScenePhoto": "Photo motion",
+        "previewFullVideo": "Video tổng",
         "previewPlayScene": "Phát {{scene}}",
         "previewExpandVideo": "Phóng to video",
         "previewExpandScene": "Phóng to {{scene}}",
@@ -4279,6 +4449,8 @@
         "saveChanges": "Lưu thay đổi",
         "editingTools": "Công cụ chỉnh sửa video",
         "tools": {
+          "text": "Văn bản",
+          "textHint": "Mẫu chữ có hiệu ứng",
           "headline": "Tiêu đề",
           "headlineHint": "Tiêu đề xuyên suốt các cảnh",
           "cta": "CTA",
@@ -4298,7 +4470,7 @@
         "selectElement": "Chọn một thành phần",
         "selectElementHint": "Chọn chữ, nhạc hoặc chuyển cảnh để chỉnh cài đặt.",
         "chooseOption": "Chọn một tùy chọn",
-        "chooseOptionHint": "Chọn Nhạc hoặc Chuyển cảnh ở trên để chọn nội dung muốn thêm.",
+        "chooseOptionHint": "Chọn Văn bản, Nhạc hoặc Chuyển cảnh ở trên để chọn nội dung muốn thêm.",
         "framePosition": "Vị trí khung hình",
         "sceneLabel": "Cảnh {{scene}}",
         "framePositionHint": "Điều chỉnh phần hiển thị của video AI. Bản xem trước khớp với bản dựng cuối.",
@@ -4313,7 +4485,89 @@
         "frameRotationAria": "Góc xoay khung {{frame}} (độ)",
         "frameRotationDialAria": "Núm xoay khung {{frame}}",
         "framePositionAria": "Vị trí {{axis}} của khung {{frame}}",
+        "textAnimations": {
+          "fade": "Mờ dần",
+          "pop": "Bật nảy",
+          "slide_up": "Trượt lên",
+          "bounce": "Rơi nảy",
+          "typewriter": "Đánh máy",
+          "word_pop": "Từng chữ",
+          "highlight": "Bút dạ quang",
+          "neon": "Đèn neon",
+          "stamp": "Đóng dấu",
+          "pulse": "Nhịp đập",
+          "shine": "Lấp lánh",
+          "glitch": "Nhiễu sóng"
+        },
+        "textTemplates": {
+          "title": "Mẫu văn bản",
+          "description": "Rê chuột vào mẫu để xem hiệu ứng, bấm để thêm. Đổi nội dung, màu và hiệu ứng trong phần cài đặt của chữ.",
+          "full": "Mỗi video có tối đa 12 văn bản. Xóa bớt một cái để thêm cái mới.",
+          "add": "Thêm văn bản {{name}}",
+          "items": {
+            "pop_title": {
+              "name": "Tiêu đề bật nảy",
+              "sample": "Bộ sưu tập mới"
+            },
+            "kinetic_words": {
+              "name": "Chữ chuyển động",
+              "sample": "Nổi bật. Cá tính."
+            },
+            "marker": {
+              "name": "Bút dạ quang",
+              "sample": "Bán chạy nhất"
+            },
+            "neon": {
+              "name": "Biển neon",
+              "sample": "Tỏa sáng"
+            },
+            "typewriter": {
+              "name": "Máy đánh chữ",
+              "sample": "Thiết kế bằng cả trái tim"
+            },
+            "slide_caption": {
+              "name": "Chú thích trượt",
+              "sample": "Mặc đẹp mỗi ngày"
+            },
+            "bounce_tag": {
+              "name": "Nhãn rơi nảy",
+              "sample": "Phiên bản giới hạn"
+            },
+            "glitch": {
+              "name": "Tiêu đề nhiễu",
+              "sample": "Drop 01"
+            },
+            "sale_stamp": {
+              "name": "Tem giảm giá",
+              "sample": "Giảm 50%"
+            },
+            "shop_pulse": {
+              "name": "Nút nhấp nháy",
+              "sample": "Mua ngay"
+            },
+            "shine_badge": {
+              "name": "Huy hiệu lấp lánh",
+              "sample": "Hàng mới về"
+            },
+            "classic": {
+              "name": "Cổ điển",
+              "sample": "Tiêu đề của bạn"
+            }
+          }
+        },
+        "textTrack": {
+          "clipAria": "Văn bản: {{text}}. Kéo để di chuyển, hoặc dùng phím mũi tên",
+          "clipHint": "Kéo để di chuyển · kéo mép để thu ngắn hoặc kéo dài",
+          "startAria": "Điểm bắt đầu của văn bản {{text}}",
+          "endAria": "Điểm kết thúc của văn bản {{text}}"
+        },
         "overlay": {
+          "select": "Chọn văn bản: {{text}}",
+          "animation": "Hiệu ứng",
+          "textColor": "Màu chữ",
+          "backgroundColor": "Màu nền",
+          "markerColor": "Màu tô nổi bật",
+          "size": "Cỡ chữ",
           "callToAction": "Lời kêu gọi hành động",
           "description": "Hiển thị trên bất kỳ khoảng cảnh nào.",
           "text": "Chữ",
@@ -4345,7 +4599,13 @@
           "start": "Bắt đầu (giây)",
           "sourceOffset": "Độ lệch nguồn",
           "loop": "Lặp nhạc nền",
-          "chooseTrack": "Chọn một bản nhạc có bản quyền từ thư viện."
+          "chooseTrack": "Chọn một bản nhạc có bản quyền từ thư viện.",
+          "background": "Nhạc nền",
+          "choose": "Chọn nhạc nền",
+          "preview": "Nghe thử {{name}}",
+          "stopPreview": "Dừng nghe thử {{name}}",
+          "previewFailed": "Không phát được {{name}}.",
+          "loading": "Đang tải thư viện nhạc…"
         },
         "transitionEffects": "Hiệu ứng chuyển cảnh cho Cảnh {{scene}}",
         "transitionNames": {
@@ -5007,6 +5267,7 @@
         "openListing": "Mở listing Etsy",
         "productType": "Loại sản phẩm",
         "blueprintPlaceholder": "ví dụ: gildan 64000, bella canvas 3001, mug 11oz",
+        "viewBlueprint": "Xem lớn {{title}}",
         "nothingMatches": "Không có kết quả phù hợp.",
         "states": {
           "created": "đã tạo",
@@ -5636,7 +5897,7 @@
         "placementMoved": "Vị trí riêng của workflow này",
         "placementTitle": "Sửa mock-up: {{name}}",
         "placementDescription": "Các thiết lập này chỉ áp dụng cho workflow này của bạn. Mẫu dùng chung và các Seller khác không bị ảnh hưởng.",
-        "placementFrontOnly": "Mặt sau và tay áo được chỉnh trên từng mock-up sau khi tạo.",
+        "placementSides": "Mỗi mặt có vị trí thiết kế riêng. Chọn mặt ở bên dưới ảnh.",
         "printifySelected_one": "Đã chọn {{count}} mẫu Printify. Mỗi sản phẩm được tạo theo blueprint của mẫu cùng loại.",
         "printifySelected_other": "Đã chọn {{count}} mẫu Printify. Mỗi sản phẩm được tạo theo blueprint của mẫu cùng loại.",
         "choosePrintify": "Chọn một mẫu Printify cho mỗi loại sản phẩm. Mỗi sản phẩm được tạo theo blueprint của mẫu cùng loại.",
@@ -5868,6 +6129,11 @@
         "open": "Mở Podi",
         "replying": "Podi đang trả lời",
         "launcherHint": "Kéo để di chuyển, nhấp để trò chuyện với Podi",
+        "workflowHint": {
+          "title": "Chưa biết bắt đầu từ đâu?",
+          "action": "Hỏi Podi",
+          "dismiss": "Đóng gợi ý của Podi"
+        },
         "retry": "Thử lại",
         "loadingConversation": "Đang tải cuộc trò chuyện",
         "busyRetrying": "Podi đang bận, thử lại sau {{seconds}} giây…",
@@ -6244,7 +6510,9 @@
             "search": "Thử nghiệm tìm kiếm",
             "searchShort": "Tìm kiếm"
           },
-          "ingestSuccess": "Tài liệu đã được ingest thành công ({{id}}…).",
+          "ingestSuccess": "Đã tiếp nhận yêu cầu nạp. Mở tài liệu để xem trạng thái lập chỉ mục.",
+          "viewDocument": "Xem tài liệu",
+          "videoReviewHint": "Tri thức video được tạo khi xác nhận bước Đánh giá video trong workflow.",
           "fileTypeError": "Hãy dùng tệp TXT, MD, CSV, JSON hoặc HTML.",
           "fileReadError": "Không thể đọc tệp này.",
           "titleContentRequired": "Hãy thêm tiêu đề và nội dung tài liệu trước khi ingest.",
@@ -6854,6 +7122,8 @@
           "video": "Video"
         },
         "corpusHealth": {
+          "loadingHealth": "Đang tải tình trạng kho tri thức",
+          "invalidStaleDays": "Nhập số nguyên từ 1 đến {{max}}.",
           "about": "Kiểm tra xem tài liệu đã đánh chỉ mục, các đoạn và embedding của model đang hoạt động có còn khỏe mạnh không. Đây là kiểm tra kho tri thức, không phải điểm của câu trả lời do AI sinh ra.",
           "actionableFindings": "Phát hiện cần xử lý",
           "activeEmbeddingModels": "Model embedding đang hoạt động: {{models}}",
@@ -6900,6 +7170,10 @@
           "queuedForReingest_one": "Đã đưa {{count}} tài liệu vào hàng đợi nạp lại."
         },
         "evaluation": {
+          "topRetrievedChunk": "Đoạn truy xuất đứng đầu",
+          "metricEvidenceHitRate": "Tỷ lệ tìm thấy bằng chứng @5",
+          "storageError": "Trình duyệt không lưu được thay đổi mới nhất. Dữ liệu này có thể mất khi tải lại trang.",
+          "savedInBrowser": "Bộ case, bản nháp và tối đa {{count}} lần chạy gần nhất được lưu trên trình duyệt này theo tài khoản của bạn.",
           "accuracyByContentType": "Độ chính xác theo loại nội dung",
           "accuracyByContentTypeDesc": "So sánh độ chính xác truy xuất và độ phủ bằng chứng cho từng loại nội dung đã đánh chỉ mục.",
           "addCase": "Thêm ca",
@@ -6923,12 +7197,12 @@
           "evaluationCategoryAria": "Loại đánh giá",
           "evaluationFailed": "Đánh giá thất bại. Hãy kiểm tra cấu hình API và embedding.",
           "evaluationPreview": "Xem trước đánh giá",
-          "evaluationPreviewNote": "Chạy đánh giá sẽ gửi các câu hỏi golden tới API truy xuất RAG trực tiếp. Groundedness ở đây là độ phủ của ngữ cảnh truy xuất; lượt chạy này không tạo ra câu trả lời.",
+          "evaluationPreviewNote": "Mỗi case kiểm tra xem trong năm đoạn truy xuất đầu tiên có bằng chứng kỳ vọng hay không.",
           "evaluationRunAria": "Lượt chạy đánh giá",
           "evaluationRunCompleted": "Lượt chạy đánh giá đã hoàn tất.",
           "evaluationRunLabel": "Lượt chạy đánh giá #{{number}}",
-          "expectedBehavior": "Hành vi kỳ vọng",
-          "expectedEvidenceCovered": "bằng chứng kỳ vọng được phủ",
+          "expectedBehavior": "Bằng chứng kỳ vọng",
+          "expectedEvidenceCovered": "case có văn bản kỳ vọng trong các đoạn truy xuất",
           "expectedEvidenceShouldBeRetrieved": "Bằng chứng kỳ vọng phải được truy xuất.",
           "expectedEvidenceText": "Văn bản bằng chứng kỳ vọng",
           "expectedFallback": "Loại nội dung đã chọn và nguồn kỳ vọng phải được truy xuất.",
@@ -6936,7 +7210,7 @@
           "failurePattern": "Mẫu thất bại: {{pattern}}",
           "failurePatterns": "Các mẫu thất bại",
           "failurePatternsDesc": "Những chỗ lượt chạy hiện tại cần lưu ý.",
-          "failurePatternsNote": "Vấn đề cần xử lý nhất: chặn các khẳng định không có căn cứ về sản phẩm khi nguồn truy xuất không chứa thuộc tính đó.",
+          "failurePatternsNote": "Mở từng case để xem truy xuất không có kết quả hay thiếu bằng chứng kỳ vọng.",
           "fieldDescription": "Mô tả",
           "fieldKeywords": "Từ khóa",
           "fieldNiche": "Niche",
@@ -6975,7 +7249,7 @@
           "metricAvgLatency": "Độ trễ TB",
           "metricCitation": "Trích dẫn",
           "metricCitationAccuracy": "Độ chính xác trích dẫn",
-          "metricContextCoverage": "Độ phủ ngữ cảnh",
+          "metricContextCoverage": "Độ phủ bằng chứng",
           "metricOverallQuality": "Chất lượng tổng thể",
           "metricRecallAt5": "Recall @5",
           "missing": "Thiếu",
@@ -6991,7 +7265,7 @@
           "noContextReturnedZero": "Không trả về ngữ cảnh · 0 đã truy xuất",
           "noLabeledCasesYet": "Chưa có ca có nhãn nào",
           "noLabeledDataset": "Chưa có benchmark truy xuất có nhãn",
-          "noLiveResultAttached": "Chưa có kết quả truy xuất trực tiếp nào gắn với ca này. Hãy chạy đánh giá để lấy kết quả từ API RAG.",
+          "noLiveResultAttached": "Truy xuất không trả về đoạn nào cho case này.",
           "noSourceRetrieved": "Chưa truy xuất được nguồn nào",
           "offlineBenchmarkAbout": "Dùng các ca bằng chứng có nhãn khi bạn cần một kiểm tra hồi quy Recall@K có thể đo được. Luồng truy xuất listing production ở trên vẫn là luồng kiểm tra RAG chính.",
           "offlineBenchmarkTitle": "Benchmark offline nâng cao",
@@ -7007,9 +7281,9 @@
           "productionListingRetrieval": "Truy xuất listing production",
           "productionQueryLabel": "Truy vấn production",
           "qualityTrend": "Xu hướng chất lượng",
-          "qualityTrendDesc": "So sánh các chiều đánh giá qua các lượt chạy đã lưu.",
+          "qualityTrendDesc": "So sánh các lần chạy đã lưu. Dùng cùng bộ case để theo dõi thay đổi về khả năng truy xuất.",
           "readOnlyHint": "Chỉ chạy truy xuất; không tạo listing mới.",
-          "relevantSourceFound": "tìm thấy nguồn liên quan",
+          "relevantSourceFound": "case tìm thấy bằng chứng kỳ vọng trong năm kết quả đầu",
           "removeCaseAria": "Xóa {{id}}",
           "resultsCount_other": "{{count}} kết quả",
           "resultsSurvived": "{{count}} kết quả đã qua toàn bộ pipeline truy xuất.",
@@ -7127,13 +7401,15 @@
           "queryAndFilters": "Truy vấn và bộ lọc",
           "queryAndFiltersDesc": "Các giá trị này được gửi tới endpoint chẩn đoán admin trực tiếp.",
           "queryPlaceholder": "ví dụ: món quà thực vật cho người yêu cây",
+          "queryLabel": "Truy vấn tìm kiếm",
+          "resultsFor": "Kết quả cho “{{query}}”",
           "runRetrieval": "Chạy truy xuất",
           "scoreFreshness": "Freshness",
           "scoreLexical": "Lexical",
           "scoreSemantic": "Semantic",
           "scoreSimilarity": "Similarity",
           "scoreViral": "Viral",
-          "searchFailed": "Tìm kiếm RAG thất bại. Hãy kiểm tra cấu hình API và embedding.",
+          "searchFailed": "Không thể tìm kiếm RAG. Hãy chạy lại truy vấn.",
           "searching": "Đang tìm kiếm…",
           "sourceLine": "Nguồn: {{sourceId}}",
           "title": "Thử nghiệm tìm kiếm",
@@ -7184,6 +7460,7 @@
           "sizesSavedToast": "Các cỡ mặc định đã được lưu.",
           "sideColorsTitle": "Các mặt và màu từ Printify",
           "sideColorsDescription": "Thêm mặt sau hoặc tay áo, chụp lại một mặt, hoặc đo thêm màu. Máy chủ đọc trên Printify, giống như khi tạo mẫu này.",
+          "placesDescription": "Các vị trí và ảnh được đo cùng lúc khi tạo mẫu. Muốn đổi, hãy xóa mẫu và đo lại sản phẩm bằng Tạo từ Printify.",
           "measureSidesOrColors": "Đo thêm mặt hoặc màu",
           "unlinkTitle": "Bỏ liên kết {{name}} khỏi Printify?",
           "unlinkDescription": "Mẫu vẫn giữ nguyên cùng các ảnh, trở thành một mẫu thông thường: vùng in và màu có thể đổi tự do, và mẫu không còn được gợi ý cho sản phẩm Printify.",
@@ -7200,12 +7477,31 @@
           "sharedBadge": "Dùng chung",
           "deleteAria": "Xóa {{name}}"
         },
+        "jobs": {
+          "title": "Các tác vụ đo",
+          "ready": "Đã đo xong. Chọn ảnh để tạo mẫu.",
+          "follow": "Theo dõi",
+          "seeWhy": "Xem lý do",
+          "choosePhoto": "Chọn ảnh",
+          "dismiss": "Bỏ {{name}}"
+        },
+        "jobSteps": {
+          "waiting": "Đang chờ bắt đầu",
+          "store": "Đang tìm cửa hàng Printify",
+          "sheets": "Đang tải tờ chuẩn màu lên",
+          "bare": "Đang in thử sản phẩm trơn",
+          "printing": "Đang in tờ chuẩn màu",
+          "printingPlace": "Đang in tờ chuẩn màu ({{place}})",
+          "reading": "Đang đọc ảnh của Printify",
+          "readingPlace": "Đang đọc ảnh của Printify ({{place}})",
+          "colors": "Đang đo màu"
+        },
         "createDialog": {
           "titleCreate": "Tạo mẫu từ Printify",
           "titleMeasure": "Đo thêm cho {{name}}",
           "description": "Máy chủ in một tờ chuẩn màu lên một sản phẩm tạm trong cửa hàng Printify của nền tảng, tìm vùng in trên chính ảnh của Printify, đo các màu và xóa sản phẩm. Không có gì được tải lên.",
           "starting": "Đang bắt đầu",
-          "runningNote": "Mất khoảng một đến hai phút. Bạn có thể đóng cửa sổ này: tác vụ vẫn chạy trong một giờ.",
+          "runningNote": "Mất khoảng hai đến ba phút. Bạn có thể đóng cửa sổ này: tác vụ vẫn chạy và nằm ở phía trên danh sách mẫu trong một giờ, để bạn quay lại chọn ảnh rồi tạo mẫu.",
           "failedTitle": "Đo thất bại",
           "changeAndStartAgain": "Đổi và bắt đầu lại",
           "start": "Bắt đầu",
@@ -7223,6 +7519,16 @@
           "sidesHint": "Chỉ những mặt nhà in này hỗ trợ được liệt kê. Mặt trước chính là mẫu.",
           "noFrontProvider": "Nhà in này không in mặt trước, nên không tạo được mẫu. Hãy chọn nhà in khác.",
           "whiteAlwaysNote": "Màu trắng luôn được đo: các màu khác được đo đối chiếu với nó. Tối đa {{max}} màu.",
+          "baseColor": "Màu chụp ảnh mẫu",
+          "chooseBaseColor": "Chọn một màu sáng",
+          "baseColorHint": "Nhà in này không có màu trắng, nên ảnh mẫu được chụp bằng màu này. Hãy chọn màu sáng nhất: ảnh tối màu không đổi màu được.",
+          "baseAlwaysNote": "{{color}} luôn được đo vì ảnh mẫu dùng màu này. Tối đa {{max}} màu.",
+          "chooseProductType": "Chọn loại sản phẩm",
+          "rejected_one": "1 ảnh khác bị loại",
+          "rejected_other": "{{count}} ảnh khác bị loại",
+          "curved": "Sản phẩm tròn (cốc)",
+          "curvedHint": "Hình in quấn quanh thân. Máy chủ in một dải ở giữa, bên trái và bên phải vùng in, rồi tìm ảnh có dải quay thẳng về máy ảnh.",
+          "noColorsHint": "Sản phẩm này không có màu để chọn. Chỉ sản phẩm tròn mới đo được khi không có màu.",
           "savedColorsNote": "Các màu blueprint đã có được tick sẵn và liệt kê trước. Đo lại một màu sẽ thay mã hex của nó, kể cả màu đã sửa bằng tay: bỏ tick để giữ nguyên.",
           "useCameraAria": "Dùng ảnh {{camera}}",
           "close": "Đóng",

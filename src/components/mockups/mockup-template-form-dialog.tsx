@@ -21,6 +21,7 @@ import {
   type ViewDraft,
   viewDraftOf,
 } from "@/components/mockups/mockup-view-photo-editor";
+import { RoundnessFields } from "@/components/mockups/roundness-fields";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -40,16 +41,20 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { getErrorMessage } from "@/helpers/error-message";
+import { DEFAULT_ROUNDNESS, FLAT, isRoundProduct } from "@/helpers/mockup-curve";
 import {
   areaFits,
   areaLabel,
   MAIN_AREA_KEY,
   mockupViewLabel,
+  savedViewName,
   TEMPLATE_VIEWS,
   templateView,
 } from "@/helpers/mockup-template";
 import { hasFeature } from "@/helpers/plan-features";
+import { personUseOf } from "@/helpers/product-person";
 import { showToast } from "@/helpers/toast";
+import { coverPhoto, WRAP_PLACES, wrapPlaceLabel } from "@/helpers/wrap-places";
 import { useEntitlements } from "@/hooks/queries/use-entitlements";
 import { useAppQueryClient } from "@/hooks/use-query-client";
 import { productTypes } from "@/schemas/batches";
@@ -69,6 +74,8 @@ const draftsOf = (template: MockupTemplate | null): Drafts => {
     ])
   ) as Drafts;
 };
+
+const placeOrder = ({ place }: ViewDraft) => (place ? WRAP_PLACES.indexOf(place) : -1);
 
 type MockupTemplateFormDialogProps = {
   open: boolean;
@@ -122,7 +129,7 @@ export const MockupTemplateFormDialog = ({
       height: main.height,
     });
     setDrafts(next);
-    setActiveView("front");
+    setActiveView(template ? templateView(coverPhoto(template)) : "front");
     setAllowRecolor(template?.allowRecolor ?? false);
     setGarmentColor(template?.garmentColor ?? null);
     setFormError(null);
@@ -155,6 +162,14 @@ export const MockupTemplateFormDialog = ({
   );
   const updaterFor = (view: MockupView) => updaters[view];
 
+  const productType = watch("productType");
+  const round = isRoundProduct(productType);
+  const worn = personUseOf(productType) === "worn";
+  const labelOf = (view: MockupView) => {
+    const { place } = drafts[view];
+    return place ? wrapPlaceLabel(place) : mockupViewLabel(view, { productType });
+  };
+
   const creating = template === null;
   const { data: entitlements } = useEntitlements(scope === "seller");
   // Making and editing the Seller's own templates is a Pro feature; the backend refuses it on other plans.
@@ -186,6 +201,13 @@ export const MockupTemplateFormDialog = ({
       : (pickedUrls[TEMPLATE_VIEWS.indexOf(view)] ?? (draft.file ? null : draft.savedUrl));
   };
 
+  // A round product's roundness is sent for each photo; a template that is no longer of one becomes flat.
+  const roundnessOf = (draft: ViewDraft, productType: string) => {
+    if (printifyLocked) return undefined;
+    if (isRoundProduct(productType)) return draft.roundness ?? FLAT;
+    return draft.roundness ? FLAT : undefined;
+  };
+
   const saveSides = async (frontId: string, values: MockupTemplateFormValues) => {
     for (const view of TEMPLATE_VIEWS.filter((item) => item !== "front")) {
       const draft = drafts[view];
@@ -197,7 +219,7 @@ export const MockupTemplateFormDialog = ({
       if (!hasPhoto(draft)) continue;
       const main = draft.areas[0];
       const input: SaveMockupTemplateInput = {
-        name: `${values.name.trim()} - ${mockupViewLabel(view)}`,
+        name: `${values.name.trim()} - ${savedViewName(view, values.productType, draft.place)}`,
         productType: values.productType,
         x: main.x,
         y: main.y,
@@ -208,6 +230,7 @@ export const MockupTemplateFormDialog = ({
         garmentColor: allowRecolor ? garmentColor : null,
         view,
         areas: draft.areas,
+        roundness: roundnessOf(draft, values.productType),
       };
       if (draft.templateId) {
         await updateMockupTemplate(draft.templateId, input, scope);
@@ -236,14 +259,14 @@ export const MockupTemplateFormDialog = ({
       if (outside >= 0) {
         setActiveView(view);
         setFormError(
-          t("mockups.templateForm.areaOffPhotoError", { view: mockupViewLabel(view), label: areaLabel(draft.areas[outside], outside) })
+          t("mockups.templateForm.areaOffPhotoError", { view: labelOf(view), label: areaLabel(draft.areas[outside], outside) })
         );
         return;
       }
       if (draft.areas.every((area) => area.source === "none")) {
         setActiveView(view);
         setFormError(
-          t("mockups.templateForm.areasPrintNothingError", { view: mockupViewLabel(view) })
+          t("mockups.templateForm.areasPrintNothingError", { view: labelOf(view) })
         );
         return;
       }
@@ -264,6 +287,7 @@ export const MockupTemplateFormDialog = ({
         garmentColor: allowRecolor ? garmentColor : null,
         view: "front",
         areas: front.areas,
+        roundness: roundnessOf(front, values.productType),
       };
       const frontId = template?.id ?? createdFrontId.current;
       const saved = frontId
@@ -284,17 +308,25 @@ export const MockupTemplateFormDialog = ({
 
   const draft = drafts[activeView];
 
-  const sidesStrip = (
+  // A round Printify template has the places it was measured on and no other, from left to right.
+  const shownViews =
+    round && printifyLocked
+      ? TEMPLATE_VIEWS.filter((view) => hasPhoto(drafts[view])).sort((a, b) => placeOrder(drafts[a]) - placeOrder(drafts[b]))
+      : TEMPLATE_VIEWS;
+  const sidesStrip = shownViews.length > 1 && (
     <MockupSidesStrip
       active={activeView}
       onSelect={setActiveView}
-      sides={TEMPLATE_VIEWS.map((view) => ({
+      sides={shownViews.map((view) => ({
         view,
         thumbnail: hasPhoto(drafts[view]) ? thumbnailOf(view) : null,
-        title: hasPhoto(drafts[view]) ? undefined : t("mockups.sidesEditor.addSideHint", { label: mockupViewLabel(view) }),
+        title: hasPhoto(drafts[view]) ? labelOf(view) : t("mockups.sidesEditor.addSideHint", { label: labelOf(view) }),
       }))}
     />
   );
+
+  let descriptionKey = worn ? "description" : "descriptionProduct";
+  if (printifyLocked) descriptionKey = round ? "descriptionPrintifyPlaces" : "descriptionPrintifyLocked";
 
   const settingsTop = (
     <div className="space-y-3">
@@ -310,13 +342,16 @@ export const MockupTemplateFormDialog = ({
       <div className="space-y-2">
         <Label htmlFor="mockup-product-type">{t("mockups.templateForm.productTypeLabel")}</Label>
         <Select
-          value={watch("productType")}
-          onValueChange={(value) =>
-            value &&
+          value={productType}
+          onValueChange={(value) => {
+            if (!value) return;
             setValue("productType", value as MockupTemplateFormValues["productType"], {
               shouldValidate: true,
-            })
-          }
+            });
+            // A new mug is round to start with; a saved template is as it was saved.
+            if (creating && isRoundProduct(value))
+              updaterFor("front")((current) => ({ ...current, roundness: current.roundness ?? DEFAULT_ROUNDNESS }));
+          }}
         >
           <SelectTrigger id="mockup-product-type" className="w-full">
             <SelectValue />
@@ -340,25 +375,35 @@ export const MockupTemplateFormDialog = ({
           {t("mockups.templateForm.drawAreaError")}
         </p>
       )}
-      <div className="flex items-start gap-3 rounded-lg border p-3">
-        <Checkbox
-          id="mockup-allow-recolor"
-          checked={allowRecolor}
-          onCheckedChange={(checked) => setAllowRecolor(checked === true)}
+      {round && !printifyLocked && (
+        <RoundnessFields
+          value={draft.roundness}
+          onChange={(roundness) => updaterFor(activeView)((current) => ({ ...current, roundness }))}
           disabled={pending}
-          className="mt-0.5"
         />
-        <div className="space-y-0.5">
-          <Label htmlFor="mockup-allow-recolor">{t("mockups.templateForm.allowRecolor")}</Label>
-          <p className="text-muted-foreground text-xs">
-            {t("mockups.templateForm.allowRecolorDescription")}
-          </p>
+      )}
+      {/* A round Printify product is measured in one color. */}
+      {(!(round && printifyLocked) || template?.allowRecolor) && (
+        <div className="flex items-start gap-3 rounded-lg border p-3">
+          <Checkbox
+            id="mockup-allow-recolor"
+            checked={allowRecolor}
+            onCheckedChange={(checked) => setAllowRecolor(checked === true)}
+            disabled={pending}
+            className="mt-0.5"
+          />
+          <div className="space-y-0.5">
+            <Label htmlFor="mockup-allow-recolor">{t(`mockups.templateForm.${worn ? "allowRecolor" : "allowRecolorProduct"}`)}</Label>
+            <p className="text-muted-foreground text-xs">
+              {t(`mockups.templateForm.${worn ? "allowRecolorDescription" : "allowRecolorProductDescription"}`)}
+            </p>
+          </div>
         </div>
-      </div>
+      )}
       {allowRecolor && (
         <div className="space-y-2 rounded-lg border p-3">
           <div>
-            <p className="text-ink-900 text-sm font-medium">{t("mockups.templateForm.garmentColorLabel")}</p>
+            <p className="text-ink-900 text-sm font-medium">{t(`mockups.templateForm.${worn ? "garmentColorLabel" : "productColorLabel"}`)}</p>
             <p className="text-muted-foreground text-xs">
               {printifyColors
                 ? printifyColors.length > 0
@@ -394,13 +439,14 @@ export const MockupTemplateFormDialog = ({
         <DialogHeader className="border-b px-5 py-3.5 pr-12 text-left">
           <DialogTitle>{creating ? t("mockups.templateForm.titleNew") : t("mockups.templateForm.titleEdit", { name: template.name })}</DialogTitle>
           <DialogDescription>
-            {printifyLocked ? t("mockups.templateForm.descriptionPrintifyLocked") : t("mockups.templateForm.description")}
+            {t(`mockups.templateForm.${descriptionKey}`)}
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
           <MockupViewPhotoEditor
             key={activeView}
             draft={draft}
+            label={labelOf(activeView)}
             update={updaterFor(activeView)}
             analyze={open && !locked}
             disabled={pending}

@@ -10,6 +10,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { ApprovalFlow } from "@/components/workflows/config-panel/approval-flow";
 import { DesignOutputPreview } from "@/components/workflows/config-panel/design-output-preview";
 import { DesignScopeSelect } from "@/components/workflows/config-panel/design-scope-select";
+import { AiBackgroundPicker } from "@/components/workflows/config-panel/fields/ai-background-picker";
 import { AiShotOptions } from "@/components/workflows/config-panel/fields/ai-shot-options";
 import { ContentIssueMessage } from "@/components/workflows/config-panel/fields/content-issue";
 import { PreviousRunsSelect } from "@/components/workflows/config-panel/fields/previous-runs-select";
@@ -232,7 +233,21 @@ export const NodeConfigForm = ({ node, showHeader = true, showResults = true }: 
                   <AiShotOptions
                     nodeId={node.id}
                     beforeTemplate={videoFieldNode("outputFormat")}
-                    afterTemplate={videoFieldNode("standardOptions.transition")}
+                    afterTemplate={
+                      <>
+                        {videoFieldNode("standardOptions.transition")}
+                        {outputMode === "ai_shot" && (
+                          <AiBackgroundPicker
+                            value={readString(watch("aiBackgroundCode"))}
+                            scenes={configuredScenes}
+                            disabled={isRunning && !waitingReview}
+                            onChange={(code) =>
+                              setValue("aiBackgroundCode", code, { shouldDirty: true, shouldValidate: true })
+                            }
+                          />
+                        )}
+                      </>
+                    }
                     disabled={isRunning && !waitingReview}
                     onChange={(scenes, seconds, sharedInstructions) => {
                       const nextMode =

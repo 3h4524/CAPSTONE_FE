@@ -5,13 +5,18 @@ import Image from "next/image";
 import { AlertTriangle, Check, ChevronLeft, ChevronRight, Loader2, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
+import { ImageLightbox } from "@/components/commons/data-display/image-lightbox";
 import { MockupSidesStrip } from "@/components/mockups/mockup-sides-strip";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { garmentColorName } from "@/helpers/garment-colors";
 import { sideOfTemplate, type TemplateSide, viewOrder } from "@/helpers/mockup-sides";
+import { mockupViewLabel } from "@/helpers/mockup-template";
+import { personUseOf } from "@/helpers/product-person";
+import { leadOf, wrapPlaceLabel } from "@/helpers/wrap-places";
 import { useReviewMockupAsset } from "@/hooks/mutations/use-review-mockup-asset";
-import type { MockupView } from "@/types/mockup-templates";
+import type { LightboxImage } from "@/types/commons";
+import type { MockupView, WrapPlace } from "@/types/mockup-templates";
 import type { MockupAsset } from "@/types/video-workflow";
 import { cn } from "@/utils/cn";
 
@@ -159,6 +164,19 @@ const PENDING_STATE = {
   className: "bg-ink-100 text-ink-600",
 };
 
+/** A card's picture as a button that opens it large; the picture keeps its place and size on the card. */
+const ZoomablePicture = ({ label, onOpen, children }: { label: string; onOpen: () => void; children: ReactNode }) => (
+  <button
+    type="button"
+    aria-label={label}
+    title={label}
+    onClick={onOpen}
+    className="focus-visible:ring-ring/50 block w-full cursor-zoom-in focus-visible:ring-[3px] focus-visible:outline-none"
+  >
+    {children}
+  </button>
+);
+
 /**
  * One mock-up in a design's strip: large enough to judge at a glance, with approve / reject one tap away. Read only
  * (`readOnly`) once the videos started: it shows the decision without offering to change it.
@@ -180,6 +198,7 @@ export const MockupStripCard = ({
     asset.variantKey && SWATCH_PATTERN.test(asset.variantKey) ? asset.variantKey : null;
   const decide = (next: boolean) =>
     review({ id: asset.id, revision: asset.revision, approved: next });
+  const [viewing, setViewing] = useState<number | null>(null);
 
   return (
     <li
@@ -189,16 +208,32 @@ export const MockupStripCard = ({
         rejected && "border-rose-300 opacity-70"
       )}
     >
-      <Image
-        src={asset.previewUrl}
-        alt={t("workflowEditor.mockupStrip.alt", {
-          role: asset.role,
-          state: stateLabel.toLowerCase(),
-        })}
-        width={asset.width}
-        height={asset.height}
-        unoptimized
-        className="bg-muted aspect-square w-full object-contain p-1"
+      <ZoomablePicture label={t("workflowEditor.mockupStrip.enlarge", { name: asset.role })} onOpen={() => setViewing(0)}>
+        <Image
+          src={asset.previewUrl}
+          alt={t("workflowEditor.mockupStrip.alt", {
+            role: asset.role,
+            state: stateLabel.toLowerCase(),
+          })}
+          width={asset.width}
+          height={asset.height}
+          unoptimized
+          className="bg-muted aspect-square w-full object-contain p-1"
+        />
+      </ZoomablePicture>
+      <ImageLightbox
+        images={[
+          {
+            id: asset.id,
+            url: asset.previewUrl,
+            alt: asset.role,
+            caption: swatch ? `${asset.role} · ${garmentColorName(swatch)}` : asset.role,
+            width: asset.width,
+            height: asset.height,
+          },
+        ]}
+        index={viewing}
+        onIndexChange={setViewing}
       />
       <div className="flex flex-1 flex-col gap-1.5 p-2">
         <p className="text-foreground flex items-center gap-1.5 text-xs font-medium">
@@ -272,7 +307,7 @@ export const MockupStripCard = ({
 export type ProductMockupColor = {
   key: string;
   hex: string | null;
-  sides: { view: MockupView; asset: MockupAsset }[];
+  sides: { view: MockupView; asset: MockupAsset; place?: WrapPlace; productType?: string }[];
 };
 
 /** The mock-ups made on one garment template for a design: every color, each with its sides. */
@@ -302,7 +337,7 @@ export const groupProductMockups = (
       color = { key: colorKey, hex: SWATCH_PATTERN.test(colorKey) ? colorKey : null, sides: [] };
       card.colors.push(color);
     }
-    color.sides.push({ view, asset });
+    color.sides.push({ view, asset, place: side?.place, productType: side?.productType });
     cards.set(card.key, card);
   }
   return [...cards.values()].map((card) => ({
@@ -353,9 +388,9 @@ export const ProductMockupCard = ({
 }) => {
   const { t } = useTranslation("common");
   const [colorKey, setColorKey] = useState(card.colors[0]?.key);
-  const [view, setView] = useState<MockupView>("front");
+  const [view, setView] = useState<MockupView | null>(null);
   const color = card.colors.find((item) => item.key === colorKey) ?? card.colors[0];
-  const shown = color.sides.find((side) => side.view === view) ?? color.sides[0];
+  const shown = color.sides.find((side) => side.view === view) ?? leadOf(color.sides) ?? color.sides[0];
   const isOff = (key: string) => choice?.isOff(key) ?? false;
   const onColors = card.colors.filter((item) => !isOff(item.key));
   const status = statusOf(onColors.flatMap((item) => item.sides.map((side) => side.asset)));
@@ -365,10 +400,33 @@ export const ProductMockupCard = ({
     : (STATE[statusOf(color.sides.map((side) => side.asset))] ?? PENDING_STATE);
   const stateLabel = t(state.labelKey);
   const withSides = card.colors.some((item) => item.sides.length > 1);
-  const sideLabel = withSides ? t(SIDE_KEYS[shown.view]) : null;
+  // A mug's photos are named by their place on it.
+  const labelOf = (side: ProductMockupColor["sides"][number]) => {
+    if (side.place) return wrapPlaceLabel(side.place);
+    return personUseOf(side.productType) === "worn" ? t(SIDE_KEYS[side.view]) : mockupViewLabel(side.view, side);
+  };
+  const sideLabel = withSides ? labelOf(shown) : null;
   const warnings = [...new Set(color.sides.flatMap((side) => side.asset.warnings))];
   const colorName = (item: ProductMockupColor) =>
     item.hex ? garmentColorName(item.hex) : t("workflowEditor.mockupStrip.photoColor");
+  // Opened large, every color and side of the product follows, starting from the one on the card.
+  const [viewing, setViewing] = useState<number | null>(null);
+  const shownName = sideLabel ? `${name} (${sideLabel.toLowerCase()})` : name;
+  const gallery: LightboxImage[] = card.colors.flatMap((item) =>
+    item.sides.map((side) => {
+      const caption = [name, card.colors.length > 1 ? colorName(item) : null, withSides ? labelOf(side) : null]
+        .filter(Boolean)
+        .join(" · ");
+      return {
+        id: side.asset.id,
+        url: side.asset.previewUrl,
+        alt: caption,
+        caption,
+        width: side.asset.width,
+        height: side.asset.height,
+      };
+    })
+  );
 
   return (
     <li
@@ -378,20 +436,26 @@ export const ProductMockupCard = ({
         (onColors.length === 0 || status === "rejected") && "border-rose-300"
       )}
     >
-      <Image
-        src={shown.asset.previewUrl}
-        alt={t("workflowEditor.mockupStrip.alt", {
-          role: sideLabel ? `${name} (${sideLabel.toLowerCase()})` : name,
-          state: stateLabel.toLowerCase(),
-        })}
-        width={shown.asset.width}
-        height={shown.asset.height}
-        unoptimized
-        className={cn(
-          "bg-muted aspect-square w-full object-contain p-1 transition-opacity",
-          shownOff && "opacity-40 grayscale"
-        )}
-      />
+      <ZoomablePicture
+        label={t("workflowEditor.mockupStrip.enlarge", { name: shownName })}
+        onOpen={() => setViewing(Math.max(0, gallery.findIndex((item) => item.id === shown.asset.id)))}
+      >
+        <Image
+          src={shown.asset.previewUrl}
+          alt={t("workflowEditor.mockupStrip.alt", {
+            role: shownName,
+            state: stateLabel.toLowerCase(),
+          })}
+          width={shown.asset.width}
+          height={shown.asset.height}
+          unoptimized
+          className={cn(
+            "bg-muted aspect-square w-full object-contain p-1 transition-opacity",
+            shownOff && "opacity-40 grayscale"
+          )}
+        />
+      </ZoomablePicture>
+      <ImageLightbox images={gallery} index={viewing} onIndexChange={setViewing} />
       {(card.colors.length > 1 || withSides) && (
         <div className="bg-ink-50 flex flex-col items-center gap-1.5 border-y px-2 py-1.5">
           {card.colors.length > 1 && (
@@ -437,7 +501,7 @@ export const ProductMockupCard = ({
               sides={color.sides.map((side) => ({
                 view: side.view,
                 thumbnail: side.asset.previewUrl,
-                title: t(SIDE_KEYS[side.view]),
+                title: labelOf(side),
               }))}
             />
           )}

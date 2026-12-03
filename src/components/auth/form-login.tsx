@@ -1,13 +1,13 @@
 "use client";
 
 import { type FormEvent,useEffect, useState } from "react";
-import Link from "next/link";
 import axios from "axios";
 import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 
 import { AuthSocialDivider } from "@/components/auth/auth-social-divider";
 import { FormInputField } from "@/components/commons/forms/form-input-field";
+import { AppLink as Link } from "@/components/commons/layout/app-link";
 import { Button } from "@/components/ui/button";
 import { getErrorMessage } from "@/helpers/error-message";
 import { useAdminTwoFactor } from "@/hooks/mutations/use-admin-two-factor";

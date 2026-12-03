@@ -1,10 +1,10 @@
 "use client";
 
 import { Fragment, type ReactNode } from "react";
-import Link from "next/link";
 import { ArrowRight, Check, Lock } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
+import { AppLink as Link } from "@/components/commons/layout/app-link";
 import { SUBSCRIPTION_PATH } from "@/helpers/plan-errors";
 import { useSubscriptionOverview } from "@/hooks/queries/use-subscription-overview";
 import { cn } from "@/utils/cn";

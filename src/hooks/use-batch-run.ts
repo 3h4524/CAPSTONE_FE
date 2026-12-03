@@ -127,7 +127,7 @@ export const saveRunMockupSelection = async (batchJobId: string): Promise<boolea
         return false;
       }
     }
-    await applyBatchMockupTemplates(batchJobId, selection.templateIds, selection.garmentColors, selection.templateColors, selection.templateBackgrounds, undefined, selection.templatePlacements);
+    await applyBatchMockupTemplates(batchJobId, selection.templateIds, selection.garmentColors, selection.templateColors, selection.templateBackgrounds, undefined, selection.templatePlacements, selection.templateWraps);
     return true;
   } catch (error) {
     showWorkflowActionToast("error", getErrorMessage(error));
@@ -149,7 +149,9 @@ export const applySelectionAndGenerateMockups = async (batchJobId: string, query
 export const useBatchRun = (activeWorkflowId: string | null, isEditorReady: boolean) => {
   const router = useRouter();
   const queryClient = useQueryClient();
-  const runParam = useSearchParams().get(BATCH_JOB_PARAM);
+  const params = useSearchParams();
+  const runParam = params.get(BATCH_JOB_PARAM);
+  const followed = params.has(RUN_GROUP_PARAM);
   const batchJobId = useWorkflowRunStore((state) => state.batchJobId);
   const step = useWorkflowRunStore((state) => state.step);
   const job = useWorkflowRunStore((state) => state.job);
@@ -197,12 +199,12 @@ export const useBatchRun = (activeWorkflowId: string | null, isEditorReady: bool
     if (!isEditorReady) return;
     const { nodes } = useWorkflowStore.getState();
     // Only the steps this part runs: the video steps get their status from the video run.
-    const statuses = deriveNodeStatuses(nodes, { step, job, mockupState });
+    const statuses = deriveNodeStatuses(nodes, { step, job, mockupState, followed });
     nodes.forEach((node) => {
       const status = statuses[node.id];
       if (status && node.data.status !== status) setNodeStatus(node.id, status);
     });
-  }, [isEditorReady, nodeSignature, step, job, mockupState, setNodeStatus]);
+  }, [isEditorReady, nodeSignature, step, job, mockupState, followed, setNodeStatus]);
 
   // A retry puts the job back to work, so its mock-ups are made again once it finishes.
   useEffect(() => {
@@ -288,7 +290,8 @@ export const useBatchRun = (activeWorkflowId: string | null, isEditorReady: bool
             plan.mockup.templateColors,
             plan.mockup.templateBackgrounds,
             undefined,
-            plan.mockup.templatePlacements
+            plan.mockup.templatePlacements,
+            plan.mockup.templateWraps
           );
         }
         // Stopping before this point leaves a draft job that the next run reuses; after it, the job is running.

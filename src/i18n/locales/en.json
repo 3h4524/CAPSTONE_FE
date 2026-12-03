@@ -501,6 +501,11 @@
       "max": "Max",
       "saveProfile": "Save profile",
       "savingProfile": "Saving...",
+      "profileSaved": "Seller profile saved",
+      "saveProfileError": "Could not save your seller profile",
+      "loadProfileError": "Could not load your seller profile.",
+      "retryLoadProfile": "Try again",
+      "profileEmptyHint": "Fill in at least one field to save your profile.",
       "recommended": "Recommended opportunities",
       "recommendedDescription": "Sorted by market potential and fit with your seller profile.",
       "all": "All",
@@ -1097,6 +1102,7 @@
       "adjustGarmentArea": "Adjust garment area",
       "done": "Done",
       "productTypes": {
+        "apparel": "Apparel",
         "tshirt": "T-shirt",
         "hoodie": "Hoodie",
         "mug": "Mug",
@@ -1137,6 +1143,18 @@
         "printAreasCount": "{{count}} print areas",
         "usedCount": "Used {{count}}x",
         "frontAnd": "Front + {{sides}}"
+      },
+      "templateFilter": {
+        "label": "Filter the templates",
+        "search": "Search by name or Printify product",
+        "productType": "Product",
+        "origin": "Photo",
+        "printify": "Printify",
+        "uploaded": "Uploaded",
+        "count_one": "{{count}} of {{total}} templates",
+        "count_other": "{{count}} of {{total}} templates",
+        "noneTitle": "No template matches these filters.",
+        "clear": "Clear the filters"
       },
       "templatesPage": {
         "title": "Mock-up Templates",
@@ -1188,9 +1206,9 @@
       },
       "generateModelPhoto": {
         "title": "Make a model photo with AI",
-        "description": "AI makes a photo of the people you choose in a plain white t-shirt or hoodie. Mock-ups are put on it without AI, so the print stays exactly as designed.",
-        "descriptionAi": "AI makes a photo of the people you choose in a plain white t-shirt or hoodie. Your mock-ups are then put on it with AI.",
-        "productType": "Product type",
+        "description": "AI makes a photo of the people you choose in a plain white t-shirt or hoodie. It is an apparel model, used for t-shirts and hoodies alike. Mock-ups are put on it without AI, so the print stays exactly as designed.",
+        "descriptionAi": "AI makes a photo of the people you choose in a plain white t-shirt or hoodie. It is an apparel model, used for t-shirts and hoodies alike. Your mock-ups are then put on it with AI.",
+        "productType": "Garment worn",
         "scene": "Scene",
         "outfit": "Outfit",
         "pose": "Pose",
@@ -1286,7 +1304,9 @@
         "sameDesign": "The mock-up’s design",
         "nothing": "Nothing",
         "ariaWhatItPrints": "What this area prints",
-        "printAreasAria": "Print areas"
+        "printAreasAria": "Print areas",
+        "printifyFrame": "The green dashed box is Printify's print area. Drag or resize the design inside it, as in Printify's editor: every mock-up starts here, and Edit on a mock-up still moves it for that one.",
+        "printifyFixed": "This print area comes from Printify and stays as it is."
       },
       "printAreaEditor": {
         "alt": "Mock-up base photo",
@@ -1325,17 +1345,79 @@
         "selectionNote": "Selected: {{percent}}% of the photo. Only the garment should be blue: no skin, hair, or other clothes.",
         "clickNote": "Click the garment to select it. Add what the click missed with the brush; erase anything that is not the garment."
       },
+      "productSides": {
+        "main": "Main photo",
+        "opposite": "Opposite side",
+        "front": "Front",
+        "back": "Back",
+        "left": "Left side",
+        "right": "Right side",
+        "side": "Side"
+      },
+      "wrap": {
+        "title": "Where it is printed",
+        "choosePhotos": "A mug has no front or back. Choose a photo for each place the template offers; a seller then picks the places to print on. Click a chosen photo again to leave its place out. Photos of the mug alone come first; scenes suit fewer designs.",
+        "left": "Left",
+        "center": "Center",
+        "right": "Right",
+        "leftHandle": "Left, with the handle on the left",
+        "centerHandle": "Center, with the handle behind",
+        "rightHandle": "Right, with the handle on the right",
+        "printedHere": "The print laid flat: the design can go in the green parts.",
+        "oneStays": "At least one place is printed",
+        "places": "Places: {{places}}",
+        "placeCount_one": "1 place",
+        "placeCount_other": "{{count}} places",
+        "arrange": "Arrange the design on {{name}}",
+        "copy": "Copy {{number}} of the design",
+        "design": "Design",
+        "addCopy": "Add a copy",
+        "removeCopy": "Remove",
+        "centerRow": "Center vertically",
+        "reset": "Reset",
+        "arrangeHint_one": "Drag the design anywhere on the print; pull a corner to resize it and the round handle to turn it. This is how Printify prints it. One photo of the mug gets a mock-up.",
+        "arrangeHint_other": "Drag the design anywhere on the print; pull a corner to resize it and the round handle to turn it. This is how Printify prints it. {{count}} photos of the mug get a mock-up.",
+        "arrangeDescription": "Drag the design on the mug's print laid flat, as in Printify's editor. This is for this workflow alone.",
+        "editTitle": "Arrange the design of {{name}}",
+        "editDescription": "Only this design changes. Every mock-up of the mug is made again, and Printify prints it the same way.",
+        "otherSettings": "Template and background…",
+        "saving": "Saving…",
+        "arrangedBySeller": "The design is dragged on the print laid flat when the mock-up is applied. This photo only shows how the mug looks from this side.",
+        "previewNote": "The mug as its mock-up will show it. Use the pencil to move the design.",
+        "previewOf": "The mug with the design, {{place}}",
+        "previewPlaces": "Photos of the mug",
+        "noMockup": "No copy of the design is on this place, so it gets no mock-up.",
+        "arrangedElsewhere": "Where the design goes is arranged on the mug's print laid flat: close this form and use Edit.",
+        "pattern": "Create pattern",
+        "patternHint": "Repeats the design over the whole print.",
+        "spacingX": "Gap sideways: {{percent}}%",
+        "spacingY": "Gap up and down: {{percent}}%",
+        "kinds": { "grid": "Grid", "brick_horizontal": "Brick horizontal", "brick_vertical": "Brick vertical" }
+      },
+      "roundness": {
+        "round": "Round product",
+        "roundDescription": "The design bends around it. Match the outline to the product: a mug stands upright on the photo.",
+        "angle": "Covers {{degrees}}° of the product",
+        "angleHint": "The larger the part of the product the print area covers, the more the design narrows at its sides.",
+        "bow": "Lines hang {{percent}}%",
+        "bowHint": "Match the curve of the rim and of the bottom: 0 when the photo is taken straight from the front."
+      },
       "templateForm": {
         "titleNew": "New mock-up template",
         "titleEdit": "Edit {{name}}",
         "description": "Mark where designs go on each photo. Add the back or a sleeve to print there too: each side makes its own mock-up.",
         "descriptionPrintifyLocked": "The photos and Printify's print area stay as they are while the template is linked to Printify: place the design inside it. Measure a side again, or unlink it, in Printify settings.",
+        "descriptionProduct": "Mark where designs go on each photo. Add another side to print there too: each side makes its own mock-up.",
+        "descriptionPrintifyPlaces": "These are Printify's photos of the mug. Where the design goes is arranged on the print laid flat. To change the photos, delete the template and measure it again with Create from Printify.",
         "nameLabel": "Name",
         "namePlaceholder": "Classic tee",
         "productTypeLabel": "Product type *",
         "allowRecolor": "Allow garment recolor",
         "allowRecolorDescription": "Any garment color, on every side. Needs a white or light-gray garment on a plain background.",
+        "allowRecolorProduct": "Allow recolor",
+        "allowRecolorProductDescription": "Any color, on every photo. Needs a white or light-gray product on a plain background.",
         "garmentColorLabel": "Garment color",
+        "productColorLabel": "Product color",
         "garmentColorUsedNote": "Used unless a batch picks its own colors. None keeps the photo’s color.",
         "realisticPrintNote": "Saving also prepares realistic printing (fabric folds and shadows) for this photo.",
         "frontRequiredError": "Add a photo of the front for the new template.",
@@ -1367,7 +1449,7 @@
         "fileNotImage": "Choose an image file for the photo.",
         "fileTooLarge": "The photo cannot exceed 10 MB.",
         "addSideHint": "{{label}}: add a photo",
-        "ariaLabel": "Sides of the garment"
+        "ariaLabel": "Sides of the product"
       },
       "generateDialog": {
         "title": "Preview on a mock-up",
@@ -2020,7 +2102,8 @@
         "imagePreview": "Image preview",
         "selectedStartFrameForScene": "Selected start frame image for scene {{scene}}",
         "selectedStartFramePreview": "Selected start frame image preview",
-        "startFrameImageAlt": "Start frame image for scene {{scene}}"
+        "startFrameImageAlt": "Start frame image for scene {{scene}}",
+        "startFrameWaiting": "The start frame appears once a mock-up of this product is approved at Mockup Approval."
       },
       "panel": {
         "issueCount_one": "{{count}} issue · ",
@@ -2058,6 +2141,7 @@
         "productCount_other": "{{count}} products",
         "noBatches": "No batches yet. Create one on the Batches page, then choose it here.",
         "noPendingProducts": "This batch has no pending products. Add some on the Batches page before running.",
+        "mockupTemplatesFollowBatch": "Mock-up templates now match this batch's products. Check them in Apply mock-up.",
         "manageBatches": "Create or manage batches",
         "mineLabel": "{{name}} (mine)",
         "systemTemplate": "System template",
@@ -2169,7 +2253,9 @@
         "aiVideoPro": "AI Scene Video is part of Pro. Your plan renders Standard Showcase videos.",
         "useStandard": "Use Standard Showcase",
         "landscapePro": "This video format is part of Pro. Your plan renders square and portrait.",
-        "usePortrait": "Use portrait"
+        "usePortrait": "Use portrait",
+        "modelPhotosPro": "AI model photos are part of Pro.",
+        "removeModelPhotos": "Remove model photos"
       },
       "validation": {
         "title": "Workflow checks",
@@ -2445,7 +2531,9 @@
         "wholeNumber": "The {{label}} must be a whole number.",
         "numberMin": "The {{label}} must be at least {{min}}.",
         "numberMax": "The {{label}} cannot exceed {{max}}.",
-        "aiSceneDuration": "AI scene {{scene}} must be between 4 and 15 seconds."
+        "aiSceneDuration": "AI scene {{scene}} must be between 4 and 15 seconds.",
+        "chooseModelPhoto": "Choose a model photo for each product type, or remove it.",
+        "modelPhotosMax": "Choose model photos for at most {{count}} product types."
       },
       "overview": {
         "productStatuses": {
@@ -2511,6 +2599,8 @@
         "missingOutput": "Add at least one output step such as Export ZIP.",
         "unreachable": "{{label}} is not connected to the Product input.",
         "configIssue": "{{label}}: {{issue}}",
+        "videoDuration": "the video is {{total}} seconds long, but a video must be {{min}}–{{max}} seconds. Make a scene longer or add one before running.",
+        "productVideoDuration": "a product's own video settings: {{issue}}",
         "checkSettings": "check its settings.",
         "printifyTemplate": "{{label}}: choose one Printify template for each product type.",
         "needsApproval": "{{label}} needs a Mockup Approval step before it."
@@ -2524,6 +2614,77 @@
         "title_other": "Generate {{count}} AI clips?",
         "description": "Only the clips your change needs are made; the ones already made are kept. Made with {{models}}. The final result may differ from the source image.",
         "generate": "Generate"
+      },
+      "modelPhotoSelection": {
+        "description": "AI (Ideogram) dresses the model photo you choose in each design's main mock-up once the run has made it: one image per design, billed per image. The images wait at Mockup Approval with the other mock-ups. T-shirts and hoodies share one apparel photo. A product type without a photo gets none.",
+        "proOnly": "AI model photos are part of Pro. Remove them to run the workflow on your plan.",
+        "chooseBatchFirst": "Choose a batch in Product Input to see its product types.",
+        "listLabel": "Model photo per product type",
+        "chooseTitle": "Choose a model photo for {{type}}",
+        "chooseDescription": "Upload a photo of people, or pick one of the model photos. Each design of this product type is put on the photo you choose.",
+        "uploadNote": "The photo is kept with your own model photos, so you can pick it again in other workflows.",
+        "uploadedName": "Uploaded photo",
+        "usePhoto": "Use this photo",
+        "saving": "Saving photo…",
+        "none": "No model photo",
+        "notOnAPerson": "Not worn or carried by a person, so it has no model photo",
+        "gone": "This model photo is no longer available. Choose another one.",
+        "loading": "Loading model photo…",
+        "notUsed": "Not used in this run",
+        "choose": "Choose",
+        "change": "Change",
+        "remove": "Remove the model photo for {{type}}"
+      },
+      "aiBackground": {
+        "title": "Shared background",
+        "description": "Scenes made with reference-to-video (Cinematic Product Showcase, Fabric Glide Detail, Macro Detail Reveal, Product On Model, Lights On Reveal, Fabric Orbit Close-Up) are filmed in this place. Other scenes keep the background of their own image.",
+        "usedBy_one": "Used by {{count}} scene",
+        "usedBy_other": "Used by {{count}} scenes",
+        "unused": "No scene uses it yet",
+        "change": "Change",
+        "loading": "Loading backgrounds…",
+        "default": "Default",
+        "unavailable": "The chosen background is no longer offered. Choose another one before generating the video.",
+        "chooseTitle": "Choose the shared background",
+        "chooseDescription": "Every reference-to-video scene of this video is filmed in the background you choose. The AI places your product in it and keeps its design unchanged.",
+        "listLabel": "Backgrounds",
+        "cancel": "Cancel",
+        "apply": "Use this background",
+        "names": {
+          "white_cyclorama": "White Cyclorama",
+          "beige_arch_studio": "Beige Arch Studio",
+          "boutique_showroom": "Boutique Showroom",
+          "brick_alley": "Brick Alley",
+          "city_street_golden_hour": "City Street Golden Hour",
+          "concrete_alcove": "Concrete Alcove",
+          "dark_spotlight_studio": "Dark Spotlight Studio",
+          "minimal_cafe": "Minimal Café",
+          "park_greenery": "Park Greenery",
+          "seaside_boardwalk": "Seaside Boardwalk",
+          "minimal_living_room": "Minimal Living Room",
+          "luxury_boutique": "Luxury Boutique"
+        },
+        "descriptions": {
+          "white_cyclorama": "A seamless, bright white studio: clean and distraction-free.",
+          "beige_arch_studio": "A warm plaster room with a rounded archway and afternoon sunlight.",
+          "boutique_showroom": "The aisle of a minimal fashion store, with clothing racks and warm spotlights.",
+          "brick_alley": "A narrow urban alley between red-brick buildings, in soft overcast daylight.",
+          "city_street_golden_hour": "A modern shopping street at sunset, with a warm golden backlight.",
+          "concrete_alcove": "A calm, grey microcement room with a deep wall alcove.",
+          "dark_spotlight_studio": "A dark studio lit by one dramatic overhead spotlight.",
+          "minimal_cafe": "A bright, minimalist café with light-wood furniture and green plants.",
+          "park_greenery": "A shaded park path under tall green trees, with soft filtered sunlight.",
+          "seaside_boardwalk": "A sunny wooden boardwalk over a turquoise sea, with palm trees.",
+          "minimal_living_room": "A calm, bright room corner with a white plaster wall, an oak bookshelf with plants and a black chair.",
+          "luxury_boutique": "An upscale fashion boutique with marble walls, framed photographs, shirt racks and warm recessed lights."
+        },
+        "categories": {
+          "studio": "Studio",
+          "interior": "Interiors",
+          "outdoor": "Outdoors"
+        },
+        "previewAlt": "Preview of the {{name}} background",
+        "selectedName": "Selected: {{name}}"
       }
     },
     "batches": {
@@ -2636,6 +2797,7 @@
         "published": "Completed"
       },
       "productTypes": {
+        "apparel": "Apparel",
         "tshirt": "T-shirt",
         "hoodie": "Hoodie",
         "mug": "Mug",
@@ -3141,6 +3303,9 @@
         "apply-mockup": {
           "mockupTemplateIds": {
             "label": "Mock-up templates"
+          },
+          "modelPhotos": {
+            "label": "Model photos (AI)"
           }
         },
         "approval-gate": {
@@ -3366,9 +3531,14 @@
         "resume": "Resume",
         "approvedMockupCount_one": "{{count}} approved mock-up",
         "approvedMockupCount_other": "{{count}} approved mock-ups",
+        "earlierMockups_one": "{{count}} mock-up of a template used before",
+        "earlierMockups_other": "{{count}} mock-ups of a template used before",
+        "earlierMockupsNote": "They are kept for the videos made from them. Nothing is printed or listed from them any more.",
+        "earlierMockupsOf": "Mock-ups of a template used before, {{name}}",
         "approvedMockupsOf": "Approved mock-ups of {{product}} · {{design}}"
       },
       "mockupStrip": {
+        "enlarge": "View {{name}} large",
         "showLater": "Show later mock-ups",
         "showEarlier": "Show earlier mock-ups",
         "approved": "Approved",
@@ -3680,6 +3850,7 @@
         "previewProductAria": "Product {{index}}: {{name}}",
         "previewSceneAi": "AI",
         "previewScenePhoto": "Photo motion",
+        "previewFullVideo": "Full video",
         "previewPlayScene": "Play {{scene}}",
         "previewExpandVideo": "Expand video",
         "previewExpandScene": "Expand {{scene}}",
@@ -4279,6 +4450,8 @@
         "saveChanges": "Save changes",
         "editingTools": "Video editing tools",
         "tools": {
+          "text": "Text",
+          "textHint": "Animated text styles",
           "headline": "Headline",
           "headlineHint": "Title across scenes",
           "cta": "CTA",
@@ -4298,7 +4471,7 @@
         "selectElement": "Select an element",
         "selectElementHint": "Choose text, music, or a transition to edit its settings.",
         "chooseOption": "Choose an option",
-        "chooseOptionHint": "Select Music or Transition above to choose what you want to add.",
+        "chooseOptionHint": "Select Text, Music or Transition above to choose what you want to add.",
         "framePosition": "Frame position",
         "sceneLabel": "Scene {{scene}}",
         "framePositionHint": "Adjust the visible part of the AI video. The preview matches the final render.",
@@ -4313,7 +4486,89 @@
         "frameRotationAria": "{{frame}} frame rotation in degrees",
         "frameRotationDialAria": "{{frame}} frame rotation dial",
         "framePositionAria": "{{frame}} frame {{axis}} position",
+        "textAnimations": {
+          "fade": "Fade",
+          "pop": "Pop",
+          "slide_up": "Slide up",
+          "bounce": "Bounce drop",
+          "typewriter": "Typewriter",
+          "word_pop": "Word by word",
+          "highlight": "Marker sweep",
+          "neon": "Neon glow",
+          "stamp": "Stamp",
+          "pulse": "Pulse",
+          "shine": "Shine",
+          "glitch": "Glitch"
+        },
+        "textTemplates": {
+          "title": "Text templates",
+          "description": "Point at a template to play it, click to add it. Change the wording, colors and animation in its settings.",
+          "full": "A video holds up to 12 texts. Delete one to add another.",
+          "add": "Add the {{name}} text",
+          "items": {
+            "pop_title": {
+              "name": "Pop title",
+              "sample": "New collection"
+            },
+            "kinetic_words": {
+              "name": "Kinetic words",
+              "sample": "Bold. Bright. Yours."
+            },
+            "marker": {
+              "name": "Marker highlight",
+              "sample": "Best seller"
+            },
+            "neon": {
+              "name": "Neon sign",
+              "sample": "Glow up"
+            },
+            "typewriter": {
+              "name": "Typewriter",
+              "sample": "Designed with love"
+            },
+            "slide_caption": {
+              "name": "Slide caption",
+              "sample": "Made for every day"
+            },
+            "bounce_tag": {
+              "name": "Bounce tag",
+              "sample": "Limited edition"
+            },
+            "glitch": {
+              "name": "Glitch title",
+              "sample": "Drop 01"
+            },
+            "sale_stamp": {
+              "name": "Sale stamp",
+              "sample": "50% off"
+            },
+            "shop_pulse": {
+              "name": "Pulsing button",
+              "sample": "Shop now"
+            },
+            "shine_badge": {
+              "name": "Shine badge",
+              "sample": "New arrival"
+            },
+            "classic": {
+              "name": "Classic",
+              "sample": "Your headline"
+            }
+          }
+        },
+        "textTrack": {
+          "clipAria": "Text: {{text}}. Drag to move it, or use the arrow keys",
+          "clipHint": "Drag to move · drag an edge to shorten or lengthen",
+          "startAria": "Start of the text {{text}}",
+          "endAria": "End of the text {{text}}"
+        },
         "overlay": {
+          "select": "Select text: {{text}}",
+          "animation": "Animation",
+          "textColor": "Text color",
+          "backgroundColor": "Background color",
+          "markerColor": "Highlight color",
+          "size": "Size",
           "callToAction": "Call to action",
           "description": "Visible across any scene range.",
           "text": "Text",
@@ -4345,7 +4600,13 @@
           "start": "Start (sec)",
           "sourceOffset": "Source offset",
           "loop": "Loop soundtrack",
-          "chooseTrack": "Choose a licensed track from the library."
+          "chooseTrack": "Choose a licensed track from the library.",
+          "background": "Background music",
+          "choose": "Choose background music",
+          "preview": "Play a preview of {{name}}",
+          "stopPreview": "Stop the preview of {{name}}",
+          "previewFailed": "{{name}} could not be played.",
+          "loading": "Loading the music library…"
         },
         "transitionEffects": "Transition effects for Scene {{scene}}",
         "transitionNames": {
@@ -5007,6 +5268,7 @@
         "openListing": "Open the Etsy listing",
         "productType": "Product type",
         "blueprintPlaceholder": "e.g. gildan 64000, bella canvas 3001, mug 11oz",
+        "viewBlueprint": "View {{title}} larger",
         "nothingMatches": "Nothing matches.",
         "states": {
           "created": "created",
@@ -5636,7 +5898,7 @@
         "placementMoved": "Custom position in this workflow",
         "placementTitle": "Edit mock-up: {{name}}",
         "placementDescription": "Only this workflow of yours uses these settings. The shared template and other sellers are not affected.",
-        "placementFrontOnly": "Back and sleeves are adjusted on each mock-up after it is made.",
+        "placementSides": "Each side has its own design position. Choose a side under the photo.",
         "printifySelected_one": "{{count}} Printify template selected. Each product is made on the blueprint of its type's template.",
         "printifySelected_other": "{{count}} Printify templates selected. Each product is made on the blueprint of its type's template.",
         "choosePrintify": "Choose one Printify template for each product type. Each product is made on its template's blueprint.",
@@ -5868,6 +6130,11 @@
         "open": "Open Podi",
         "replying": "Podi is replying",
         "launcherHint": "Drag to move, click to chat with Podi",
+        "workflowHint": {
+          "title": "Not sure where to start?",
+          "action": "Ask Podi",
+          "dismiss": "Dismiss Podi’s workflow tip"
+        },
         "retry": "Retry",
         "loadingConversation": "Loading conversation",
         "busyRetrying": "Podi is busy, retrying in {{seconds}}s…",
@@ -6244,7 +6511,9 @@
             "search": "Search playground",
             "searchShort": "Search"
           },
-          "ingestSuccess": "Document ingested successfully ({{id}}…).",
+          "ingestSuccess": "Ingest request accepted. Check the document for indexing status.",
+          "viewDocument": "View document",
+          "videoReviewHint": "Video knowledge comes from a confirmed Video Review in the workflow.",
           "fileTypeError": "Use a TXT, MD, CSV, JSON, or HTML file.",
           "fileReadError": "Could not read this file.",
           "titleContentRequired": "Add a title and document content before ingesting.",
@@ -6854,6 +7123,8 @@
           "video": "video"
         },
         "corpusHealth": {
+          "loadingHealth": "Loading corpus health",
+          "invalidStaleDays": "Enter a whole number from 1 to {{max}}.",
           "about": "Inspect whether the indexed documents, chunks and active-model embeddings are still healthy. This is a corpus check, not a generated-answer score.",
           "actionableFindings": "Actionable findings",
           "activeEmbeddingModels": "Active embedding models: {{models}}",
@@ -6900,6 +7171,10 @@
           "title": "RAG corpus health"
         },
         "evaluation": {
+          "topRetrievedChunk": "Top retrieved chunk",
+          "metricEvidenceHitRate": "Expected evidence hit rate @5",
+          "storageError": "This browser could not save the latest benchmark changes. They may be lost on reload.",
+          "savedInBrowser": "Cases, drafts, and up to {{count}} recent runs are saved in this browser for your account.",
           "accuracyByContentType": "Accuracy by content type",
           "accuracyByContentTypeDesc": "Compare retrieval accuracy and evidence coverage for each indexed content type.",
           "addCase": "Add case",
@@ -6923,12 +7198,12 @@
           "evaluationCategoryAria": "Evaluation category",
           "evaluationFailed": "Evaluation failed. Check the API and embedding configuration.",
           "evaluationPreview": "Evaluation preview",
-          "evaluationPreviewNote": "Run evaluation now sends the golden cases to the live RAG retrieval API. Groundedness here means retrieved-context coverage; answer generation is not executed by this run.",
+          "evaluationPreviewNote": "Each case checks whether the top five retrieved chunks contain the expected evidence.",
           "evaluationRunAria": "Evaluation run",
           "evaluationRunCompleted": "Evaluation run completed.",
           "evaluationRunLabel": "Evaluation Run #{{number}}",
-          "expectedBehavior": "Expected behavior",
-          "expectedEvidenceCovered": "expected evidence covered",
+          "expectedBehavior": "Expected evidence",
+          "expectedEvidenceCovered": "cases with the expected text in retrieved chunks",
           "expectedEvidenceShouldBeRetrieved": "Expected evidence should be retrieved.",
           "expectedEvidenceText": "Expected evidence text",
           "expectedFallback": "The selected content type and expected source should be retrieved.",
@@ -6936,7 +7211,7 @@
           "failurePattern": "Failure pattern: {{pattern}}",
           "failurePatterns": "Failure patterns",
           "failurePatternsDesc": "Where the current run needs attention.",
-          "failurePatternsNote": "Most actionable issue: prevent unsupported product claims when the retrieved source does not contain the attribute.",
+          "failurePatternsNote": "Open a case to see whether retrieval returned no chunks or missed the expected evidence.",
           "fieldDescription": "Description",
           "fieldKeywords": "Keywords",
           "fieldNiche": "Niche",
@@ -6976,7 +7251,7 @@
           "metricAvgLatency": "Avg latency",
           "metricCitation": "Citation",
           "metricCitationAccuracy": "Citation accuracy",
-          "metricContextCoverage": "Context coverage",
+          "metricContextCoverage": "Evidence coverage",
           "metricOverallQuality": "Overall quality",
           "metricRecallAt5": "Recall @5",
           "missing": "Missing",
@@ -6992,7 +7267,7 @@
           "noContextReturnedZero": "No context returned · 0 retrieved",
           "noLabeledCasesYet": "No labeled cases yet",
           "noLabeledDataset": "No labeled retrieval benchmark",
-          "noLiveResultAttached": "No live retrieved result is attached to this case yet. Run the evaluation to fetch results from the RAG API.",
+          "noLiveResultAttached": "Retrieval returned no chunks for this case.",
           "noSourceRetrieved": "No source retrieved",
           "offlineBenchmarkAbout": "Use labeled evidence cases when you need a measurable Recall@K regression check. Production listing retrieval above remains the primary RAG inspection flow.",
           "offlineBenchmarkTitle": "Advanced offline benchmark",
@@ -7008,9 +7283,9 @@
           "productionListingRetrieval": "Production listing retrieval",
           "productionQueryLabel": "Production query",
           "qualityTrend": "Quality trend",
-          "qualityTrendDesc": "Compare the evaluation dimensions across saved runs.",
+          "qualityTrendDesc": "Compare saved retrieval runs. Use the same case set to track changes in retrieval.",
           "readOnlyHint": "Runs retrieval only; no listing is written.",
-          "relevantSourceFound": "relevant source found",
+          "relevantSourceFound": "cases with an expected evidence hit in the top five",
           "removeCaseAria": "Remove {{id}}",
           "resultsCount_one": "{{count}} result",
           "resultsCount_other": "{{count}} results",
@@ -7127,13 +7402,15 @@
           "queryAndFilters": "Query and filters",
           "queryAndFiltersDesc": "These values are sent to the live admin diagnostics endpoint.",
           "queryPlaceholder": "e.g. botanical gift for plant lovers",
+          "queryLabel": "Search query",
+          "resultsFor": "Results for “{{query}}”",
           "runRetrieval": "Run retrieval",
           "scoreFreshness": "Freshness",
           "scoreLexical": "Lexical",
           "scoreSemantic": "Semantic",
           "scoreSimilarity": "Similarity",
           "scoreViral": "Viral",
-          "searchFailed": "RAG search failed. Check the API and embedding configuration.",
+          "searchFailed": "Could not run RAG search. Try running the query again.",
           "searching": "Searching…",
           "sourceLine": "Source: {{sourceId}}",
           "title": "Search playground",
@@ -7184,6 +7461,7 @@
           "sizesSavedToast": "The default sizes were saved.",
           "sideColorsTitle": "Sides and colors from Printify",
           "sideColorsDescription": "Add the back or a sleeve, photograph one again, or measure more colors. The server reads them on Printify, as it did for this template.",
+          "placesDescription": "The places and their photos were measured together when this template was made. To change them, delete the template and measure the product again with Create from Printify.",
           "measureSidesOrColors": "Measure sides or colors",
           "unlinkTitle": "Unlink {{name}} from Printify?",
           "unlinkDescription": "It stays, with its photos, as an ordinary template: its print area and colors can then be changed freely, and it is not offered for Printify products.",
@@ -7200,12 +7478,31 @@
           "sharedBadge": "Shared",
           "deleteAria": "Delete {{name}}"
         },
+        "jobs": {
+          "title": "Measuring jobs",
+          "ready": "Measured. Choose a photo to make the template.",
+          "follow": "Follow",
+          "seeWhy": "See why",
+          "choosePhoto": "Choose a photo",
+          "dismiss": "Forget {{name}}"
+        },
+        "jobSteps": {
+          "waiting": "Waiting to start",
+          "store": "Finding the Printify store",
+          "sheets": "Uploading the calibration sheets",
+          "bare": "Printing a bare product",
+          "printing": "Printing the calibration sheet",
+          "printingPlace": "Printing the calibration sheet ({{place}})",
+          "reading": "Reading Printify’s photos",
+          "readingPlace": "Reading Printify’s photos ({{place}})",
+          "colors": "Measuring colors"
+        },
         "createDialog": {
           "titleCreate": "Create a template from Printify",
           "titleMeasure": "Measure more of {{name}}",
           "description": "The server prints a calibration sheet on a temporary product in the platform’s Printify store, finds the print area on Printify’s own photos, measures the colors and deletes the product. Nothing is uploaded.",
           "starting": "Starting",
-          "runningNote": "This takes a minute or two. You can close this window: the job keeps running for an hour.",
+          "runningNote": "This takes two or three minutes. You can close this window: the job goes on, and is listed above the templates for an hour so you can come back, choose a photo and make the template.",
           "failedTitle": "Measuring failed",
           "changeAndStartAgain": "Change and start again",
           "start": "Start",
@@ -7223,6 +7520,16 @@
           "sidesHint": "Only the sides this provider prints on are offered. The front is the template itself.",
           "noFrontProvider": "This provider doesn't print on the front, so it can't make a template. Choose another provider.",
           "whiteAlwaysNote": "White is always measured: the other colors are measured against it. At most {{max}}.",
+          "baseColor": "Photographed color",
+          "chooseBaseColor": "Choose a light color",
+          "baseColorHint": "This provider makes no White, so the template’s photos are taken in this color. Choose the lightest one: a dark photo can’t be recolored.",
+          "baseAlwaysNote": "{{color}} is always measured, as the photos are in it. At most {{max}}.",
+          "chooseProductType": "Choose what it is",
+          "rejected_one": "1 other photo was left out",
+          "rejected_other": "{{count}} other photos were left out",
+          "curved": "Round product (a mug)",
+          "curvedHint": "Its print wraps around it. The server prints a strip on the middle, the left and the right of the print, and finds the photos where one of them faces the camera.",
+          "noColorsHint": "This product comes in no color to choose. Only a round product can be measured without one.",
           "savedColorsNote": "The colors this blueprint already has are ticked and listed first. Measuring one again replaces its hex, also one changed by hand: untick it to keep it.",
           "useCameraAria": "Use the {{camera}} photo",
           "close": "Close",

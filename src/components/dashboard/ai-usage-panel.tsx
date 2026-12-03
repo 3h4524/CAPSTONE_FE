@@ -1,9 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
+import { AppLink as Link } from "@/components/commons/layout/app-link";
 import { Card } from "@/components/ui/card";
 import { describeAiFeature, formatUsd } from "@/helpers/seller-dashboard";
 import type { AiFeatureCost } from "@/types/seller-dashboard";

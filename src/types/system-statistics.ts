@@ -77,7 +77,18 @@ export type ProductWorkflowPeriod = {
   totalSeconds: number;
   averageSeconds: number | null;
   recordedRetriedCount: number;
-  errors: { nodeType: string; errorCode: string | null; failureCount: number; productCount: number }[];
+  startedCount: number;
+  observedCount: number;
+  failedProductCount: number;
+  recordedFailureRatePercent: number | null;
+  unfinishedCount: number;
+  topErrors: ProductWorkflowPeriod["errors"];
+  errors: {
+    nodeType: string;
+    errorCode: string | null;
+    failureCount: number;
+    productCount: number;
+  }[];
 };
 
 export type ProductWorkflowRow = {
@@ -85,6 +96,7 @@ export type ProductWorkflowRow = {
   productId: string;
   productName: string;
   hasFailure: boolean;
+  status: string;
   workflowId: string;
   workflowRevision: number;
   artworkCount: number;
@@ -100,6 +112,7 @@ export type ProductWorkflowPerformanceDto = {
   current: ProductWorkflowPeriod;
   previous: ProductWorkflowPeriod;
   improvementPercent: number | null;
+  failureRateChangePoints: number | null;
   products: ProductWorkflowRow[];
   rowCount: number;
   pageSize: number;
@@ -115,4 +128,6 @@ export type ProductWorkflowAttempt = {
   finishedAt: string | null;
   errorCode: string | null;
   failureStage: string | null;
+  errorSummary: string | null;
+  isNodeSnapshot: boolean;
 };

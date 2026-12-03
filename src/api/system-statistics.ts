@@ -15,9 +15,7 @@ export const getSystemStatisticsOverview = async (
     })
   ).data;
 
-export const exportSystemStatisticsCsv = async (
-  params: StatisticsFilterDto
-): Promise<Blob> =>
+export const exportSystemStatisticsCsv = async (params: StatisticsFilterDto): Promise<Blob> =>
   (
     await api.get<Blob>("/api/admin/statistics/export", {
       params,
@@ -25,10 +23,31 @@ export const exportSystemStatisticsCsv = async (
     })
   ).data;
 
-export async function getProductWorkflowPerformance(month: string, page: number, batchRunId?: string, workflowId?: string, workflowRevision?: number, artworkCount?: number, videoProfile?: string) {
-  const { data } = await api.get<ProductWorkflowPerformanceDto>("/api/admin/statistics/product-workflow-performance", {
-    params: { month: month || undefined, page, batchRunId, workflowId, workflowRevision, artworkCount, videoProfile },
-  });
+export async function getProductWorkflowPerformance(
+  month: string,
+  page: number,
+  batchRunId?: string,
+  workflowId?: string,
+  workflowRevision?: number,
+  artworkCount?: number,
+  videoProfile?: string,
+  status?: string
+) {
+  const { data } = await api.get<ProductWorkflowPerformanceDto>(
+    "/api/admin/statistics/product-workflow-performance",
+    {
+      params: {
+        month: month || undefined,
+        page,
+        batchRunId,
+        workflowId,
+        workflowRevision,
+        artworkCount,
+        videoProfile,
+        status,
+      },
+    }
+  );
   return data;
 }
 

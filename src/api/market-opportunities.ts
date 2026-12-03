@@ -310,3 +310,13 @@ export const problemDetail = (error: unknown): string | undefined => {
   const data = (error as { response?: { data?: { detail?: unknown } } } | null)?.response?.data;
   return typeof data?.detail === "string" ? data.detail : undefined;
 };
+
+/** The first field message of a validation problem, which says more than its generic detail. */
+export const validationMessage = (error: unknown): string | undefined => {
+  const errors = (error as { response?: { data?: { errors?: unknown } } } | null)?.response?.data?.errors;
+  if (!errors || typeof errors !== "object") return undefined;
+  for (const messages of Object.values(errors as Record<string, unknown>)) {
+    if (Array.isArray(messages) && typeof messages[0] === "string") return messages[0];
+  }
+  return undefined;
+};

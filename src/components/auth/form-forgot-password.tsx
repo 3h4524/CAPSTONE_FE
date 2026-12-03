@@ -1,12 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { Trans, useTranslation } from "react-i18next";
 
 import { FormInputField } from "@/components/commons/forms/form-input-field";
+import { AppLink as Link } from "@/components/commons/layout/app-link";
 import { Button } from "@/components/ui/button";
 import { useForgotPassword } from "@/hooks/mutations/use-forgot-password";
 import { type ForgotPasswordFormValues, forgotPasswordSchema } from "@/schemas/auth";

@@ -1,7 +1,6 @@
 "use client";
 
 import { useMemo } from "react";
-import Link from "next/link";
 import { RefreshCw } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
@@ -12,6 +11,7 @@ import { TestReportFileFailures } from "@/components/admin/test-reports/file-fai
 import { TestReportRunTrend } from "@/components/admin/test-reports/run-trend";
 import { TestReportSlowestSpecs } from "@/components/admin/test-reports/slowest-specs";
 import { TestReportVerdict } from "@/components/admin/test-reports/verdict";
+import { AppLink as Link } from "@/components/commons/layout/app-link";
 import { PageHeader } from "@/components/commons/layout/page-header";
 import {
   Breadcrumb,

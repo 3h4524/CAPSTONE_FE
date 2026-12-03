@@ -26,4 +26,19 @@ describe("groupStepProgress", () => {
     batch[1].exportZip = step("succeeded", 100);
     expect(groupStepProgress(batch, "export-zip")).toEqual({ status: "success", progress: 100 });
   });
+
+  it("shows Listing Content writing, then done once every design's listing is written", () => {
+    const batch = targets();
+    batch[0].listing = step("succeeded", 100);
+    batch[1].listing = step("running", 10);
+    expect(groupStepProgress(batch, "generate-listing")).toEqual({ status: "running", progress: 55 });
+    batch[1].listing = step("succeeded", 100);
+    expect(groupStepProgress(batch, "generate-listing")).toEqual({ status: "success", progress: 100 });
+    batch[1].listing = step("failed");
+    expect(groupStepProgress(batch, "generate-listing")?.status).toBe("failed");
+  });
+
+  it("says nothing of Listing Content for an older API without the step", () => {
+    expect(groupStepProgress(targets(), "generate-listing")).toBeNull();
+  });
 });

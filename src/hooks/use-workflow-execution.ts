@@ -15,6 +15,7 @@ import { showWorkflowActionToast } from "@/helpers/toast";
 import { readString } from "@/helpers/workflow-config";
 import {
   extractMockupSelection,
+  findVideoDurationIssue,
   followsDesigns,
   hasBatchSteps,
   hasListingSteps,
@@ -108,14 +109,20 @@ export const findJobVideos = async (queryClient: QueryClient, workflowId: string
 
 // Starts the video part for the one product chosen at Mockup Approval (settings that fit one product only). Its
 // composited mock-ups are stored as video sources first, so they are waiting at Mockup Approval when the run gets there.
-const startSingleVideoRun = async (queryClient: QueryClient, startRun: () => void) => {
+// `onFailed` is called when no run was started.
+const startSingleVideoRun = async (
+  queryClient: QueryClient,
+  startRun: (onFailed?: () => void) => void,
+  onFailed?: () => void
+) => {
   const productId = readString(findNode("product-input")?.data.config.productId);
   if (!productId) {
     showWorkflowActionToast("error", "These video settings make one product's video: choose it under Product for the video in Mockup Approval.");
+    onFailed?.();
     return;
   }
   await importMockups(queryClient, [productId]);
-  startRun();
+  startRun(onFailed);
 };
 
 // One Run for the whole workflow, which has up to two parts with a different engine each. The design and mock-up
@@ -147,9 +154,23 @@ export const useWorkflowExecution = (activeWorkflowId: string | null, isEditorRe
   // A group waiting at Mockup Approval leaves the settings open: the scenes saved there are the ones it uses.
   // ... as does one still being made ready in the background, before its videos start by themselves.
   const groupWorking = group?.status === "running" || group?.preparing === true;
-  // From the mock-ups being done to the batch video run being started: the Run goes on.
+  // From the mock-ups being done to the batch video run being started: the Run goes on. It stays on until the started
+  // group is the one in the URL, since the URL changes a moment after the start returns: without it the Run would stop
+  // for a render or two, and the panels hidden while it runs would open and close again.
   const [isLaunchingVideo, setIsLaunchingVideo] = useState(false);
-  const isRunning = batch.isBusy || video.isRunning || groupWorking || isStartingGroup || isLaunchingVideo;
+  const [launchedFromGroupId, setLaunchedFromGroupId] = useState(groupId);
+  if (launchedFromGroupId !== groupId) {
+    setLaunchedFromGroupId(groupId);
+    setIsLaunchingVideo(false);
+  }
+  // The job whose video part could not be started from here, so the Run does not wait for it any more.
+  const [videoStartFailedFor, setVideoStartFailedFor] = useState<string | null>(null);
+  // Between the mock-ups being done and the video part being started (by the effect below) nothing else is working,
+  // so the Run would stop for a moment there too.
+  const awaitingVideo =
+    videoIsNext && mockupState === "done" && Boolean(batchJobId) && !video.runId && videoStartFailedFor !== batchJobId;
+  const isRunning =
+    batch.isBusy || video.isRunning || groupWorking || isStartingGroup || isLaunchingVideo || awaitingVideo;
   // Mockup Approval is the step at work until the videos' runs exist: the mock-ups are imported, approved and the model
   // photos made, with no node otherwise showing it.
   // An automatic Mockup Approval approves them by itself and the seller waits. A manual one has nothing to review while
@@ -158,13 +179,21 @@ export const useWorkflowExecution = (activeWorkflowId: string | null, isEditorRe
   const automaticApproval = useWorkflowStore(
     (state) => state.nodes.find((node) => node.data.type === "approval-gate")?.data.config.mode === "auto"
   );
-  const waitingForReview = group?.workflowId === activeWorkflowId && group?.status === "waiting_for_targets";
-  const approvalPhase: MockupApprovalPhase | null = isLaunchingVideo
+  const ownGroup = group?.workflowId === activeWorkflowId ? group : undefined;
+  const waitingForReview = ownGroup?.status === "waiting_for_targets";
+  // Past Mockup Approval: its videos started (or it finished). A run stopped before any video started never got past it.
+  const pastApproval =
+    ownGroup !== undefined &&
+    ownGroup.status !== "waiting_for_targets" &&
+    (ownGroup.status !== "cancelled" || ownGroup.targets.some((target) => target.runId));
+  const approvalPhase: MockupApprovalPhase | null = isLaunchingVideo || awaitingVideo
     ? automaticApproval ? "approving" : "preparing"
     : waitingForReview && automaticApproval
       // Started with the designs, it has nothing to approve before the first one's mock-ups are made.
-      ? group?.preparing && (group.targets.length > 0 || !batch.isBusy) ? "approving" : null
-      : waitingForReview ? "review" : null;
+      ? ownGroup?.preparing && (ownGroup.targets.length > 0 || !batch.isBusy) ? "approving" : null
+      : waitingForReview ? "review"
+      // Started with the designs, it goes on approving the mock-ups of the designs still being made.
+      : pastApproval ? (automaticApproval && batch.isBusy ? "approving" : "done") : null;
   useVideoRunSync(hasBatchRun, approvalPhase);
   useEffect(() => {
     setRunning(isRunning);
@@ -286,10 +315,11 @@ export const useWorkflowExecution = (activeWorkflowId: string | null, isEditorRe
             started.notice ?? (withVideo ? "Mock-ups approved automatically. The videos are starting." : "Mock-ups approved automatically. The run goes on.")
           );
         }
+        // The launch ends once the URL shows the started group (see `launchedFromGroupId`).
       } catch (error) {
-        showWorkflowActionToast("error", `${withVideo ? "The videos" : "The run"} could not be started. ${getErrorMessage(error)}`);
-      } finally {
         setIsLaunchingVideo(false);
+        if (jobId) setVideoStartFailedFor(jobId);
+        showWorkflowActionToast("error", `${withVideo ? "The videos" : "The run"} could not be started. ${getErrorMessage(error)}`);
       }
     };
   });
@@ -347,7 +377,8 @@ export const useWorkflowExecution = (activeWorkflowId: string | null, isEditorRe
     }
     announceWaiting.current = true;
     // The note leaves the URL together with the video run entering it (see useWorkflowRuntime).
-    void startSingleVideoRun(queryClient, () => startVideo.current());
+    const jobId = batchJobId;
+    void startSingleVideoRun(queryClient, (onFailed) => startVideo.current(onFailed), () => setVideoStartFailedFor(jobId));
   }, [videoIsNext, mockupState, batchJobId, video.runId, startWithDesignsFailed, queryClient, router, selectNode]);
 
   const videoStatus = video.run?.status;
@@ -376,6 +407,14 @@ export const useWorkflowExecution = (activeWorkflowId: string | null, isEditorRe
     if (unpublishable) {
       showWorkflowActionToast("error", publishConnectionIssue(unpublishable.data.type, connections)!.message);
       selectNode(unpublishable.id);
+      return;
+    }
+    // The server reads the video settings only once the mock-ups are made: a video of the wrong length is stopped
+    // here, before any design or mock-up is paid for, instead of at Mockup Approval.
+    const durationIssue = findVideoDurationIssue(nodes);
+    if (durationIssue) {
+      showWorkflowActionToast("error", durationIssue.message);
+      if (durationIssue.nodeId) selectNode(durationIssue.nodeId);
       return;
     }
     const listingOnly = hasListingSteps(nodes) && !hasBatchSteps(nodes) && !wantsServerPart;

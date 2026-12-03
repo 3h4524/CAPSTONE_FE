@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { AlertTriangle, Check, ExternalLink, Film, Loader2, Pencil, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -24,6 +24,7 @@ import {
 import { getErrorMessage } from "@/helpers/error-message";
 import { templateSidesIndex } from "@/helpers/mockup-sides";
 import { withViewTemplates } from "@/helpers/mockup-template";
+import { goesOnAPerson } from "@/helpers/product-person";
 import { showWorkflowActionToast } from "@/helpers/toast";
 import { hasVideoSteps } from "@/helpers/workflow-run";
 import { useReviewDesignMockups } from "@/hooks/mutations/use-review-design-mockups";
@@ -75,12 +76,51 @@ const useWithVideo = () => useWorkflowStore((state) => hasVideoSteps(state.nodes
 export const designMockups = (
   assets: MockupAsset[] | undefined,
   target: Pick<RunGroupTarget, "productId" | "artworkGroupKey">
+) => everyMockup(assets, target).filter((asset) => !asset.outdated);
+
+const everyMockup = (
+  assets: MockupAsset[] | undefined,
+  target: Pick<RunGroupTarget, "productId" | "artworkGroupKey">
 ) =>
   (assets ?? []).filter(
     (asset) =>
       (asset.artworkGroupKey ?? asset.productId) === target.artworkGroupKey &&
       asset.role !== "VideoScene"
   );
+
+/**
+ * The design's mock-ups of a template used before: only to look at. They are kept for the videos made from them, and
+ * nothing is printed or listed from them any more.
+ */
+const EarlierMockups = ({ assets, target }: { assets: MockupAsset[] | undefined; target: RunGroupTarget }) => {
+  const { t } = useTranslation("common");
+  const earlier = everyMockup(assets, target).filter((asset) => asset.outdated);
+  const [open, setOpen] = useState(false);
+  if (earlier.length === 0) return null;
+  return (
+    <div className="space-y-1.5">
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen((shown) => !shown)}
+        className="text-muted-foreground hover:text-ink-700 px-3 text-xs underline-offset-2 hover:underline"
+      >
+        {t("workflowEditor.runGroup.earlierMockups", { count: earlier.length })}
+      </button>
+      {open && (
+        <>
+          <p className="text-muted-foreground px-3 text-xs">{t("workflowEditor.runGroup.earlierMockupsNote")}</p>
+          <ScrollStrip
+            label={t("workflowEditor.runGroup.earlierMockupsOf", { name: target.productName })}
+            itemCount={earlier.length}
+          >
+            <MockupCards mockups={earlier} name={target.productName} readOnly />
+          </ScrollStrip>
+        </>
+      )}
+    </div>
+  );
+};
 
 /** A mock-up made from a template on Apply mock-up, not an AI image or an uploaded photo. */
 const isComposite = (asset: MockupAsset) => asset.sourceType === "generated";
@@ -441,6 +481,7 @@ const ProductSection = ({
   }, [client, dataUpdatedAt, group.id]);
 
   const single = targets.length === 1;
+  const current = (assets ?? []).filter((asset) => !asset.outdated);
 
   return (
     <section
@@ -466,22 +507,23 @@ const ProductSection = ({
             key={target.key}
             target={target}
             mockups={designMockups(assets, target)}
+            earlier={<EarlierMockups assets={assets} target={target} />}
             isLoading={isPending}
             asProduct={single}
             withVideo={withVideo}
           />
         ))}
       </ul>
-      {showsModelPhoto && (
+      {showsModelPhoto && goesOnAPerson(targets[0].productType) && (
         <details className="border-t">
           <summary className="text-ink-700 hover:bg-ink-50 cursor-pointer px-3 py-2 text-xs font-medium">
             {t("workflowEditor.runGroup.putOnModelPhoto", { name: targets[0].productName })}
           </summary>
           <div className="bg-ink-50/50 border-t p-3">
             {printWithoutAi ? (
-              <ModelPhotoMockupForm productId={productId} assets={assets ?? []} />
+              <ModelPhotoMockupForm productId={productId} assets={current} />
             ) : (
-              <LifestyleMockupForm garments={lifestyleGarmentsOf(assets ?? [])} />
+              <LifestyleMockupForm garments={lifestyleGarmentsOf(current)} />
             )}
           </div>
         </details>
@@ -526,12 +568,15 @@ export const usedFirst = (mockups: MockupAsset[], used: Map<string, number[]>) =
 const DesignRow = ({
   target,
   mockups: unordered,
+  earlier,
   isLoading,
   asProduct = false,
   withVideo = true,
 }: {
   target: RunGroupTarget;
   mockups: MockupAsset[];
+  /** The design's mock-ups of a template used before. */
+  earlier?: ReactNode;
   isLoading: boolean;
   asProduct?: boolean;
   /** Off for a workflow without a video: an approved design goes on to the next steps instead. */
@@ -772,6 +817,7 @@ const DesignRow = ({
           {t("workflowEditor.runGroup.reviewWhole")}
         </p>
       )}
+      {earlier}
       {target.modelPhoto === "missing" && (
         <p className="px-3 text-xs text-amber-700 dark:text-amber-400">
           {t("workflowEditor.runGroup.modelPhotoMissing")}
@@ -919,7 +965,7 @@ const ApprovedMockups = ({ target }: { target: RunGroupTarget }) => {
     (asset) => asset.approvalStatus === "approved"
   );
   if (isPending) return <MockupStripSkeleton />;
-  if (approved.length === 0) return null;
+  if (approved.length === 0) return <EarlierMockups assets={assets} target={target} />;
   return (
     <div className="space-y-1.5 pb-1">
       <p className="text-muted-foreground px-3 text-xs">
@@ -934,6 +980,7 @@ const ApprovedMockups = ({ target }: { target: RunGroupTarget }) => {
       >
         <MockupCards mockups={approved} name={target.productName} readOnly />
       </ScrollStrip>
+      <EarlierMockups assets={assets} target={target} />
     </div>
   );
 };

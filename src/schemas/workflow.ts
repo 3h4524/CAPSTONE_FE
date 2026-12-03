@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { i18n } from "@/i18n/client";
+import { TEXT_ANIMATIONS } from "@/types/video-workflow";
 import type { WorkflowNodeConfig, WorkflowNodeType } from "@/types/workflow";
 
 const AI_ADVANCED_CONTROLS_ENABLED = false;
@@ -88,6 +89,7 @@ const videoOverlaySchema = z
     fontScale: z.number().finite().min(0.02).max(0.2),
     textColor: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
     backgroundColor: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
+    animation: z.enum(TEXT_ANIMATIONS).nullable().optional(),
   })
   .superRefine((overlay, ctx) => {
     if (overlay.endFrame - overlay.startFrame < 15)
@@ -193,6 +195,26 @@ export const applyMockupConfigSchema = z.object({
       })
     )
     .optional(),
+  // Per template of a round product, the places it is printed on; one left out is printed on both sides of the handle.
+  templateWraps: z
+    .record(
+      z.string(),
+      z
+        .array(
+          z.object({
+            x: z.number(),
+            y: z.number(),
+            width: z.number().positive(),
+            height: z.number().positive(),
+            rotation: z.number(),
+            pattern: z
+              .object({ kind: z.enum(["grid", "brick_horizontal", "brick_vertical"]), spacingX: z.number().min(0), spacingY: z.number().min(0) })
+              .nullish(),
+          })
+        )
+        .min(1)
+    )
+    .optional(),
   // What the mock-ups are for: export only, or a Printify product (one Printify template per type).
   // A workflow saved before the choice existed is "zip".
   mockupTarget: z.enum(["zip", "printify"]).default("zip"),
@@ -277,6 +299,7 @@ export const generateVideoConfigSchema = z
     ),
     fallbackToStandard: z.boolean(),
     aiCharacterModelId: z.string().uuid().nullable().optional(),
+    aiBackgroundCode: z.string().trim().min(1).max(64).nullable().optional(),
     sharedMockupId: z.string().uuid().nullable().optional(),
     // The backend writes this legacy setting as null when it is not used (always, once a node has aiScenes).
     aiShotOptions: z.preprocess(
@@ -407,7 +430,9 @@ export const generateVideoConfigSchema = z
       ctx.addIssue({ code: "custom", path: ["aiScenes"], message: i18n.t("workflowConfig.schema.addScene") });
       return;
     }
-    if (value.mode !== "ai_shot") return;
+    // Every scene list, AI or Standard: the server refuses an AI scene under 4 seconds and a video outside 5–15 seconds
+    // whatever the mode (GenerateVideoConfigValidator).
+    const total = value.aiScenes?.reduce((sum, scene) => sum + scene.durationSeconds, 0) ?? 0;
     if (value.aiScenes?.length) {
       if (value.aiScenes.length > 4)
         ctx.addIssue({ code: "custom", path: ["aiScenes"], message: i18n.t("workflowConfig.schema.scenesMax") });
@@ -422,13 +447,15 @@ export const generateVideoConfigSchema = z
           });
         }
       });
-      const total = value.aiScenes.reduce((sum, scene) => sum + scene.durationSeconds, 0);
       if (total < MIN_VIDEO_DURATION_SECONDS || total > MAX_VIDEO_DURATION_SECONDS)
         ctx.addIssue({
           code: "custom",
           path: ["aiScenes"],
           message: i18n.t("workflowConfig.schema.scenesTotal"),
         });
+    }
+    if (value.mode !== "ai_shot") return;
+    if (value.aiScenes?.length) {
       if (value.durationSeconds !== total)
         ctx.addIssue({
           code: "custom",
@@ -537,12 +564,14 @@ export const publishPrintifyConfigSchema = z
     leadPhoto: z.enum(["printify", "apcs"]).optional(),
     // "mockup": the product is read from the approved mock-ups when the step runs. Unset, a node with a product keeps it.
     source: z.enum(["mockup", "manual"]).optional(),
+    // The product chosen on the node is made in no color to choose (a plain mug).
+    noColorOption: z.boolean().optional(),
   })
   .superRefine((value, context) => {
     if (value.source ? value.source === "mockup" : !value.blueprintId) return;
     if (!value.blueprintId) context.addIssue({ code: "custom", path: ["blueprintId"], message: i18n.t("workflowConfig.schema.chooseProductType") });
     else if (!value.printProviderId) context.addIssue({ code: "custom", path: ["printProviderId"], message: i18n.t("workflowConfig.schema.choosePrintProvider") });
-    else if (value.colors.length === 0 || value.sizes.length === 0)
+    else if ((value.colors.length === 0 && !value.noColorOption) || value.sizes.length === 0)
       context.addIssue({ code: "custom", path: ["colors"], message: i18n.t("workflowConfig.schema.chooseColorSize") });
   });
 

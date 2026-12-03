@@ -51,7 +51,8 @@ export const MockupPanel = ({ review }: { review: boolean }) => {
     return difference || left.localeCompare(right);
   })[0];
   const activeGroup = artworkGroups.includes(configuredGroup) ? configuredGroup : suggestedGroup;
-  const visibleAssets = activeGroup ? assets?.filter(asset => asset.artworkGroupKey === activeGroup) : assets;
+  // One of a template used before is only shown while it is chosen.
+  const visibleAssets = assets?.filter(asset => (!activeGroup || asset.artworkGroupKey === activeGroup) && (!asset.outdated || selected.includes(asset.id)));
 
   useEffect(() => {
     if (!mockup || isPending || !assets) return;

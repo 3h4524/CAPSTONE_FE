@@ -255,6 +255,7 @@ export const NodeConfigField = ({ nodeId, nodeType, field: sourceField, control,
                   templateColorsName={field.templateColorsName}
                   templateBackgroundsName={field.templateBackgroundsName}
                   templatePlacementsName={field.templatePlacementsName}
+                  templateWrapsName={field.templateWrapsName}
                   targetName={field.targetName}
                   value={readStringArray(controller.value)}
                   onChange={controller.onChange}

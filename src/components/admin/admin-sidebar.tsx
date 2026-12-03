@@ -1,7 +1,6 @@
 "use client";
 
 import { Fragment } from "react";
-import Link from "next/link";
 import {
   LogOut,
   PanelLeftClose,
@@ -12,6 +11,7 @@ import {
 import { useTranslation } from "react-i18next";
 
 import { Logo } from "@/components/commons/icons/logo";
+import { AppLink as Link } from "@/components/commons/layout/app-link";
 import { NavSection } from "@/components/commons/layout/app-shell/sidebar/nav-section";
 import { Button } from "@/components/ui/button";
 import {

@@ -4,17 +4,24 @@ import { useState } from "react";
 import { Link2, Printer, Settings2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
+import type { PrintifyTemplateJob } from "@/api/admin-mockup-printify";
+import { PrintifyJobs } from "@/components/admin/mockup-templates/printify-jobs";
 import { PrintifyLinkDialog } from "@/components/admin/mockup-templates/printify-link-dialog";
 import { PrintifySettingsDialog } from "@/components/admin/mockup-templates/printify-settings-dialog";
 import { PrintifyTemplateDialog } from "@/components/admin/mockup-templates/printify-template-dialog";
 import { MockupTemplatesPanel } from "@/components/mockups/mockup-templates-panel";
 import { Button } from "@/components/ui/button";
+import { useMockupTemplates } from "@/hooks/queries/use-mockup-templates";
 import type { MockupTemplate } from "@/types/mockup-templates";
 
 export const MockupTemplateLibrary = () => {
   const { t } = useTranslation("common");
   const [creating, setCreating] = useState(false);
   const [settingsOf, setSettingsOf] = useState<MockupTemplate | null>(null);
+  // A job taken up again after its window was closed, with the template it measures more of, if any.
+  const [resumed, setResumed] = useState<PrintifyTemplateJob | null>(null);
+  const { data: templates } = useMockupTemplates(undefined, resumed?.templateId != null, "admin");
+  const resumedTemplate = resumed?.templateId ? (templates?.find((template) => template.id === resumed.templateId) ?? null) : null;
   const [linking, setLinking] = useState<MockupTemplate | null>(null);
 
   return (
@@ -24,6 +31,7 @@ export const MockupTemplateLibrary = () => {
           <h2 className="font-display text-ink-900 text-xl font-bold tracking-tight sm:text-2xl">{t("admin.mockups.library.title")}</h2>
           <p className="text-ink-600 max-w-3xl text-sm leading-relaxed">{t("admin.mockups.library.description")}</p>
         </header>
+        <PrintifyJobs onOpen={setResumed} />
         <MockupTemplatesPanel
           scope="admin"
           actions={
@@ -48,6 +56,12 @@ export const MockupTemplateLibrary = () => {
         />
       </div>
       <PrintifyTemplateDialog open={creating} onOpenChange={setCreating} />
+      <PrintifyTemplateDialog
+        open={resumed !== null && (!resumed.templateId || resumedTemplate !== null)}
+        onOpenChange={(open) => !open && setResumed(null)}
+        template={resumedTemplate}
+        jobId={resumed?.jobId}
+      />
       <PrintifySettingsDialog template={settingsOf} onOpenChange={(open) => !open && setSettingsOf(null)} />
       <PrintifyLinkDialog template={linking} onOpenChange={(open) => !open && setLinking(null)} />
     </>

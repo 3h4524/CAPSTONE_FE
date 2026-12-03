@@ -142,6 +142,8 @@ export type WorkflowField =
       templateBackgroundsName: string;
       /** Config key of where this workflow puts the design on each template. */
       templatePlacementsName: string;
+      /** Config key of the places each round product's template is printed on. */
+      templateWrapsName: string;
       /** Config key of what the mock-ups are for: "zip" (export only) or "printify" (a Printify product). */
       targetName: string;
       label: string;

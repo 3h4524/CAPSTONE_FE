@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { AbsoluteFill, Audio, Sequence, useCurrentFrame, Video } from "remotion";
 
+import { OverlayText } from "@/components/workflows/media/video-composition";
 import type { VideoStoryboard } from "@/types/video-workflow";
 import {
   getSceneFrame,
@@ -236,6 +237,7 @@ const PreviewMusic = ({
   );
 };
 
+// Texts are drawn by the composition that renders the video, so the preview shows them as they will be.
 const PreviewOverlays = ({ storyboard }: { storyboard: VideoStoryboard }) => {
   const frame = useCurrentFrame();
   return (
@@ -243,31 +245,7 @@ const PreviewOverlays = ({ storyboard }: { storyboard: VideoStoryboard }) => {
       {(storyboard.videoEdit?.overlays ?? [])
         .filter((item) => frame >= item.startFrame && frame < item.endFrame)
         .map((item) => (
-          <div
-            key={item.id}
-            style={{
-              position: "absolute",
-              left: `${item.x * 100}%`,
-              top: `${item.y * 100}%`,
-              transform: "translate(-50%, -50%)",
-              maxWidth: "78%",
-              padding: item.type === "cta" ? "8px 14px" : "5px 9px",
-              color: item.textColor,
-              background:
-                item.preset === "minimal" || item.preset === "outline"
-                  ? "transparent"
-                  : item.backgroundColor,
-              border: item.preset === "outline" ? `2px solid ${item.textColor}` : undefined,
-              borderRadius: item.preset === "pill" ? 999 : 6,
-              fontFamily: "Arial, sans-serif",
-              fontWeight: item.preset === "bold" || item.type === "cta" ? 700 : 500,
-              fontSize: `${item.fontScale * 100}vmin`,
-              lineHeight: 1.1,
-              textAlign: item.align,
-            }}
-          >
-            {item.text}
-          </div>
+          <OverlayText key={item.id} item={item} frame={frame} width={storyboard.width} height={storyboard.height} />
         ))}
     </>
   );

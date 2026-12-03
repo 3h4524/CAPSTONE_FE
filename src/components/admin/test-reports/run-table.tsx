@@ -1,12 +1,12 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import { RunTook } from "@/components/admin/test-reports/run-took";
 import { TestReportStatusBadge } from "@/components/admin/test-reports/status-badge";
+import { AppLink as Link } from "@/components/commons/layout/app-link";
 import {
   Table,
   TableBody,

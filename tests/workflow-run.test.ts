@@ -229,8 +229,12 @@ test("the mock-up selection sends colors only for the templates that are selecte
 
 test("the mock-up selection sends print positions only for the templates that are selected", () => {
   const placement = { x: 10, y: 20, width: 30, height: 40, rotation: 5 };
-  const selection = extractMockupSelection({ mockupTemplateIds: [id], templateColors: {}, templateBackgrounds: {}, templatePlacements: { [id]: placement, [other]: placement } });
-  assert.deepEqual(selection.templatePlacements, { [id]: placement });
+  const back = "hoodie-back";
+  const selection = extractMockupSelection({ mockupTemplateIds: [id], templateColors: {}, templateBackgrounds: {}, templatePlacements: { [id]: placement, [back]: placement, [other]: placement } });
+  // Only the templates tell which photos are theirs: the template itself and its other sides.
+  const templates = [{ id, productType: "hoodie", views: [{ id: back }] }, { id: other, productType: "hoodie" }];
+  assert.deepEqual(narrowMockupSelection(selection, templates, { hoodie: 1 }).templatePlacements, { [id]: placement, [back]: placement });
+  assert.deepEqual(narrowMockupSelection(selection, templates, { mug: 1 }).templatePlacements, {});
 });
 
 test("approvals are counted per design and estimate the mock-ups they make", () => {

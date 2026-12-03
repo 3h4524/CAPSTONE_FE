@@ -34,7 +34,7 @@ const settingOf = (plan: AdminSubscriptionPlan, feature: PlanFeatureDefinition) 
 // Every plan side by side, one feature per row, so the Admin can set several plans on one screen.
 // A click adds a feature at once; removing one or changing a limit asks first, as on the cards.
 export function PlanCompareTable({ plans, features, catalog, isAdding, onAdd, onRemove, onEditLimit }: PlanCompareTableProps) {
-  const { t } = useTranslation("common");
+  const { t, i18n } = useTranslation("common");
   const formatRunLimit = (value: number) => (value < 0 ? t("admin.plans.shared.noLimit") : value.toLocaleString());
   const isPhone = useIsPhone();
   const byCode = new Map(catalog.map((feature) => [feature.code, feature]));
@@ -74,7 +74,7 @@ export function PlanCompareTable({ plans, features, catalog, isAdding, onAdd, on
               {plans.map((plan) => (
                 <th key={plan.id} scope="col" className="px-4 py-4 text-center align-bottom">
                   <p className="text-ink-900 font-bold">{plan.name}</p>
-                  <p className="text-ink-500 text-xs font-normal tabular-nums">{t("admin.plans.shared.pricePerMonth", { amount: formatVnd(plan.monthlyPriceVnd) })}</p>
+                  <p className="text-ink-500 text-xs font-normal tabular-nums">{t("admin.plans.shared.pricePerMonth", { amount: formatVnd(plan.monthlyPriceVnd, i18n.language) })}</p>
                   <p className="text-ink-400 text-[11px] font-normal">
                     {t("admin.plans.compare.subscribers", { formatted: plan.activeSubscriberCount.toLocaleString() })}
                   </p>
@@ -277,7 +277,7 @@ function PhonePlanCompare({
   onRemove: PlanCompareTableProps["onRemove"];
   onEditLimit: PlanCompareTableProps["onEditLimit"];
 }) {
-  const { t } = useTranslation("common");
+  const { t, i18n } = useTranslation("common");
   const formatRunLimit = (value: number) => (value < 0 ? t("admin.plans.shared.noLimit") : value.toLocaleString());
   const [leftId, setLeftId] = useState(plans[0].id);
   const [rightId, setRightId] = useState(plans[1].id);
@@ -317,7 +317,7 @@ function PhonePlanCompare({
                 ))}
               </SelectContent>
             </Select>
-            <p className="text-ink-700 mt-2 text-xs font-semibold tabular-nums">{t("admin.plans.compare.perMonthShort", { amount: formatVnd(plan.monthlyPriceVnd) })}</p>
+            <p className="text-ink-700 mt-2 text-xs font-semibold tabular-nums">{t("admin.plans.compare.perMonthShort", { amount: formatVnd(plan.monthlyPriceVnd, i18n.language) })}</p>
             <p className="text-ink-400 text-[11px]">{t("admin.plans.compare.subscribers", { formatted: plan.activeSubscriberCount.toLocaleString() })}</p>
           </div>
         ))}

@@ -40,10 +40,10 @@ const TEAL = "bg-[#2a9d8f]";
 
 // Prices and costs arrive in VND at the PayOS rate. A unit cost can be a few đồng, so amounts under
 // 100 ₫ keep two decimals instead of reading as zero.
-const formatCostVnd = (value: number) =>
+const formatCostVnd = (value: number, language: string) =>
   value !== 0 && Math.abs(value) < 100
-    ? new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND", maximumFractionDigits: 2 }).format(value)
-    : formatVnd(value);
+    ? new Intl.NumberFormat(language.toLowerCase().startsWith("vi") ? "vi-VN" : "en-US", { style: "currency", currency: language.toLowerCase().startsWith("vi") ? "VND" : "USD", maximumFractionDigits: 2 }).format(language.toLowerCase().startsWith("vi") ? value : value / 25_000)
+    : formatVnd(value, language);
 
 const formatRate = (value: number | null) =>
   value === null ? "—" : `${value.toLocaleString("en-US", { maximumFractionDigits: 1 })}%`;
@@ -104,7 +104,7 @@ function InsightsContent({
   reviewedFeatures: ReadonlySet<string>;
   onFeatureSelect: (metric: string) => void;
 }) {
-  const { t } = useTranslation("common");
+  const { t, i18n } = useTranslation("common");
   // Running trials have their own card; the plan comparisons only show the plans people pay for.
   const paidPlans = data.plans.filter((plan) => !plan.isTrial);
 
@@ -142,7 +142,7 @@ function InsightsContent({
         {data.unitCosts
           .map(
             (cost) =>
-              `${cost.label} ${cost.isMeasured ? t("admin.plans.insights.measured") : t("admin.plans.insights.eachSuffix", { amount: formatCostVnd(cost.costVnd) })}`
+              `${cost.label} ${cost.isMeasured ? t("admin.plans.insights.measured") : t("admin.plans.insights.eachSuffix", { amount: formatCostVnd(cost.costVnd, i18n.language) })}`
           )
           .join(" · ")}
         .

@@ -99,7 +99,7 @@ export const CurrentPlanCard = ({
         </div>
         <div className="text-right max-md:grid max-md:grid-cols-[minmax(0,1fr)_auto] max-md:items-center max-md:gap-x-3 max-md:text-left">
           <p className="text-2xl font-bold max-md:text-lg">
-            {isTrial ? t("subscription.freeTrialPrice") : subscription ? formatVnd(subscription.priceVnd) : "0 ₫"}
+            {isTrial ? t("subscription.freeTrialPrice") : subscription ? formatVnd(subscription.priceVnd, i18n.language) : formatVnd(0, i18n.language)}
             {!isTrial && (
               <span className="text-muted-foreground text-sm font-normal">
                 {" "}

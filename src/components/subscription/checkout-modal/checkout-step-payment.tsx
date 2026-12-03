@@ -12,10 +12,8 @@ import { showToast } from "@/helpers/toast";
 import { useCheckoutStatus } from "@/hooks/queries/use-checkout-status";
 import { SUBSCRIPTION_OVERVIEW_QUERY_KEY } from "@/hooks/queries/use-subscription-overview";
 import type { CheckoutStatus, PendingCheckout } from "@/types/subscription";
+import { formatVnd } from "@/utils/format-currency";
 import { useQueryClient } from "@tanstack/react-query";
-
-const formatVnd = (amount: number) =>
-  new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(amount);
 
 type CheckoutStepPaymentProps = {
   pendingCheckout: PendingCheckout | null;
@@ -40,7 +38,7 @@ export const CheckoutStepPayment = ({
   onCancelPayment,
   onSuccess,
 }: CheckoutStepPaymentProps) => {
-  const { t } = useTranslation("common");
+  const { t, i18n } = useTranslation("common");
   const queryClient = useQueryClient();
   const invoiceId = pendingCheckout?.invoiceId ?? null;
   const { data: status } = useCheckoutStatus(invoiceId);
@@ -100,7 +98,7 @@ export const CheckoutStepPayment = ({
       <div className="rounded-lg border p-4">
         <QRCodeSVG value={pendingCheckout.qrCode} size={220} />
       </div>
-      <p className="text-lg font-semibold">{formatVnd(pendingCheckout.amountVnd)}</p>
+      <p className="text-lg font-semibold">{formatVnd(pendingCheckout.amountVnd, i18n.language)}</p>
       <div className="text-muted-foreground flex items-center gap-2 text-sm">
         <Spinner className="size-4" />
         {t("subscription.waitingForPayment")}

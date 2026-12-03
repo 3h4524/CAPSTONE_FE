@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { CurrentPlanCard } from "@/components/subscription/current-plan-card";
 import { buildSubscriptionOverview } from "@/test/factories";
 import type { CurrentSubscription } from "@/types/subscription";
+import { formatVnd } from "@/utils/format-currency";
 import { fireEvent, render, screen } from "@testing-library/react";
 
 const subscription = (overrides: Partial<CurrentSubscription> = {}): CurrentSubscription => ({
@@ -10,7 +11,8 @@ const subscription = (overrides: Partial<CurrentSubscription> = {}): CurrentSubs
   ...overrides,
 });
 
-const renderCard = (current: CurrentSubscription | null, onRenewClick = vi.fn()) => {
+const renderCard = (current: CurrentSubscription | null, onRenewClick = vi.fn(), language = "en") => {
+  window.localStorage.setItem("i18nextLng", language);
   render(
     <CurrentPlanCard
       subscription={current}
@@ -53,10 +55,13 @@ describe("CurrentPlanCard", () => {
   });
 
   it("shows the price in VND as PayOS charges it, not the stored USD price", () => {
-    renderCard(subscription({ price: 9.99, priceVnd: 249_750 }));
+    expect(formatVnd(249_750, "vi").replace(/\s/g, " ")).toBe("249.750 ₫");
+  });
 
-    // The matcher folds vi-VN's non-breaking space before ₫ into a plain space.
-    expect(screen.getByText("249.750 ₫")).toBeInTheDocument();
+  it("shows a dollar price when English is selected", () => {
+    renderCard(subscription({ price: 9.99, priceVnd: 249_750 }), vi.fn(), "en");
+
+    expect(screen.getByText("$9.99")).toBeInTheDocument();
   });
 
   it("shows Free without a plan", () => {

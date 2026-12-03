@@ -40,7 +40,7 @@ type SubscriptionUpgradeModalProps = {
 export const SubscriptionUpgradeModal = ({ plan, onClose }: SubscriptionUpgradeModalProps) => {
   const [step, setStep] = useState<UpgradeStep>("confirm");
   const [result, setResult] = useState<UpgradeResult | null>(null);
-  const { t } = useTranslation("common");
+  const { t, i18n } = useTranslation("common");
   const { mutate: upgrade, isPending, isError, error, reset: resetUpgrade } = useUpgrade();
   const { data: status } = useCheckoutStatus(step === "paying" ? (result?.invoiceId ?? null) : null);
   const queryClient = useQueryClient();
@@ -137,7 +137,7 @@ export const SubscriptionUpgradeModal = ({ plan, onClose }: SubscriptionUpgradeM
             <div className="bg-muted flex items-center justify-between rounded-lg p-4 text-sm">
               <span className="text-muted-foreground">{t("subscription.upgradeNewPlan")}</span>
               <span className="font-semibold">
-                {plan.name} — {formatVnd(plan.monthlyPriceVnd)}{t("subscription.perMonthText")}
+                {plan.name} — {formatVnd(plan.monthlyPriceVnd, i18n.language)}{t("subscription.perMonthText")}
               </span>
             </div>
             {isError && (
@@ -162,11 +162,11 @@ export const SubscriptionUpgradeModal = ({ plan, onClose }: SubscriptionUpgradeM
             <div className="bg-muted grid w-full grid-cols-2 divide-x rounded-lg text-sm">
               <div className="space-y-0.5 px-4 py-3">
                 <p className="text-muted-foreground text-xs">{t("subscription.proratedCredit")}</p>
-                <p className="font-semibold">{formatVnd(result.proratedCreditVnd)}</p>
+                <p className="font-semibold">{formatVnd(result.proratedCreditVnd, i18n.language)}</p>
               </div>
               <div className="space-y-0.5 px-4 py-3">
                 <p className="text-muted-foreground text-xs">{t("subscription.dueToday")}</p>
-                <p className="font-semibold">{formatVnd(result.dueTodayVnd)}</p>
+                <p className="font-semibold">{formatVnd(result.dueTodayVnd, i18n.language)}</p>
               </div>
             </div>
             {result.qrCode && (
@@ -174,7 +174,7 @@ export const SubscriptionUpgradeModal = ({ plan, onClose }: SubscriptionUpgradeM
                 <QRCodeSVG value={result.qrCode} size={200} />
               </div>
             )}
-            {result.amountVnd !== null && <p className="text-lg font-semibold">{formatVnd(result.amountVnd)}</p>}
+            {result.amountVnd !== null && <p className="text-lg font-semibold">{formatVnd(result.amountVnd, i18n.language)}</p>}
             <div className="text-muted-foreground flex items-center gap-2 text-sm">
               <Spinner className="size-4" />
               {t("subscription.waitingForPayment")}

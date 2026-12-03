@@ -361,7 +361,7 @@ function PlanCard({
   onRemove: (code: string, label: string) => void;
   onEditLimit: (target: Omit<LimitTarget, "plan">) => void;
 }) {
-  const { t } = useTranslation("common");
+  const { t, i18n } = useTranslation("common");
   const isPhone = useIsPhone();
   const included = includedFeatures(plan, definitions);
   // On a higher plan, the features the cheaper plan already has are said in one line, as Sellers see
@@ -567,12 +567,12 @@ function PlanCard({
       <div className="px-6">
         <p className="flex items-baseline gap-1.5">
           <span className={cn("text-4xl font-extrabold tracking-tight tabular-nums max-md:text-3xl", isDark ? "text-white" : "text-ink-900")}>
-            {formatVnd(plan.monthlyPriceVnd)}
+            {formatVnd(plan.monthlyPriceVnd, i18n.language)}
           </span>
           <span className={cn("text-sm", isDark ? "text-white/80" : "text-ink-500")}>{t("admin.plans.shared.perMonthSuffix")}</span>
         </p>
         <p className={cn("mt-1 min-h-4 text-xs", isDark ? "text-white/80" : "text-ink-500")}>
-          {plan.annualPriceVnd !== null ? t("admin.plans.cardGrid.annualAlternative", { amount: formatVnd(plan.annualPriceVnd) }) : ""}
+          {plan.annualPriceVnd !== null ? t("admin.plans.cardGrid.annualAlternative", { amount: formatVnd(plan.annualPriceVnd, i18n.language) }) : ""}
         </p>
         {/* Two lines tall when any plan has a description, so the figures below line up across cards. */}
         {hasDescriptions && (

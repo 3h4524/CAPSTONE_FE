@@ -6,20 +6,36 @@ export type PlanFeatureCode =
   | "design_images"
   | "design_variations"
   | "auto_approval"
+  | "system_keys_only"
   | "system_image_keys"
   | "daily_design_image_cap"
   | "template_mockups"
   | "custom_mockup_templates"
   | "lifestyle_mockup"
+  | "daily_lifestyle_cap"
+  | "monthly_lifestyle_mockups"
   | "listing_regenerate"
+  | "daily_seo_cap"
+  | "monthly_seo_evaluations"
   | "monthly_listings"
+  | "monthly_design_images"
+  | "monthly_mockups"
+  | "monthly_standard_videos"
   | "standard_video"
   | "all_video_formats"
   | "ai_video"
+  | "system_lite_ai_clips"
+  | "daily_ai_clip_cap"
+  | "monthly_ai_clips"
   | "studio_keyframe"
+  | "system_studio_keyframes"
+  | "daily_studio_keyframe_cap"
+  | "monthly_studio_keyframes"
   | "daily_mockup_cap"
   | "daily_listing_cap"
   | "daily_video_cap"
+  | "daily_zip_cap"
+  | "monthly_zip_exports"
   | "workflow_listing"
   | "workflow_publish"
   | "zip_export"
@@ -65,6 +81,13 @@ export const PLAN_FEATURES: PlanFeatureDefinition[] = [
     description: "Approve generated designs automatically instead of reviewing each one.",
   },
   {
+    code: "system_keys_only",
+    label: "Platform keys only",
+    kind: "flag",
+    group: "Workflow",
+    description: "Run all AI features exclusively on APCS platform keys without using Seller-owned API keys.",
+  },
+  {
     code: "system_image_keys",
     label: "Ideogram images on the platform's keys",
     kind: "flag",
@@ -102,6 +125,20 @@ export const PLAN_FEATURES: PlanFeatureDefinition[] = [
     description: "Generate lifestyle mockups with the Seller's own Gemini key.",
   },
   {
+    code: "daily_lifestyle_cap",
+    label: "Daily lifestyle mockup cap",
+    kind: "limit",
+    group: "Safety caps",
+    description: "Most AI lifestyle edits made per UTC day on a system-key plan.",
+  },
+  {
+    code: "monthly_lifestyle_mockups",
+    label: "Lifestyle mockups per month",
+    kind: "limit",
+    group: "Mockups",
+    description: "AI lifestyle edits generated in a UTC calendar month.",
+  },
+  {
     code: "listing_regenerate",
     label: "Listing regeneration and SEO score",
     kind: "flag",
@@ -109,11 +146,46 @@ export const PLAN_FEATURES: PlanFeatureDefinition[] = [
     description: "Regenerate a listing and score its SEO.",
   },
   {
+    code: "daily_seo_cap",
+    label: "Daily SEO evaluation cap",
+    kind: "limit",
+    group: "Safety caps",
+    description: "Most listing SEO evaluations scored per UTC day on a system-key plan.",
+  },
+  {
+    code: "monthly_seo_evaluations",
+    label: "SEO evaluations per month",
+    kind: "limit",
+    group: "Listing",
+    description: "Listing SEO evaluations scored in a UTC calendar month.",
+  },
+  {
     code: "monthly_listings",
     label: "Listings per month",
     kind: "limit",
     group: "Listing",
     description: "Most listings a Seller can write each calendar month. Leave empty for no limit.",
+  },
+  {
+    code: "monthly_design_images",
+    label: "Design images per month",
+    kind: "limit",
+    group: "Design images",
+    description: "Design images generated in a UTC calendar month, including regenerated designs.",
+  },
+  {
+    code: "monthly_mockups",
+    label: "Template mockups per month",
+    kind: "limit",
+    group: "Mockups",
+    description: "Template mockups generated in a UTC calendar month.",
+  },
+  {
+    code: "monthly_standard_videos",
+    label: "Standard videos per month",
+    kind: "limit",
+    group: "Video",
+    description: "Standard video renders in a UTC calendar month.",
   },
   {
     code: "standard_video",
@@ -137,11 +209,53 @@ export const PLAN_FEATURES: PlanFeatureDefinition[] = [
     description: "Build videos from AI scenes, billed to the Seller's own Google key.",
   },
   {
+    code: "system_lite_ai_clips",
+    label: "Included MiniMax H3 Lite clips",
+    kind: "flag",
+    group: "Video",
+    description: "Use the platform's MiniMax H3 Lite model, with up to six seconds per AI clip.",
+  },
+  {
+    code: "daily_ai_clip_cap",
+    label: "Daily AI clip cap",
+    kind: "limit",
+    group: "Safety caps",
+    description: "Most AI video clips generated per UTC day on a system-key plan.",
+  },
+  {
+    code: "monthly_ai_clips",
+    label: "AI clips per month",
+    kind: "limit",
+    group: "Video",
+    description: "AI video clips generated in a UTC calendar month.",
+  },
+  {
     code: "studio_keyframe",
     label: "AI studio keyframes",
     kind: "flag",
     group: "Video",
     description: "Generate AI studio start frames for AI video scenes.",
+  },
+  {
+    code: "system_studio_keyframes",
+    label: "Included studio keyframes",
+    kind: "flag",
+    group: "Video",
+    description: "Generate studio keyframes with the platform's Gemini key.",
+  },
+  {
+    code: "daily_studio_keyframe_cap",
+    label: "Daily studio keyframe cap",
+    kind: "limit",
+    group: "Safety caps",
+    description: "Most AI studio keyframes generated per UTC day on a system-key plan.",
+  },
+  {
+    code: "monthly_studio_keyframes",
+    label: "Studio keyframes per month",
+    kind: "limit",
+    group: "Video",
+    description: "AI studio keyframes generated in a UTC calendar month.",
   },
   {
     code: "daily_mockup_cap",
@@ -163,6 +277,20 @@ export const PLAN_FEATURES: PlanFeatureDefinition[] = [
     kind: "limit",
     group: "Safety caps",
     description: "Most standard videos rendered per day. Leave empty for no cap.",
+  },
+  {
+    code: "daily_zip_cap",
+    label: "Daily ZIP export cap",
+    kind: "limit",
+    group: "Safety caps",
+    description: "Most ZIP export packages built per UTC day on a system-key plan.",
+  },
+  {
+    code: "monthly_zip_exports",
+    label: "ZIP exports per month",
+    kind: "limit",
+    group: "Workflow",
+    description: "ZIP export packages built in a UTC calendar month.",
   },
   {
     code: "workflow_listing",

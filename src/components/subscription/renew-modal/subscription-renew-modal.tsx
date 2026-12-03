@@ -50,7 +50,7 @@ export const SubscriptionRenewModal = ({
   const [step, setStep] = useState<RenewStep>("confirm");
   const [checkout, setCheckout] = useState<PendingCheckout | null>(null);
   const [paidStatus, setPaidStatus] = useState<CheckoutStatus | null>(null);
-  const { t } = useTranslation("common");
+  const { t, i18n } = useTranslation("common");
   const { mutate: renew, isPending, isError, error, reset: resetRenew } = useRenew();
   const { data: status } = useCheckoutStatus(
     step === "paying" ? (checkout?.invoiceId ?? null) : null
@@ -141,7 +141,7 @@ export const SubscriptionRenewModal = ({
               <div className="flex items-center justify-between">
                 <span className="text-muted-foreground">{t("subscription.renewAmountLabel")}</span>
                 <span className="font-semibold">
-                  {formatVnd(subscription.renewalPriceVnd ?? subscription.priceVnd)} / {t(subscription.billingCycle === "annual" ? "subscription.year" : "subscription.month")}
+                  {formatVnd(subscription.renewalPriceVnd ?? subscription.priceVnd, i18n.language)} / {t(subscription.billingCycle === "annual" ? "subscription.year" : "subscription.month")}
                 </span>
               </div>
             </div>
@@ -183,7 +183,7 @@ export const SubscriptionRenewModal = ({
                 <div className="rounded-lg border p-4">
                   <QRCodeSVG value={checkout.qrCode} size={200} />
                 </div>
-                <p className="text-lg font-semibold">{formatVnd(checkout.amountVnd)}</p>
+                <p className="text-lg font-semibold">{formatVnd(checkout.amountVnd, i18n.language)}</p>
                 <div className="text-muted-foreground flex items-center gap-2 text-sm">
                   <Spinner className="size-4" />
                   {t("subscription.waitingForPayment")}

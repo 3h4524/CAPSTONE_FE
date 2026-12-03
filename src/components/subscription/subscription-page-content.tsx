@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 
 import { PageHeader } from "@/components/commons/layout/page-header";
 import { PageLoading } from "@/components/commons/layout/page-loading";
+import { getAnnualDiscountPercent } from "@/helpers/annual-discount";
 import { showToast } from "@/helpers/toast";
 import { useCancelScheduledDowngrade } from "@/hooks/mutations/use-cancel-scheduled-downgrade";
 import { useDowngrade } from "@/hooks/mutations/use-downgrade";
@@ -20,7 +21,7 @@ import { SubscriptionCheckoutModal } from "./checkout-modal/subscription-checkou
 import { SubscriptionRenewModal } from "./renew-modal/subscription-renew-modal";
 import { SubscriptionUpgradeModal } from "./upgrade-modal/subscription-upgrade-modal";
 import { AvailablePlansSection } from "./available-plans-section";
-import { CurrentPlanCard } from "./current-plan-card";
+import { CurrentPlanManageDialog } from "./current-plan-manage-dialog";
 import { RecentInvoicesTable } from "./recent-invoices-table";
 import { TrialOfferCard } from "./trial-offer-card";
 import { UsageQuotaCards } from "./usage-quota-cards";
@@ -30,9 +31,9 @@ export const SubscriptionPageContent = () => {
   const { data, isLoading, isError } = useSubscriptionOverview();
   const [checkoutPlan, setCheckoutPlan] = useState<AvailablePlan | null>(null);
   const [upgradePlan, setUpgradePlan] = useState<AvailablePlan | null>(null);
+  const [isManagePlanOpen, setIsManagePlanOpen] = useState(false);
   const [isRenewOpen, setIsRenewOpen] = useState(false);
-  // Plan cards show the monthly price with the yearly one under it; checkout lets the Seller pick.
-  const cycle: BillingCycle = "monthly";
+  const [cycle, setCycle] = useState<BillingCycle>("monthly");
   const { mutate: downgrade } = useDowngrade();
   const { mutate: cancelScheduledDowngrade, isPending: isCancellingScheduledDowngrade } =
     useCancelScheduledDowngrade();
@@ -70,6 +71,7 @@ export const SubscriptionPageContent = () => {
   };
 
   const handleCancelScheduledDowngrade = () => {
+    setIsManagePlanOpen(false);
     openPopup({
       title: t("subscription.cancelDowngradeTitle"),
       description: t("subscription.cancelDowngradeDescription"),
@@ -93,6 +95,16 @@ export const SubscriptionPageContent = () => {
     return null;
   }
 
+  const hasAnnualPlans = data.availablePlans.some(
+    (plan) => plan.annualPriceUsd !== null && plan.annualPriceVnd !== null
+  );
+  const annualSavings = data.availablePlans
+    .map((plan) => plan.annualPriceVnd === null ? null : getAnnualDiscountPercent(plan.monthlyPriceVnd, plan.annualPriceVnd))
+    .filter((percent): percent is number => percent !== null);
+  const maxAnnualSavings = annualSavings.length > 0 ? Math.max(...annualSavings) : null;
+  // Upgrades follow the active subscription's billing cycle on the backend.
+  const displayCycle: BillingCycle = data.hasActivePaidPlan ? "monthly" : cycle;
+
   return (
     // The bottom padding keeps the last line clear of the floating assistant button.
     <div className="w-full min-w-0 space-y-8 max-md:space-y-4 max-md:pb-14 md:p-6">
@@ -105,25 +117,46 @@ export const SubscriptionPageContent = () => {
         description={t("subscription.pageDescription")}
       />
 
-      {/* On Free there's nothing to show here; a plan or trial keeps it for renewal and scheduled changes. */}
-      {data.currentSubscription && (
-        <CurrentPlanCard
-          subscription={data.currentSubscription}
-          onCancelScheduledDowngrade={handleCancelScheduledDowngrade}
-          isCancellingScheduledDowngrade={isCancellingScheduledDowngrade}
-          onRenewClick={() => setIsRenewOpen(true)}
-        />
-      )}
-
       <UsageQuotaCards quotas={data.usageQuotas} />
+
+      {!data.hasActivePaidPlan && hasAnnualPlans && (
+        <div className="flex justify-center">
+          <div
+            role="group"
+            aria-label={t("subscription.billingCycle")}
+            className="bg-muted inline-flex rounded-lg p-1"
+          >
+            {(["monthly", "annual"] as const).map((billingCycle) => (
+              <button
+                key={billingCycle}
+                type="button"
+                aria-pressed={cycle === billingCycle}
+                onClick={() => setCycle(billingCycle)}
+                className={`focus-visible:ring-ring rounded-md px-4 py-2 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none ${
+                  cycle === billingCycle
+                    ? "bg-card text-foreground shadow-sm"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                {billingCycle === "annual" && maxAnnualSavings !== null
+                  ? t("subscription.annualLabelWithSavings", { percent: maxAnnualSavings })
+                  : t(`subscription.${billingCycle === "annual" ? "annualLabel" : "monthlyLabel"}`)}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       <AvailablePlansSection
         plans={data.availablePlans}
         hasActivePaidPlan={data.hasActivePaidPlan}
-        cycle={cycle}
+        currentTrialPlanId={data.currentSubscription?.isTrial ? data.currentSubscription.planId : null}
+        currentTrialEndsAt={data.currentSubscription?.isTrial ? data.currentSubscription.trialEndsAt : null}
+        cycle={displayCycle}
         onBuyClick={setCheckoutPlan}
         onUpgradeClick={setUpgradePlan}
         onDowngradeClick={handleDowngradeClick}
+        onManagePlan={() => setIsManagePlanOpen(true)}
         trialLabel={t("subscription.trialTitle", { planName: data.trialPlanName ?? "Pro" })}
         trialOffer={
           data.trialEligible && (
@@ -140,8 +173,19 @@ export const SubscriptionPageContent = () => {
 
       <RecentInvoicesTable invoices={data.recentInvoices} />
 
-      <SubscriptionCheckoutModal plan={checkoutPlan} initialCycle={cycle} onClose={() => setCheckoutPlan(null)} />
+      <SubscriptionCheckoutModal plan={checkoutPlan} initialCycle={displayCycle} onClose={() => setCheckoutPlan(null)} />
       <SubscriptionUpgradeModal plan={upgradePlan} onClose={() => setUpgradePlan(null)} />
+      <CurrentPlanManageDialog
+        subscription={data.currentSubscription}
+        open={isManagePlanOpen}
+        onOpenChange={setIsManagePlanOpen}
+        onRenew={() => {
+          setIsManagePlanOpen(false);
+          setIsRenewOpen(true);
+        }}
+        onCancelScheduledDowngrade={handleCancelScheduledDowngrade}
+        isCancellingScheduledDowngrade={isCancellingScheduledDowngrade}
+      />
       <SubscriptionRenewModal
         subscription={data.currentSubscription}
         open={isRenewOpen}

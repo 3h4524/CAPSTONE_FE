@@ -50,287 +50,294 @@ export type PlanFeatureDefinition = {
   description: string;
 };
 
-const marketRadarFeature = (
-  code: PlanFeatureCode,
-  label: string,
-  kind: PlanFeatureDefinition["kind"],
-  description: string
-): PlanFeatureDefinition => ({ code, label, kind, group: "Market Radar", description });
+type PlanFeatureRow = readonly [
+  PlanFeatureCode,
+  string,
+  PlanFeatureDefinition["kind"],
+  string,
+  string,
+];
+
+const defineFeatures = (rows: PlanFeatureRow[]): PlanFeatureDefinition[] =>
+  rows.map(([code, label, kind, group, description]) => ({
+    code,
+    label,
+    kind,
+    group,
+    description,
+  }));
 
 // Mirrors PlanFeatures.All on the backend, in the same order.
-export const PLAN_FEATURES: PlanFeatureDefinition[] = [
-  {
-    code: "design_images",
-    label: "Design images from prompt",
-    kind: "flag",
-    group: "Design images",
-    description: "Generate design images from a prompt, on their own or in a workflow.",
-  },
-  {
-    code: "design_variations",
-    label: "Design variations per product",
-    kind: "limit",
-    group: "Design images",
-    description: "How many design variations a Seller can generate for one product.",
-  },
-  {
-    code: "auto_approval",
-    label: "Automatic design approval",
-    kind: "flag",
-    group: "Design images",
-    description: "Approve generated designs automatically instead of reviewing each one.",
-  },
-  {
-    code: "system_keys_only",
-    label: "Platform keys only",
-    kind: "flag",
-    group: "Workflow",
-    description: "Run all AI features exclusively on APCS platform keys without using Seller-owned API keys.",
-  },
-  {
-    code: "system_image_keys",
-    label: "Ideogram images on the platform's keys",
-    kind: "flag",
-    group: "Design images",
-    description:
-      "Make Ideogram design images, lifestyle mockups and model photos with the platform's own keys, so the Seller needs no Ideogram key of their own.",
-  },
-  {
-    code: "daily_design_image_cap",
-    label: "Daily AI image safety cap",
-    kind: "limit",
-    group: "Safety caps",
-    description:
-      "Most AI images (designs, lifestyle mockups, model photos) made with the platform's keys per day. Leave empty for no cap.",
-  },
-  {
-    code: "template_mockups",
-    label: "Mockups from templates",
-    kind: "flag",
-    group: "Mockups",
-    description: "Render mockups with the built-in templates.",
-  },
-  {
-    code: "custom_mockup_templates",
-    label: "Custom mockup templates",
-    kind: "flag",
-    group: "Mockups",
-    description: "Create and edit the Seller's own mockup templates and garment masks.",
-  },
-  {
-    code: "lifestyle_mockup",
-    label: "Lifestyle mockups (AI)",
-    kind: "flag",
-    group: "Mockups",
-    description: "Generate lifestyle mockups with the Seller's own Gemini key.",
-  },
-  {
-    code: "daily_lifestyle_cap",
-    label: "Daily lifestyle mockup cap",
-    kind: "limit",
-    group: "Safety caps",
-    description: "Most AI lifestyle edits made per UTC day on a system-key plan.",
-  },
-  {
-    code: "monthly_lifestyle_mockups",
-    label: "Lifestyle mockups per month",
-    kind: "limit",
-    group: "Mockups",
-    description: "AI lifestyle edits generated in a UTC calendar month.",
-  },
-  {
-    code: "listing_regenerate",
-    label: "Listing regeneration and SEO score",
-    kind: "flag",
-    group: "Listing",
-    description: "Regenerate a listing and score its SEO.",
-  },
-  {
-    code: "daily_seo_cap",
-    label: "Daily SEO evaluation cap",
-    kind: "limit",
-    group: "Safety caps",
-    description: "Most listing SEO evaluations scored per UTC day on a system-key plan.",
-  },
-  {
-    code: "monthly_seo_evaluations",
-    label: "SEO evaluations per month",
-    kind: "limit",
-    group: "Listing",
-    description: "Listing SEO evaluations scored in a UTC calendar month.",
-  },
-  {
-    code: "monthly_listings",
-    label: "Listings per month",
-    kind: "limit",
-    group: "Listing",
-    description: "Most listings a Seller can write each calendar month. Leave empty for no limit.",
-  },
-  {
-    code: "monthly_design_images",
-    label: "Design images per month",
-    kind: "limit",
-    group: "Design images",
-    description: "Design images generated in a UTC calendar month, including regenerated designs.",
-  },
-  {
-    code: "monthly_mockups",
-    label: "Template mockups per month",
-    kind: "limit",
-    group: "Mockups",
-    description: "Template mockups generated in a UTC calendar month.",
-  },
-  {
-    code: "monthly_standard_videos",
-    label: "Standard videos per month",
-    kind: "limit",
-    group: "Video",
-    description: "Standard video renders in a UTC calendar month.",
-  },
-  {
-    code: "standard_video",
-    label: "Standard video",
-    kind: "flag",
-    group: "Video",
-    description: "Render standard videos in square and portrait.",
-  },
-  {
-    code: "all_video_formats",
-    label: "Landscape video",
-    kind: "flag",
-    group: "Video",
-    description: "Render standard videos in landscape as well as square and portrait.",
-  },
-  {
-    code: "ai_video",
-    label: "AI video (Veo)",
-    kind: "flag",
-    group: "Video",
-    description: "Build videos from AI scenes, billed to the Seller's own Google key.",
-  },
-  {
-    code: "system_lite_ai_clips",
-    label: "Included MiniMax H3 Lite clips",
-    kind: "flag",
-    group: "Video",
-    description: "Use the platform's MiniMax H3 Lite model, with up to six seconds per AI clip.",
-  },
-  {
-    code: "daily_ai_clip_cap",
-    label: "Daily AI clip cap",
-    kind: "limit",
-    group: "Safety caps",
-    description: "Most AI video clips generated per UTC day on a system-key plan.",
-  },
-  {
-    code: "monthly_ai_clips",
-    label: "AI clips per month",
-    kind: "limit",
-    group: "Video",
-    description: "AI video clips generated in a UTC calendar month.",
-  },
-  {
-    code: "studio_keyframe",
-    label: "AI studio keyframes",
-    kind: "flag",
-    group: "Video",
-    description: "Generate AI studio start frames for AI video scenes.",
-  },
-  {
-    code: "system_studio_keyframes",
-    label: "Included studio keyframes",
-    kind: "flag",
-    group: "Video",
-    description: "Generate studio keyframes with the platform's Gemini key.",
-  },
-  {
-    code: "daily_studio_keyframe_cap",
-    label: "Daily studio keyframe cap",
-    kind: "limit",
-    group: "Safety caps",
-    description: "Most AI studio keyframes generated per UTC day on a system-key plan.",
-  },
-  {
-    code: "monthly_studio_keyframes",
-    label: "Studio keyframes per month",
-    kind: "limit",
-    group: "Video",
-    description: "AI studio keyframes generated in a UTC calendar month.",
-  },
-  {
-    code: "daily_mockup_cap",
-    label: "Daily mockup safety cap",
-    kind: "limit",
-    group: "Safety caps",
-    description: "Most mockups rendered per day. Leave empty for no cap.",
-  },
-  {
-    code: "daily_listing_cap",
-    label: "Daily listing safety cap",
-    kind: "limit",
-    group: "Safety caps",
-    description: "Most listings generated per day. Leave empty for no cap.",
-  },
-  {
-    code: "daily_video_cap",
-    label: "Daily video safety cap",
-    kind: "limit",
-    group: "Safety caps",
-    description: "Most standard videos rendered per day. Leave empty for no cap.",
-  },
-  {
-    code: "daily_zip_cap",
-    label: "Daily ZIP export cap",
-    kind: "limit",
-    group: "Safety caps",
-    description: "Most ZIP export packages built per UTC day on a system-key plan.",
-  },
-  {
-    code: "monthly_zip_exports",
-    label: "ZIP exports per month",
-    kind: "limit",
-    group: "Workflow",
-    description: "ZIP export packages built in a UTC calendar month.",
-  },
-  {
-    code: "workflow_listing",
-    label: "Listing content",
-    kind: "flag",
-    group: "Workflow",
-    description: "Write listing titles, tags and descriptions, in a workflow or on their own.",
-  },
-  {
-    code: "workflow_publish",
-    label: "Publish to Etsy and Printify",
-    kind: "flag",
-    group: "Workflow",
-    description: "Publish finished products to Etsy and Printify, once those steps are available.",
-  },
-  {
-    code: "zip_export",
-    label: "ZIP export",
-    kind: "flag",
-    group: "Workflow",
-    description: "Download a finished product's files as a ZIP.",
-  },
-  marketRadarFeature(
+// Tuples keep the catalog compact and avoid repeating the object shape for every feature.
+export const PLAN_FEATURES = defineFeatures([
+  [
+    "design_images",
+    "Design images from prompt",
+    "flag",
+    "Design images",
+    "Generate design images from a prompt, on their own or in a workflow.",
+  ],
+  [
+    "design_variations",
+    "Design variations per product",
+    "limit",
+    "Design images",
+    "How many design variations a Seller can generate for one product.",
+  ],
+  [
+    "auto_approval",
+    "Automatic design approval",
+    "flag",
+    "Design images",
+    "Approve generated designs automatically instead of reviewing each one.",
+  ],
+  [
+    "system_keys_only",
+    "Platform keys only",
+    "flag",
+    "Workflow",
+    "Run all AI features exclusively on APCS platform keys without using Seller-owned API keys.",
+  ],
+  [
+    "system_image_keys",
+    "Ideogram images on the platform's keys",
+    "flag",
+    "Design images",
+    "Make Ideogram design images, lifestyle mockups and model photos with the platform's own keys, so the Seller needs no Ideogram key of their own.",
+  ],
+  [
+    "daily_design_image_cap",
+    "Daily AI image safety cap",
+    "limit",
+    "Safety caps",
+    "Most AI images (designs, lifestyle mockups, model photos) made with the platform's keys per day. Leave empty for no cap.",
+  ],
+  [
+    "template_mockups",
+    "Mockups from templates",
+    "flag",
+    "Mockups",
+    "Render mockups with the built-in templates.",
+  ],
+  [
+    "custom_mockup_templates",
+    "Custom mockup templates",
+    "flag",
+    "Mockups",
+    "Create and edit the Seller's own mockup templates and garment masks.",
+  ],
+  [
+    "lifestyle_mockup",
+    "Lifestyle mockups (AI)",
+    "flag",
+    "Mockups",
+    "Generate lifestyle mockups with the Seller's own Gemini key.",
+  ],
+  [
+    "daily_lifestyle_cap",
+    "Daily lifestyle mockup cap",
+    "limit",
+    "Safety caps",
+    "Most AI lifestyle edits made per UTC day on a system-key plan.",
+  ],
+  [
+    "monthly_lifestyle_mockups",
+    "Lifestyle mockups per month",
+    "limit",
+    "Mockups",
+    "AI lifestyle edits generated in a UTC calendar month.",
+  ],
+  [
+    "listing_regenerate",
+    "Listing regeneration and SEO score",
+    "flag",
+    "Listing",
+    "Regenerate a listing and score its SEO.",
+  ],
+  [
+    "daily_seo_cap",
+    "Daily SEO evaluation cap",
+    "limit",
+    "Safety caps",
+    "Most listing SEO evaluations scored per UTC day on a system-key plan.",
+  ],
+  [
+    "monthly_seo_evaluations",
+    "SEO evaluations per month",
+    "limit",
+    "Listing",
+    "Listing SEO evaluations scored in a UTC calendar month.",
+  ],
+  [
+    "monthly_listings",
+    "Listings per month",
+    "limit",
+    "Listing",
+    "Most listings a Seller can write each calendar month. Leave empty for no limit.",
+  ],
+  [
+    "monthly_design_images",
+    "Design images per month",
+    "limit",
+    "Design images",
+    "Design images generated in a UTC calendar month, including regenerated designs.",
+  ],
+  [
+    "monthly_mockups",
+    "Template mockups per month",
+    "limit",
+    "Mockups",
+    "Template mockups generated in a UTC calendar month.",
+  ],
+  [
+    "monthly_standard_videos",
+    "Standard videos per month",
+    "limit",
+    "Video",
+    "Standard video renders in a UTC calendar month.",
+  ],
+  [
+    "standard_video",
+    "Standard video",
+    "flag",
+    "Video",
+    "Render standard videos in square and portrait.",
+  ],
+  [
+    "all_video_formats",
+    "Landscape video",
+    "flag",
+    "Video",
+    "Render standard videos in landscape as well as square and portrait.",
+  ],
+  [
+    "ai_video",
+    "AI video (Veo)",
+    "flag",
+    "Video",
+    "Build videos from AI scenes, billed to the Seller's own Google key.",
+  ],
+  [
+    "system_lite_ai_clips",
+    "Included MiniMax H3 Lite clips",
+    "flag",
+    "Video",
+    "Use the platform's MiniMax H3 Lite model, with up to six seconds per AI clip.",
+  ],
+  [
+    "daily_ai_clip_cap",
+    "Daily AI clip cap",
+    "limit",
+    "Safety caps",
+    "Most AI video clips generated per UTC day on a system-key plan.",
+  ],
+  [
+    "monthly_ai_clips",
+    "AI clips per month",
+    "limit",
+    "Video",
+    "AI video clips generated in a UTC calendar month.",
+  ],
+  [
+    "studio_keyframe",
+    "AI studio keyframes",
+    "flag",
+    "Video",
+    "Generate AI studio start frames for AI video scenes.",
+  ],
+  [
+    "system_studio_keyframes",
+    "Included studio keyframes",
+    "flag",
+    "Video",
+    "Generate studio keyframes with the platform's Gemini key.",
+  ],
+  [
+    "daily_studio_keyframe_cap",
+    "Daily studio keyframe cap",
+    "limit",
+    "Safety caps",
+    "Most AI studio keyframes generated per UTC day on a system-key plan.",
+  ],
+  [
+    "monthly_studio_keyframes",
+    "Studio keyframes per month",
+    "limit",
+    "Video",
+    "AI studio keyframes generated in a UTC calendar month.",
+  ],
+  [
+    "daily_mockup_cap",
+    "Daily mockup safety cap",
+    "limit",
+    "Safety caps",
+    "Most mockups rendered per day. Leave empty for no cap.",
+  ],
+  [
+    "daily_listing_cap",
+    "Daily listing safety cap",
+    "limit",
+    "Safety caps",
+    "Most listings generated per day. Leave empty for no cap.",
+  ],
+  [
+    "daily_video_cap",
+    "Daily video safety cap",
+    "limit",
+    "Safety caps",
+    "Most standard videos rendered per day. Leave empty for no cap.",
+  ],
+  [
+    "daily_zip_cap",
+    "Daily ZIP export cap",
+    "limit",
+    "Safety caps",
+    "Most ZIP export packages built per UTC day on a system-key plan.",
+  ],
+  [
+    "monthly_zip_exports",
+    "ZIP exports per month",
+    "limit",
+    "Workflow",
+    "ZIP export packages built in a UTC calendar month.",
+  ],
+  [
+    "workflow_listing",
+    "Listing content",
+    "flag",
+    "Workflow",
+    "Write listing titles, tags and descriptions, in a workflow or on their own.",
+  ],
+  [
+    "workflow_publish",
+    "Publish to Etsy and Printify",
+    "flag",
+    "Workflow",
+    "Publish finished products to Etsy and Printify, once those steps are available.",
+  ],
+  ["zip_export", "ZIP export", "flag", "Workflow", "Download a finished product's files as a ZIP."],
+  [
     "market_radar_full",
     "Full Market Radar",
     "flag",
-    "Every opportunity of the radar with its niche's competitors, keywords, charts, action plan and risks, an on-demand refresh and the AI analysis. Without it a Seller sees the top three opportunities."
-  ),
-  marketRadarFeature(
+    "Market Radar",
+    "Every opportunity of the radar with its niche's competitors, keywords, charts, action plan and risks, an on-demand refresh and the AI analysis. Without it a Seller sees the top three opportunities.",
+  ],
+  [
     "daily_opportunity_analysis_cap",
     "Daily opportunity analyses",
     "limit",
-    "Most AI analyses of opportunities a Seller asks for per day. An analysis whose evidence has not changed is reused and does not count. Leave empty for no cap."
-  ),
-];
+    "Market Radar",
+    "Most AI analyses of opportunities a Seller asks for per day. An analysis whose evidence has not changed is reused and does not count. Leave empty for no cap.",
+  ],
+]);
 
 // The features with the labels, groups and order the Admin set in the catalog. Only codes the
 // frontend knows are kept, with their kind from PLAN_FEATURES; without a catalog (still loading,
 // or unreachable) PLAN_FEATURES is used as is.
-export const catalogFeatures = (catalog: FeatureCatalogItem[] | undefined): PlanFeatureDefinition[] => {
+export const catalogFeatures = (
+  catalog: FeatureCatalogItem[] | undefined
+): PlanFeatureDefinition[] => {
   if (!catalog?.length) return PLAN_FEATURES;
 
   const byCode = new Map(catalog.map((item) => [item.code, item]));
@@ -399,7 +406,10 @@ export const planIssues = (
   if (nodeType === "generate-listing" && !hasFeature(entitlements, "workflow_listing")) {
     issues.push({ message: i18n.t("workflowConfig.planLock.listingPro") });
   }
-  if ((nodeType === "publish-etsy" || nodeType === "publish-printify") && !hasFeature(entitlements, "workflow_publish")) {
+  if (
+    (nodeType === "publish-etsy" || nodeType === "publish-printify") &&
+    !hasFeature(entitlements, "workflow_publish")
+  ) {
     issues.push({ message: i18n.t("workflowConfig.planLock.publishPro") });
   }
   if (
@@ -411,7 +421,10 @@ export const planIssues = (
   ) {
     issues.push({
       message: i18n.t("workflowConfig.planLock.modelPhotosPro"),
-      fix: { label: i18n.t("workflowConfig.planLock.removeModelPhotos"), patch: { modelPhotos: {} } },
+      fix: {
+        label: i18n.t("workflowConfig.planLock.removeModelPhotos"),
+        patch: { modelPhotos: {} },
+      },
     });
   }
   if (nodeType === "design-image") {
@@ -419,7 +432,10 @@ export const planIssues = (
     if (typeof maxVariations === "number" && Number(config.variants) > maxVariations) {
       issues.push({
         message: i18n.t("workflowConfig.planLock.variationsLimit", { count: maxVariations }),
-        fix: { label: i18n.t("workflowConfig.planLock.useCount", { count: maxVariations }), patch: { variants: maxVariations } },
+        fix: {
+          label: i18n.t("workflowConfig.planLock.useCount", { count: maxVariations }),
+          patch: { variants: maxVariations },
+        },
       });
     }
   }
@@ -441,12 +457,17 @@ export const planIssues = (
       });
     }
     if (
-      ["landscape", "classic_landscape", "classic_portrait"].includes(String(config.outputFormat)) &&
+      ["landscape", "classic_landscape", "classic_portrait"].includes(
+        String(config.outputFormat)
+      ) &&
       !hasFeature(entitlements, "all_video_formats")
     ) {
       issues.push({
         message: i18n.t("workflowConfig.planLock.landscapePro"),
-        fix: { label: i18n.t("workflowConfig.planLock.usePortrait"), patch: { outputFormat: "portrait" } },
+        fix: {
+          label: i18n.t("workflowConfig.planLock.usePortrait"),
+          patch: { outputFormat: "portrait" },
+        },
       });
     }
   }

@@ -622,6 +622,11 @@ export const publishEtsyConfigSchema = z
       context.addIssue({ code: "custom", path: ["productionPartnerIds"], message: i18n.t("workflowConfig.schema.choosePartner") });
   });
 
+export const publishInstagramConfigSchema = z.object({
+  caption: z.string().max(2200).nullable(),
+  includeVideo: z.boolean(),
+});
+
 export const workflowNodeConfigSchemas: Record<
   WorkflowNodeType,
   z.ZodType<WorkflowNodeConfig, WorkflowNodeConfig>
@@ -638,6 +643,7 @@ export const workflowNodeConfigSchemas: Record<
   "export-zip": exportZipConfigSchema,
   "publish-etsy": publishEtsyConfigSchema,
   "publish-printify": publishPrintifyConfigSchema,
+  "publish-instagram": publishInstagramConfigSchema,
 };
 
 export const workflowMetaSchema = z.object({

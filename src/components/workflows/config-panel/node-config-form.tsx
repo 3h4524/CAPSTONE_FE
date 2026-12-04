@@ -82,19 +82,21 @@ export const NodeConfigForm = ({ node, showHeader = true, showResults = true }: 
         ? "publish-printify"
         : state.nodes.some((n) => n.data.type === "publish-etsy")
           ? "publish-etsy"
+          : state.nodes.some((n) => n.data.type === "publish-instagram")
+            ? "publish-instagram"
           : "generate-video"
   );
   // Review Video lets the video through to Export ZIP, or without one straight to Publish to Etsy. Push to Printify
   // does not wait for the video: it goes right after Mockup Approval.
   const reviewLeadsTo = useWorkflowStore((state): WorkflowNodeType =>
-    (["export-zip", "publish-etsy"] as const).find((type) => state.nodes.some((n) => n.data.type === type)) ?? "export-zip"
+    (["export-zip", "publish-etsy", "publish-instagram"] as const).find((type) => state.nodes.some((n) => n.data.type === type)) ?? "export-zip"
   );
   const updateNodeConfig = useWorkflowStore((state) => state.updateNodeConfig);
   const normalizeNodeConfig = useWorkflowStore((state) => state.normalizeNodeConfig);
   const selectNode = useWorkflowStore((state) => state.selectNode);
   const overview = useNodeOverview(node);
   const settingsLocked = isRunning && !(waitingReview && node.data.type === "generate-video");
-  const isPublishNode = node.data.type === "publish-printify" || node.data.type === "publish-etsy";
+  const isPublishNode = node.data.type === "publish-printify" || node.data.type === "publish-etsy" || node.data.type === "publish-instagram";
   const nodeContentIssue = useWorkflowContentIssuesStore(
     (state) => state.issues.find((issue) => issue.nodeId === node.id && issue.field === null)?.message
   );

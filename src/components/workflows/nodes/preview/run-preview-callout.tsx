@@ -53,6 +53,7 @@ const previewContent = ({ nodeId, data, status, progress }: RunPreviewCalloutPro
       return <VideoPreview data={data} status={status} progress={progress} />;
     case "publish-etsy":
     case "publish-printify":
+    case "publish-instagram":
       return <PublishPreview nodeId={nodeId} data={data} status={status} progress={progress} />;
     default:
       return null;

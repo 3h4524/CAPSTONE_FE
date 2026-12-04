@@ -56,6 +56,14 @@ const publishSummary = (
       etsyLine,
     ];
   }
+  if (type === "publish-instagram") {
+    return [
+      t("workflowEditor.outputCard.instagramReady", { defaultValue: "Approved media · token required" }),
+      config.includeVideo === false
+        ? t("workflowEditor.outputCard.imagesOnly", { defaultValue: "Images only" })
+        : t("workflowEditor.outputCard.imagesAndVideo", { defaultValue: "Images and video" }),
+    ];
+  }
   const digital = config.listingType !== "physical";
   const price =
     typeof config.price === "number"
@@ -72,7 +80,7 @@ const publishSummary = (
 
 export const OutputCard = ({ id, data, selected }: NodeProps<WorkflowNode>) => {
   const { t } = useTranslation("common");
-  const isPublish = data.type === "publish-etsy" || data.type === "publish-printify";
+  const isPublish = data.type === "publish-etsy" || data.type === "publish-printify" || data.type === "publish-instagram";
   const definitionDescription = getWorkflowNodeDefinition(data.type)?.description;
   const description =
     definitionDescription &&

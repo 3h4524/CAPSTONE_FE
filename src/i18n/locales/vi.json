@@ -8258,7 +8258,8 @@
         },
         "providerUse": {
           "ideogram": "Thiết kế ảnh và mock-up cho các gói dùng key ảnh do nền tảng quản lý.",
-          "minimax": "Video AI theo cảnh."
+          "minimax": "Video AI theo cảnh.",
+          "instagram": "Đăng media sản phẩm đã duyệt lên Instagram."
         },
         "strategy": {
           "fill": "Fill: dùng key đầu tiên cho đến khi key đó hết lượt hoặc bị từ chối trong ngày, rồi chuyển sang key tiếp theo. Yêu cầu nào thấy mọi suất của key đều bận sẽ chuyển sang key khác thay vì chờ.",

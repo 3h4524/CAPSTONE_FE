@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { i18n } from "@/i18n/client";
 
-export const productTypes = ["tshirt", "hoodie", "mug", "poster", "tote_bag", "phone_case"] as const;
+export const productTypes = ["tshirt", "hoodie", "mug", "poster", "tote_bag", "phone_case", "cap"] as const;
 export const batchSchema = z.object({ name: z.string().trim().min(1, { error: () => i18n.t("batches.schema.enterBatchName") }).max(255), description: z.string().max(2000), defaultNiche: z.string().max(255), defaultProductType: z.enum(productTypes).or(z.literal("")).refine((value) => value.length > 0, { error: () => i18n.t("batches.schema.chooseBatchMakes") }) });
 export const productSchema = z.object({
   name: z.string().trim().min(1, { error: () => i18n.t("batches.schema.enterProductName") }).max(255),

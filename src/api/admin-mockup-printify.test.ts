@@ -2,6 +2,7 @@ import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
 
 import {
+  baseColorsLightFirst,
   createPrintifyTemplate,
   isJobRunning,
   jobPollInterval,
@@ -39,7 +40,19 @@ describe("admin mock-up Printify api", () => {
     expect(makesWhite(["Black", "White"])).toBe(true);
     expect(makesWhite(["Natural", "Off White"])).toBe(false);
     expect(suggestedBaseColor(["Black", "Natural"])).toBe("Natural");
-    expect(suggestedBaseColor(["Black", "Oyster"])).toBeNull();
+    // Else the lightest light color it is made in; none when every color is dark or unknown.
+    expect(suggestedBaseColor(["Black", "Oyster", "Sand"])).toBe("Oyster");
+    expect(suggestedBaseColor(["Olive", "Dark Grey"])).toBeNull();
+    expect(suggestedBaseColor(["Black", "Glacier Mist"])).toBeNull();
+  });
+
+  it("lists the colors to photograph lightest first, telling light from dark", () => {
+    expect(baseColorsLightFirst(["Olive", "Glacier Mist", "Bone", "Dark Grey"]).map(({ name, light }) => [name, light])).toEqual([
+      ["Bone", true],
+      ["Olive", false],
+      ["Dark Grey", false],
+      ["Glacier Mist", null],
+    ]);
     // A linked template keeps the color its photos are in.
     expect(suggestedBaseColor(["Natural", "Oyster"], "#eadfc8", [{ name: "oyster", hex: "#EADFC8" }])).toBe("Oyster");
     expect(suggestedBaseColor(["Natural", "Oyster"], "#111111", [{ name: "Oyster", hex: "#EADFC8" }])).toBe("Natural");

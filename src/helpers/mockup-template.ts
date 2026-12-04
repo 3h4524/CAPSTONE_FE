@@ -25,6 +25,7 @@ const PRODUCT_TYPE_LABELS: Record<string, string> = {
   poster: "Poster",
   tote_bag: "Tote bag",
   phone_case: "Phone case",
+  cap: "Cap",
 };
 
 export const productTypeLabel = (type: string) => PRODUCT_TYPE_LABELS[type.toLowerCase()] ?? type;

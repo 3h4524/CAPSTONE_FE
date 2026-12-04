@@ -160,12 +160,56 @@ const PRINTIFY_COLOR_HEX: Record<string, string> = {
   yellow: "#F4D03F",
   mustard: "#D4A72C",
   "heather mustard": "#D9B24E",
+  // Light and earthy names of caps, bags and bucket hats.
+  bone: "#E3DAC9",
+  ecru: "#E8DFC8",
+  ivory: "#F4EFE1",
+  "off white": "#F5F2EA",
+  beige: "#E1D3B8",
+  stone: "#CFC6B4",
+  oyster: "#DDD6C8",
+  sahara: "#C9B68E",
+  "light grey": "#D3D3D3",
+  "light gray": "#D3D3D3",
+  grey: "#8E8E8E",
+  gray: "#8E8E8E",
+  "sterling grey": "#A9ABAE",
+  powder: "#C9D8E6",
+  mushroom: "#B9A99A",
+  "hazy pink": "#E9C9C3",
+  orchid: "#C9A9C8",
+  storm: "#5E6770",
+  army: "#4B5320",
+  "dress blue navy": "#1E2A44",
+  "river blue navy": "#2E3B55",
 };
 
 const normalize = (name: string) => name.trim().toLowerCase().replace(/\s+/g, " ");
 
 /** The hex a Printify color name stands for, or null when the name is not known. */
 export const printifyColorHex = (name: string): string | null => PRINTIFY_COLOR_HEX[normalize(name)] ?? null;
+
+/** How light a hex color is, 0 (black) to 1 (white), by relative luminance. */
+export const colorLightness = (hex: string) => {
+  const value = hex.replace("#", "");
+  const channel = (offset: number) => {
+    const c = Number.parseInt(value.slice(offset, offset + 2), 16) / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * channel(0) + 0.7152 * channel(2) + 0.0722 * channel(4);
+};
+
+/**
+ * Whether a garment of this Printify color is light enough for its photo to be recolored into the others (the server
+ * asks for a light garment), or null when the name is not known.
+ */
+export const isLightPrintifyColor = (name: string): boolean | null => {
+  const hex = printifyColorHex(name);
+  return hex === null ? null : colorLightness(hex) >= LIGHT_LUMINANCE;
+};
+
+// About the lightness of Sand: a recolored photo needs a garment at least this light.
+const LIGHT_LUMINANCE = 0.55;
 
 const toLab = (hex: string): [number, number, number] => {
   const value = hex.replace("#", "");

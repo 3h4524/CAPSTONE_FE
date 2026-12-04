@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { batchKeys, listBatchProducts } from "@/api/batches";
 import { listMockupTemplates, mockupTemplateKeys } from "@/api/mockup-templates";
 import { Button } from "@/components/ui/button";
+import { BatchProductsStatus } from "@/components/workflows/config-panel/fields/batch-products-status";
 import { OptionSelect } from "@/components/workflows/config-panel/fields/option-select";
 import { PanelNotice } from "@/components/workflows/config-panel/layout/panel-notice";
 import { productLineRatios } from "@/constants/batches";
@@ -100,6 +101,8 @@ export const BatchSelect = ({ value, placeholder, onChange }: BatchSelectProps) 
       {value && pendingCount === 0 && (
         <PanelNotice tone="warning">{t("workflowConfig.fields.noPendingProducts")}</PanelNotice>
       )}
+      {/* Which products the next run makes and which an earlier run already took. */}
+      {value && products && <BatchProductsStatus products={products} />}
       {/* A new tab keeps this workflow's unsaved edits; the batch list refreshes when this tab is focused again. */}
       <Button asChild type="button" variant="link" size="sm" className="h-auto gap-1 px-0 text-xs font-medium hover:translate-y-0">
         <a href="/batches" target="_blank" rel="noreferrer">

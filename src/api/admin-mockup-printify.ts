@@ -1,5 +1,6 @@
 import { api } from "@/api/client";
 import type { PrintifyBlueprint, PrintifyCatalog, PrintifyProvider } from "@/api/printify";
+import { colorLightness, isLightPrintifyColor, printifyColorHex } from "@/helpers/printify-source";
 import type { MockupTemplate, WrapPlace } from "@/types/mockup-templates";
 
 const base = "/api/admin/mockup-templates";
@@ -63,6 +64,9 @@ export type PrintifyTemplateJob = {
   baseColor?: string;
   /** A round product (a mug), measured as a cylinder. */
   curved?: boolean;
+  /** Whether the provider prints the front, and whether it embroiders it (a cap can have both). */
+  canPrint?: boolean;
+  canEmbroider?: boolean;
 };
 
 /** A garment color of a blueprint; a shared one is used by every blueprint without its own of that name. */
@@ -116,6 +120,8 @@ export type CreatePrintifyTemplateInput = {
   name?: string;
   productType?: string;
   defaultSizes?: string[];
+  /** Products made from the template are embroidered rather than printed; only when the provider does both or only embroiders. */
+  embroidered?: boolean;
 };
 
 /** Saves the template, or a linked template's new sides and colors, from a finished job. */
@@ -168,7 +174,8 @@ export const makesWhite = (catalogColors: string[]) => catalogColors.some((color
 
 /**
  * The color to photograph a product made in no White in, for the admin to check: the one a linked template's photos
- * are in, else Natural, the usual light color of a canvas bag. Null when neither is made, so the admin chooses.
+ * are in, else Natural, the usual light color of a canvas bag, else the lightest light color it is known to be made in.
+ * Null when there is none of them, so the admin chooses.
  */
 export const suggestedBaseColor = (
   catalogColors: string[],
@@ -177,8 +184,18 @@ export const suggestedBaseColor = (
 ) => {
   const own = templateColor && saved.find((row) => row.hex.toLowerCase() === templateColor.toLowerCase())?.name;
   const wanted = [own, "Natural"].flatMap((name) => (name ? [name.toLowerCase()] : []));
-  return wanted.map((name) => catalogColors.find((color) => color.toLowerCase() === name)).find(Boolean) ?? null;
+  const named = wanted.map((name) => catalogColors.find((color) => color.toLowerCase() === name)).find(Boolean);
+  return named ?? baseColorsLightFirst(catalogColors).find((color) => color.light)?.name ?? null;
 };
+
+/** The colors a product can be photographed in, lightest first, each with its swatch and whether it is light; unknown names last. */
+export const baseColorsLightFirst = (catalogColors: string[]) =>
+  catalogColors
+    .map((name) => {
+      const hex = printifyColorHex(name);
+      return { name, hex, light: isLightPrintifyColor(name), lightness: hex === null ? null : colorLightness(hex) };
+    })
+    .sort((left, right) => (right.lightness ?? -1) - (left.lightness ?? -1));
 
 /** Whether the sizes are a cup's ("11oz"), for the admin to check: its print then wraps around it. */
 export const looksRound = (sizes: string[]) => sizes.some((size) => /\d\s*oz\b/i.test(size));

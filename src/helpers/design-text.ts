@@ -15,7 +15,7 @@ const wordCount = (text: string | null | undefined) =>
 const QUOTED_TEXT = /(?<![\p{L}\p{N}])["“](?![\s"“”])([^"“”]+)["”]/gu;
 
 // Prints on these have no background of their own (the server leaves it transparent or cuts it out).
-const BACKGROUNDLESS_TYPES = new Set(["tshirt", "hoodie", "tote_bag", "mug"]);
+const BACKGROUNDLESS_TYPES = new Set(["tshirt", "hoodie", "tote_bag", "mug", "cap"]);
 const BACKGROUND_WORDS = /\b(background|backdrop|wallpaper)\b/i;
 
 /**
@@ -40,7 +40,7 @@ export const customPromptWarnings = (
     warnings.push("Only the Design text is printed; other words in quotes are left out.");
   if (productType && BACKGROUNDLESS_TYPES.has(productType) && BACKGROUND_WORDS.test(prompt))
     warnings.push(
-      "T-shirt, hoodie, tote bag and mug prints have no background: a background you describe may be drawn into the artwork itself. Describe it as part of the scene instead."
+      "T-shirt, hoodie, tote bag, mug and cap prints have no background: a background you describe may be drawn into the artwork itself. Describe it as part of the scene instead."
     );
   return warnings;
 };

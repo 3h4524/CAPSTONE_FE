@@ -24,6 +24,16 @@ describe("parseProductSheet", () => {
     expect(row?.product.productType).toBe("tote_bag");
   });
 
+  it("reads a printed and an embroidered cap as a cap, of the caps line", () => {
+    const [trucker, embroidered] = rowsOf(
+      parseProductSheet([HEADERS, ["Ski club", "Trucker hat", "Skiers", "ski"], ["Frog pond", "Embroidered cap", "Frog lovers", "frog"]], "headwear")
+    );
+
+    expect(trucker?.product.productType).toBe("cap");
+    expect(embroidered?.product.productType).toBe("cap");
+    expect([...(trucker?.issues ?? []), ...(embroidered?.issues ?? [])]).toEqual([]);
+  });
+
   it("points out a row outside the batch's product line", () => {
     const [hoodie, mug] = rowsOf(parseProductSheet([HEADERS, ["Surf hoodie", "Hoodie", "Surfers", "surf"], ["Surf mug", "Mug", "Surfers", "surf"]], "apparel"));
 

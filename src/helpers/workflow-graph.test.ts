@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import {
   DEFAULT_WORKFLOW_DEFINITION,
   DEFAULT_WORKFLOW_NAME,
-  DEFAULT_WORKFLOW_POSITIONS,
   LEGACY_EXPORT_WORKFLOW_DEFINITION,
   PREVIOUS_DEFAULT_REVIEW_POSITION,
   WORKFLOW_NODE_DEFINITIONS,
@@ -932,21 +931,20 @@ describe("default workflow layout", () => {
   });
 
   it("uses the reference graph with more room below Generate Video", () => {
-    expect(DEFAULT_WORKFLOW_POSITIONS).toEqual({
-      input: { x: -237, y: 20 },
-      prompt: { x: -235, y: 275 },
-      design: { x: -259, y: 561 },
-      "design-approval": { x: -237, y: 781 },
-      mockup: { x: -261, y: 987 },
-      approval: { x: -237, y: 1148 },
-      printify: { x: -565, y: 1332 },
-      listing: { x: 178, y: 1346 },
-      video: { x: -261, y: 1485 },
-      review: { x: -238, y: 1852 },
-    });
-    expect(DEFAULT_WORKFLOW_DEFINITION.nodes.map(({ type }) => type)).toEqual([
-      "product-input", "prompt-synthesis", "design-image", "design-approval", "apply-mockup",
-      "approval-gate", "publish-printify", "generate-listing", "generate-video", "review-video",
+    const nodeLayout = DEFAULT_WORKFLOW_DEFINITION.nodes.map(({ id, type, position }) => [
+      id, type, position.x, position.y,
+    ]);
+    expect(nodeLayout).toEqual([
+      ["input", "product-input", -237, 20],
+      ["prompt", "prompt-synthesis", -235, 275],
+      ["design", "design-image", -259, 561],
+      ["design-approval", "design-approval", -237, 781],
+      ["mockup", "apply-mockup", -261, 987],
+      ["approval", "approval-gate", -237, 1148],
+      ["printify", "publish-printify", -565, 1332],
+      ["listing", "generate-listing", 178, 1346],
+      ["video", "generate-video", -261, 1485],
+      ["review", "review-video", -238, 1852],
     ]);
     expect(DEFAULT_WORKFLOW_DEFINITION.edges.map(({ source, target }) => [source, target])).toEqual([
       ["input", "prompt"], ["prompt", "design"], ["design", "design-approval"],

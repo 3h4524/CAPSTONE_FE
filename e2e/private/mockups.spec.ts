@@ -28,16 +28,16 @@ test.describe("mockup templates and model photos", () => {
     });
   });
 
-  test("new template dialog opens with name, category, and view configuration fields", async ({ page }) => {
+  test("new template dialog opens with name, product type, and photo sides", async ({ page }) => {
     await openPrivateRoute(page, "/mockups");
     await page.getByRole("button", { name: "New template" }).first().click();
 
     const dialog = page.getByRole("dialog");
     await test.step("the template dialog renders fields", async () => {
       await expect(dialog.getByRole("heading", { name: "New mock-up template" })).toBeVisible();
-      await expect(dialog.getByLabel(/Template name/i)).toBeVisible();
+      await expect(dialog.getByRole("textbox", { name: "Name", exact: true })).toBeVisible();
       await expect(dialog.getByRole("combobox", { name: /Product type/i })).toBeVisible();
-      await expect(dialog.getByLabel(/Description/i)).toBeVisible();
+      await expect(dialog.getByRole("tablist", { name: "Sides of the product" })).toBeVisible();
     });
 
     await dialog.getByRole("button", { name: /Cancel|Close/i }).first().click();
@@ -75,7 +75,7 @@ test.describe("mockup templates and model photos", () => {
     const dialog = page.getByRole("dialog");
     await test.step("the AI generator dialog opens with controls", async () => {
       await expect(dialog.getByRole("heading", { name: "Make a model photo with AI" })).toBeVisible();
-      await expect(dialog.getByRole("combobox", { name: /Product type/i })).toBeVisible();
+      await expect(dialog.getByRole("combobox", { name: "Garment worn", exact: true })).toBeVisible();
       await expect(dialog.getByRole("combobox", { name: /Scene/i })).toBeVisible();
       await expect(dialog.getByRole("combobox", { name: /Outfit/i })).toBeVisible();
       await expect(dialog.getByRole("combobox", { name: /Pose/i })).toBeVisible();

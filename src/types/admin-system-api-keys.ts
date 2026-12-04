@@ -1,4 +1,4 @@
-export type SystemApiKeyProviderName = "ideogram" | "minimax";
+export type SystemApiKeyProviderName = "ideogram" | "minimax" | "instagram";
 
 export type SystemApiKeyStrategy = "fill" | "rotate";
 

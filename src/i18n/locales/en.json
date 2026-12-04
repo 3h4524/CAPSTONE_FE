@@ -8705,7 +8705,8 @@
         },
         "providerUse": {
           "ideogram": "Design images and mock-ups for plans that include platform image keys.",
-          "minimax": "AI scene videos."
+          "minimax": "AI scene videos.",
+          "instagram": "Publish approved product media to Instagram."
         },
         "strategy": {
           "fill": "Fill: the first key until it is used up or refused for the day, then the next. A request that finds every slot of a key taken moves on rather than waiting.",

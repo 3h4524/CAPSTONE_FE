@@ -3,7 +3,7 @@ import { z } from "zod";
 import { i18n } from "@/i18n/client";
 
 export const addSystemApiKeySchema = z.object({
-  provider: z.enum(["ideogram", "minimax"]),
+  provider: z.enum(["ideogram", "minimax", "instagram"]),
   label: z.string().trim().min(1, { error: () => i18n.t("admin.schemas.systemApiKeys.nameMin") }).max(100, { error: () => i18n.t("admin.schemas.systemApiKeys.nameMax") }),
   key: z.string().trim().min(8, { error: () => i18n.t("admin.schemas.systemApiKeys.keyMin") }).max(500, { error: () => i18n.t("admin.schemas.systemApiKeys.keyMax") }),
 });

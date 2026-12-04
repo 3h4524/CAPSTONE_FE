@@ -5,6 +5,7 @@ import {
   Film,
   ImageIcon,
   Layers3,
+  Send,
   Shirt,
   ShoppingBag,
   Store,
@@ -61,6 +62,7 @@ export const NODE_CARD_WIDTHS: Record<WorkflowNodeType, number> = {
   "export-zip": 240,
   "publish-etsy": 240,
   "publish-printify": 240,
+  "publish-instagram": 240,
 };
 
 // The ratios the image-generation API accepts.
@@ -81,7 +83,7 @@ export const BATCH_RUN_NODE_TYPES: WorkflowNodeType[] = [
 ];
 
 // The publish steps run on the server after the ZIP: Printify publishes to Etsy, then a direct Etsy listing.
-export const PUBLISH_NODE_TYPES: WorkflowNodeType[] = ["publish-printify", "publish-etsy"];
+export const PUBLISH_NODE_TYPES: WorkflowNodeType[] = ["publish-printify", "publish-etsy", "publish-instagram"];
 
 export const VIDEO_RUN_NODE_TYPES: WorkflowNodeType[] = [
   "approval-gate",
@@ -112,6 +114,7 @@ export const RUN_ORDER: WorkflowNodeType[] = [
   "review-video",
   "export-zip",
   "publish-etsy",
+  "publish-instagram",
 ];
 
 /** The steps Push to Printify may branch off: it publishes the design and its mock-ups, never the video. */
@@ -529,6 +532,20 @@ export const WORKFLOW_NODE_DEFINITIONS: Record<WorkflowNodeType, WorkflowNodeDef
       addMockups: true,
     },
     fields: [],
+  },
+  "publish-instagram": {
+    type: "publish-instagram",
+    label: "Push to Instagram",
+    description: "Push approved media to Instagram. Add the system-user token before running.",
+    icon: Send,
+    category: "output",
+    hasInput: true,
+    hasOutput: false,
+    defaultConfig: { caption: null, includeVideo: true },
+    fields: [
+      { kind: "textarea", name: "caption", label: "Caption", placeholder: "Write an Instagram caption…", maxLength: 2200 },
+      { kind: "switch", name: "includeVideo", label: "Include video", description: "Use the approved final video when one is available." },
+    ],
   },
 };
 

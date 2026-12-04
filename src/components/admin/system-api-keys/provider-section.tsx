@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Clapperboard, ImageIcon, KeyRound } from "lucide-react";
+import { Clapperboard, ImageIcon, KeyRound, Send } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import { KeyActions, KeyName, KeyStatus, KeyUsage, lastChecked } from "@/components/admin/system-api-keys/key-parts";
@@ -22,6 +22,7 @@ import type { AdminSystemApiKey, AdminSystemApiKeyProvider, SystemApiKeyStrategy
 const PROVIDER_USE: Record<string, { icon: typeof ImageIcon; textKey: string }> = {
   ideogram: { icon: ImageIcon, textKey: "admin.systemApiKeys.providerUse.ideogram" },
   minimax: { icon: Clapperboard, textKey: "admin.systemApiKeys.providerUse.minimax" },
+  instagram: { icon: Send, textKey: "admin.systemApiKeys.providerUse.instagram" },
 };
 
 const STRATEGY_TEXT_KEYS: Record<SystemApiKeyStrategy, string> = {

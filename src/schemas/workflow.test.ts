@@ -75,6 +75,7 @@ const validNodeConfigs: Record<WorkflowNodeType, Record<string, unknown>> = {
     publishToEtsy: true,
     addMockups: true,
   },
+  "publish-instagram": { caption: null, includeVideo: true },
 };
 
 // These node types declare no field of their own, so an empty config is already valid for them.

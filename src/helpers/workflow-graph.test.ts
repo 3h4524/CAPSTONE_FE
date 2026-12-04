@@ -78,6 +78,7 @@ const VALID_CONFIGS: Record<WorkflowNodeType, WorkflowNodeConfig> = {
   "export-zip": {},
   "publish-etsy": { listingType: "download", price: 4.99, quantity: 999, taxonomyId: 2078, taxonomyPath: "Digital", whoMade: "i_did", whenMade: "made_to_order", shippingProfileId: null, includeVideo: true },
   "publish-printify": { blueprintId: 145, blueprintTitle: "Tee", printProviderId: 99, printProviderTitle: "Monster Digital", colors: ["White"], sizes: ["M"], targetProfit: 10, designId: null, publishToEtsy: true, addMockups: true },
+  "publish-instagram": { caption: null, includeVideo: true },
 };
 
 const INVALID_CONFIGS: Array<[WorkflowNodeType, WorkflowNodeConfig, string]> = [

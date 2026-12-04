@@ -1,6 +1,7 @@
 import {
   Activity,
   BarChart3,
+  Boxes,
   Compass,
   CreditCard,
   Database,
@@ -37,6 +38,7 @@ export const NAV_SECTIONS: AppNavSection[] = [
       { label: "Shop", titleKey: "navigation.items.shop", href: "/shop", icon: Store },
       { label: "Workflows", titleKey: "navigation.items.workflows", href: "/workflows", icon: Workflow },
       { label: "Batches", titleKey: "navigation.items.batches", href: "/batches", icon: Layers3 },
+      { label: "My products", titleKey: "navigation.items.products", href: "/products", icon: Boxes },
       { label: "My Styles", titleKey: "navigation.items.styles", href: "/styles", icon: Palette },
       { label: "Design templates", titleKey: "navigation.items.templates", href: "/design-templates", icon: WandSparkles },
       { label: "Mock-up templates", titleKey: "navigation.items.mockups", href: "/mockups", icon: Shirt },

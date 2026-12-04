@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 
 import {
   adminPrintifyKeys,
+  baseColorsLightFirst,
   createPrintifyTemplate,
   getAdminPrintifyCatalog,
   getAdminPrintifyProviders,
@@ -13,6 +14,8 @@ import {
   isJobRunning,
   jobPollInterval,
   listPrintifyColors,
+  looksRound,
+  makesWhite,
   printableViews,
   type PrintifyCameraCandidate,
   type PrintifySide,
@@ -21,9 +24,11 @@ import {
   searchAdminPrintifyBlueprints,
   startPrintifyTemplateJob,
   startPrintifyTemplateUpdateJob,
+  suggestedBaseColor,
 } from "@/api/admin-mockup-printify";
 import { mockupTemplateKeys } from "@/api/mockup-templates";
 import type { PrintifyBlueprint } from "@/api/printify";
+import { WrapDiagram } from "@/components/admin/mockup-templates/wrap-diagram";
 import { BlueprintPicker, ChipGroup } from "@/components/shop/printify-publish-dialog";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -33,9 +38,12 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { getErrorMessage } from "@/helpers/error-message";
 import { productTypeLabel, templateView } from "@/helpers/mockup-template";
+import { jobStepText } from "@/helpers/printify-job-step";
+import { defaultPrintifySizes, madeInShirtSizes } from "@/helpers/printify-sizes";
 import { showToast } from "@/helpers/toast";
+import { WRAP_PLACES } from "@/helpers/wrap-places";
 import { productTypes } from "@/schemas/batches";
-import type { MockupTemplate } from "@/types/mockup-templates";
+import type { MockupTemplate, WrapPlace } from "@/types/mockup-templates";
 import { cn } from "@/utils/cn";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
@@ -55,6 +63,8 @@ type PrintifyTemplateDialogProps = {
   onOpenChange: (open: boolean) => void;
   /** A template already linked to Printify, to add sides or measure more colors of; none makes a new template. */
   template?: MockupTemplate | null;
+  /** A job already started, to follow it or make the template from it. */
+  jobId?: string;
 };
 
 /**
@@ -62,20 +72,21 @@ type PrintifyTemplateDialogProps = {
  * a throwaway product, finds the print area on Printify's own photos, measures the garment colors and deletes the
  * product. The admin then picks a photo per side.
  */
-export const PrintifyTemplateDialog = ({ open, onOpenChange, template = null }: PrintifyTemplateDialogProps) => {
+export const PrintifyTemplateDialog = ({ open, onOpenChange, template = null, jobId }: PrintifyTemplateDialogProps) => {
   const [busy, setBusy] = useState(false);
   return (
     <Dialog open={open} onOpenChange={(next) => !busy && onOpenChange(next)}>
-      <DialogContent className="flex max-h-[90dvh] w-[calc(100%-2rem)] max-w-4xl flex-col gap-0 overflow-hidden p-0">
+      <DialogContent className="flex max-h-[90dvh] w-[calc(100%-2rem)] max-w-4xl flex-col gap-0 overflow-hidden p-0 sm:max-w-4xl">
         {/* Keyed, so every opening starts over. */}
-        {open && <PrintifyTemplateFlow key={template?.id ?? "new"} template={template} onBusy={setBusy} onClose={() => onOpenChange(false)} />}
+        {open && <PrintifyTemplateFlow key={jobId ?? template?.id ?? "new"} template={template} startedJobId={jobId ?? null} onBusy={setBusy} onClose={() => onOpenChange(false)} />}
       </DialogContent>
     </Dialog>
   );
 };
 
-const PrintifyTemplateFlow = ({ template, onBusy, onClose }: { template: MockupTemplate | null; onBusy: (busy: boolean) => void; onClose: () => void }) => {
+const PrintifyTemplateFlow = ({ template, startedJobId, onBusy, onClose }: { template: MockupTemplate | null; startedJobId: string | null; onBusy: (busy: boolean) => void; onClose: () => void }) => {
   const { t } = useTranslation("common");
+  const queryClient = useQueryClient();
   const linked = template?.printify ?? null;
   const [blueprint, setBlueprint] = useState<Pick<PrintifyBlueprint, "id" | "title"> | null>(() =>
     linked ? { id: linked.blueprintId, title: linked.blueprintTitle } : null
@@ -83,7 +94,11 @@ const PrintifyTemplateFlow = ({ template, onBusy, onClose }: { template: MockupT
   const [providerId, setProviderId] = useState<number | null>(() => linked?.printProviderId ?? null);
   const [views, setViews] = useState<PrintifySide[]>(() => (linked ? [] : ["front"]));
   const [colors, setColors] = useState<string[]>([]);
-  const [jobId, setJobId] = useState<string | null>(null);
+  // The color photographed when the provider makes no White; null until the admin changes the suggested one.
+  const [chosenBase, setChosenBase] = useState<string | null>(null);
+  // A round product (a mug); null until the admin changes what its sizes suggest.
+  const [chosenCurved, setChosenCurved] = useState<boolean | null>(null);
+  const [jobId, setJobId] = useState<string | null>(startedJobId);
 
   const blueprintId = blueprint?.id ?? null;
   const providers = useQuery({
@@ -112,6 +127,14 @@ const PrintifyTemplateFlow = ({ template, onBusy, onClose }: { template: MockupT
     refetchInterval: (query) => jobPollInterval(query.state.data),
   });
 
+  const curved = !linked && catalog.data !== undefined && (chosenCurved ?? looksRound(catalog.data.sizes));
+  // A round product may come in no color to choose: there is only one to photograph then.
+  const noColors = catalog.data?.colors.length === 0;
+  const needsBase = catalog.data !== undefined && !makesWhite(catalog.data.colors) && !(curved && noColors);
+  const baseColor = needsBase
+    ? (chosenBase ?? suggestedBaseColor(catalog.data.colors, template?.garmentColor, savedColors.data))
+    : null;
+
   // The sides the provider prints on; a linked template already has its front.
   const offeredViews = useMemo(() => {
     const printable = catalog.data ? printableViews(catalog.data.positions) : [];
@@ -119,11 +142,19 @@ const PrintifyTemplateFlow = ({ template, onBusy, onClose }: { template: MockupT
   }, [catalog.data, linked]);
   // The blueprint's own colors come first, so the ones ticked for it are in sight.
   const offeredColors = useMemo(() => {
-    const made = (catalog.data?.colors ?? []).filter((color) => color.toLowerCase() !== "white");
+    const made = (catalog.data?.colors ?? []).filter((color) => color.toLowerCase() !== "white" && color !== baseColor);
     const saved = new Set((savedColors.data ?? []).map((row) => row.name.toLowerCase()));
     return [...made.filter((color) => saved.has(color.toLowerCase())), ...made.filter((color) => !saved.has(color.toLowerCase()))];
-  }, [catalog.data, savedColors.data]);
+  }, [catalog.data, savedColors.data, baseColor]);
+  // The base color is always measured, so it is not also one of the colors ticked.
+  const measured = colors.filter((color) => color !== baseColor);
   const existingViews = new Set<string>(template?.views?.map((side) => templateView(side)) ?? []);
+
+  // Another provider makes other colors.
+  useEffect(() => {
+    setChosenBase(null);
+    setChosenCurved(null);
+  }, [catalog.data]);
 
   // A new catalog suggests the usual colors.
   useEffect(() => {
@@ -143,17 +174,30 @@ const PrintifyTemplateFlow = ({ template, onBusy, onClose }: { template: MockupT
   }, [linked, savedColorsTicked, catalog.data, savedColors.data]);
 
   const start = useMutation({
-    mutationFn: () =>
-      template && linked
-        ? startPrintifyTemplateUpdateJob(template.id, { views, colors })
-        : startPrintifyTemplateJob({ blueprintId: blueprintId as number, printProviderId: providerId as number, views, colors }),
-    onSuccess: (started) => setJobId(started.jobId),
+    mutationFn: () => {
+      const input = curved
+        ? { views: ["front" as const], colors: [], ...(baseColor ? { baseColor } : {}), curved: true }
+        : { views, colors: measured, ...(baseColor ? { baseColor } : {}) };
+      return template && linked
+        ? startPrintifyTemplateUpdateJob(template.id, { views: input.views, colors: input.colors, baseColor: input.baseColor })
+        : startPrintifyTemplateJob({ blueprintId: blueprintId as number, printProviderId: providerId as number, ...input });
+    },
+    onSuccess: async (started) => {
+      setJobId(started.jobId);
+      // The library lists it from now on, so closing the window loses nothing.
+      await queryClient.invalidateQueries({ queryKey: adminPrintifyKeys.jobs });
+    },
   });
   useEffect(() => onBusy(start.isPending), [start.isPending, onBusy]);
 
   const toggle = <T extends string>(list: T[], value: T) => (list.includes(value) ? list.filter((item) => item !== value) : [...list, value]);
   const canStart =
-    blueprintId !== null && providerId !== null && catalog.data !== undefined && (views.length > 0 || colors.length > 0) && (linked !== null || views.includes("front"));
+    blueprintId !== null &&
+    providerId !== null &&
+    catalog.data !== undefined &&
+    (views.length > 0 || measured.length > 0) &&
+    (linked !== null || views.includes("front")) &&
+    (!needsBase || baseColor !== null);
 
   const result = job.data;
   const title = linked ? t("admin.mockups.createDialog.titleMeasure", { name: template?.name }) : t("admin.mockups.createDialog.titleCreate");
@@ -183,15 +227,22 @@ const PrintifyTemplateFlow = ({ template, onBusy, onClose }: { template: MockupT
               existingViews={existingViews}
               views={views}
               onToggleView={(view) => setViews((current) => toggle(current, view))}
+              canBeCurved={!linked && catalog.data !== undefined}
+              curved={curved}
+              onCurved={setChosenCurved}
+              noColors={noColors && !curved}
+              baseColors={needsBase ? catalog.data.colors : []}
+              baseColor={baseColor}
+              onBaseColor={setChosenBase}
               offeredColors={offeredColors}
-              colors={colors}
+              colors={measured}
               savedColorsTicked={linked !== null && (savedColors.data?.length ?? 0) > 0}
               onToggleColor={(color) => setColors((current) => (current.includes(color) || current.length < MAX_COLORS ? toggle(current, color) : current))}
             />
           ) : !result || isJobRunning(result) ? (
             <div className="flex flex-col items-center gap-3 py-12 text-center" role="status">
               <Loader2 className="text-ink-400 size-8 animate-spin" aria-hidden="true" />
-              <p className="text-ink-900 font-medium">{result?.step ?? t("admin.mockups.createDialog.starting")}…</p>
+              <p className="text-ink-900 font-medium">{jobStepText(result?.step, t)}…</p>
               <p className="text-muted-foreground max-w-md text-sm">{t("admin.mockups.createDialog.runningNote")}</p>
             </div>
           ) : result.status === "failed" ? (
@@ -244,6 +295,16 @@ type SetupStepProps = {
   existingViews: Set<string>;
   views: PrintifySide[];
   onToggleView: (view: PrintifySide) => void;
+  /** A new template may be of a round product, whose print wraps around it. */
+  canBeCurved: boolean;
+  curved: boolean;
+  onCurved: (curved: boolean) => void;
+  /** The provider makes it in no color to choose, which only a round product can be measured in. */
+  noColors: boolean;
+  /** The colors to choose the photographed one from; none when the provider makes White. */
+  baseColors: string[];
+  baseColor: string | null;
+  onBaseColor: (color: string) => void;
   offeredColors: string[];
   colors: string[];
   /** The blueprint already has colors, ticked for measuring again. */
@@ -289,7 +350,45 @@ const SetupStep = (props: SetupStepProps) => {
       </p>
     )}
     {props.catalogLoading && <p className="text-muted-foreground text-sm">{t("admin.mockups.createDialog.readingCatalog")}</p>}
-    {props.offeredViews.length > 0 || props.offeredColors.length > 0 ? (
+    {props.canBeCurved && (
+      <label className="flex items-start gap-2 text-sm">
+        <Checkbox className="mt-0.5" checked={props.curved} onCheckedChange={(checked) => props.onCurved(checked === true)} />
+        <span>
+          <span className="text-ink-900 font-medium">{t("admin.mockups.createDialog.curved")}</span>
+          <span className="text-muted-foreground block text-xs">{t("admin.mockups.createDialog.curvedHint")}</span>
+        </span>
+      </label>
+    )}
+    {props.noColors && <p className="text-destructive text-xs">{t("admin.mockups.createDialog.noColorsHint")}</p>}
+    {props.baseColors.length > 0 && (
+      <div className="space-y-1.5">
+        <Label htmlFor="printify-base-color">{t("admin.mockups.createDialog.baseColor")}</Label>
+        <Select value={props.baseColor ?? ""} onValueChange={(value) => value && props.onBaseColor(value)}>
+          <SelectTrigger id="printify-base-color" className="w-full">
+            <SelectValue placeholder={t("admin.mockups.createDialog.chooseBaseColor")} />
+          </SelectTrigger>
+          <SelectContent>
+            {baseColorsLightFirst(props.baseColors).map((color) => (
+              <SelectItem key={color.name} value={color.name}>
+                <span
+                  aria-hidden="true"
+                  className="border-ink-300 size-3.5 shrink-0 rounded-full border"
+                  style={color.hex ? { backgroundColor: color.hex } : undefined}
+                />
+                {color.name}
+                {color.light !== null && (
+                  <span className="text-muted-foreground text-xs">
+                    {t(color.light ? "admin.mockups.createDialog.baseColorLight" : "admin.mockups.createDialog.baseColorDark")}
+                  </span>
+                )}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <p className="text-muted-foreground text-xs">{t("admin.mockups.createDialog.baseColorHint")}</p>
+      </div>
+    )}
+    {!props.curved && (props.offeredViews.length > 0 || props.offeredColors.length > 0) ? (
       <>
         <fieldset className="space-y-2">
           <legend className="text-ink-900 text-sm font-medium">{t("admin.mockups.createDialog.sidesTitle")}</legend>
@@ -317,7 +416,11 @@ const SetupStep = (props: SetupStepProps) => {
         </fieldset>
         <div className="space-y-1">
           <ChipGroup label={t("admin.mockups.shared.colorsToMeasure")} options={props.offeredColors} selected={props.colors} onToggle={props.onToggleColor} />
-          <p className="text-muted-foreground text-xs">{t("admin.mockups.createDialog.whiteAlwaysNote", { max: MAX_COLORS })}</p>
+          <p className="text-muted-foreground text-xs">
+            {props.baseColors.length > 0
+              ? t("admin.mockups.createDialog.baseAlwaysNote", { color: props.baseColor ?? "", max: MAX_COLORS })
+              : t("admin.mockups.createDialog.whiteAlwaysNote", { max: MAX_COLORS })}
+          </p>
           {props.savedColorsTicked && (
             <p className="text-muted-foreground text-xs">{t("admin.mockups.createDialog.savedColorsNote")}</p>
           )}
@@ -362,26 +465,50 @@ const CandidatePhoto = ({ candidate, selected, onSelect }: { candidate: Printify
 const ReviewStep = ({ job, template, onDone }: { job: PrintifyTemplateJob; template: MockupTemplate | null; onDone: () => void }) => {
   const { t } = useTranslation("common");
   const queryClient = useQueryClient();
-  const [cameras, setCameras] = useState<Partial<Record<PrintifySide, string>>>(() =>
-    Object.fromEntries(job.sides.filter((side) => side.candidates.length > 0).map((side) => [side.view, side.candidates[0].camera]))
+  // Of a round product, a photo of each place it was measured on; of any other, one of each side.
+  const photos = job.sides.flatMap((side) => side.candidates);
+  const [cameras, setCameras] = useState<Partial<Record<PrintifySide | WrapPlace, string>>>(() =>
+    Object.fromEntries(
+      job.curved
+        ? WRAP_PLACES.flatMap((place) => photos.filter((photo) => photo.place === place).slice(0, 1).map((photo) => [place, photo.camera]))
+        : job.sides.filter((side) => side.candidates.length > 0).map((side) => [side.view, side.candidates[0].camera])
+    )
   );
-  const [kept, setKept] = useState<string[]>(() => job.measuredColors.map((color) => color.name));
+  const togglePlace = (place: WrapPlace, camera: string) =>
+    setCameras(({ [place]: current, ...others }) => (current === camera ? others : { ...others, [place]: camera }));
+  // A template that has its color keeps it, so its base color is not offered to be measured again.
+  const keepsOwnColor = Boolean(template?.garmentColor) && job.baseColor?.toLowerCase() !== "white";
+  const offeredColors = job.measuredColors.filter((color) => !keepsOwnColor || color.name !== job.baseColor);
+  const [kept, setKept] = useState<string[]>(() => offeredColors.map((color) => color.name));
   const [name, setName] = useState(`${job.blueprintTitle} (${job.printProviderTitle})`.slice(0, 100));
-  const [productType, setProductType] = useState<string>("tshirt");
-  const [sizes, setSizes] = useState<string[]>(() => job.sizes.filter((size) => ["S", "M", "L", "XL", "2XL"].includes(size)));
+  // Not a shirt by its sizes: the admin says what it is, rather than a bag being saved as a t-shirt by default.
+  const [productType, setProductType] = useState<string>(() => {
+    if (job.curved) return "mug";
+    return madeInShirtSizes(job.sizes) ? "tshirt" : "";
+  });
+  const [sizes, setSizes] = useState<string[]>(() => defaultPrintifySizes(job.sizes));
+  // Whether its products are embroidered: asked only when the provider does the front both ways (a cap's printed and
+  // embroidered front); printed by default, or as a linked template already is.
+  const canPrint = job.canPrint ?? true;
+  const canEmbroider = job.canEmbroider ?? false;
+  const [embroidered, setEmbroidered] = useState<boolean>(() => (canPrint ? (canEmbroider && template?.printify?.embroidered) === true : canEmbroider));
+  // The color of the photos is a new template's own when they are not white, so it is always kept.
+  const baseColor = template === null && job.baseColor && job.baseColor.toLowerCase() !== "white" ? job.baseColor : null;
   const creating = template === null;
 
   const save = useMutation({
-    mutationFn: () => createPrintifyTemplate(job.jobId, { cameras, colors: kept, ...(creating ? { name, productType, defaultSizes: sizes } : {}) }),
+    mutationFn: () =>
+      createPrintifyTemplate(job.jobId, { cameras, colors: kept, ...(canEmbroider ? { embroidered } : {}), ...(creating ? { name, productType, defaultSizes: sizes } : {}) }),
     onSuccess: async (saved) => {
       await queryClient.invalidateQueries({ queryKey: mockupTemplateKeys.all });
       await queryClient.invalidateQueries({ queryKey: adminPrintifyKeys.colors(job.blueprintId) });
+      await queryClient.invalidateQueries({ queryKey: adminPrintifyKeys.jobs });
       showToast("success", t(creating ? "admin.mockups.createDialog.createdToast" : "admin.mockups.createDialog.updatedToast", { name: saved.name }));
       onDone();
     },
   });
 
-  const frontMissing = creating && !cameras.front;
+  const photoMissing = creating && (job.curved ? !WRAP_PLACES.some((place) => cameras[place]) : !cameras.front);
 
   return (
     <div className="space-y-5">
@@ -394,9 +521,34 @@ const ReviewStep = ({ job, template, onDone }: { job: PrintifyTemplateJob; templ
       )}
       {job.sides.map((side) => (
         <section key={side.view} className="space-y-2">
-          <h3 className="text-ink-900 text-sm font-medium">{t(VIEW_KEYS[side.view])}</h3>
+          <h3 className="text-ink-900 text-sm font-medium">{job.curved ? t("mockups.wrap.title") : t(VIEW_KEYS[side.view])}</h3>
           {side.candidates.length === 0 ? (
             <p className="text-sm text-red-600">{side.problem}</p>
+          ) : job.curved ? (
+            <>
+              <p className="text-muted-foreground text-xs">{t("mockups.wrap.choosePhotos")}</p>
+              <div className="grid gap-3 sm:grid-cols-3">
+                {WRAP_PLACES.map((place) => {
+                  const ofPlace = side.candidates.filter((candidate) => candidate.place === place);
+                  return ofPlace.length === 0 ? null : (
+                    <div key={place} className="min-w-0 space-y-1">
+                      <p className="text-ink-700 text-xs font-medium">{t(`mockups.wrap.${place}Handle`)}</p>
+                      <div className="flex gap-3 overflow-x-auto pb-1">
+                        {ofPlace.map((candidate) => (
+                          <CandidatePhoto
+                            key={candidate.camera}
+                            candidate={candidate}
+                            selected={cameras[place] === candidate.camera}
+                            onSelect={() => togglePlace(place, candidate.camera)}
+                          />
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+              <WrapDiagram candidates={side.candidates.filter((candidate) => candidate.place && cameras[candidate.place] === candidate.camera)} />
+            </>
           ) : (
             <div className="flex gap-3 overflow-x-auto pb-1">
               {side.candidates.map((candidate) => (
@@ -409,18 +561,31 @@ const ReviewStep = ({ job, template, onDone }: { job: PrintifyTemplateJob; templ
               ))}
             </div>
           )}
+          {side.rejected && side.rejected.length > 0 && (
+            <details className="text-muted-foreground text-xs">
+              <summary className="cursor-pointer">{t("admin.mockups.createDialog.rejected", { count: side.rejected.length })}</summary>
+              <ul className="mt-1 list-disc space-y-0.5 pl-5">
+                {side.rejected.map((item) => (
+                  <li key={item.camera}>
+                    {item.camera}: {item.problem}
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
         </section>
       ))}
-      {job.measuredColors.length > 0 && (
+      {offeredColors.length > 0 && (
         <section className="space-y-2">
           <h3 className="text-ink-900 text-sm font-medium">{t("admin.mockups.shared.colors")}</h3>
           <p className="text-muted-foreground text-xs">{t("admin.mockups.createDialog.colorsDescription")}</p>
           <ul className="grid gap-1.5 sm:grid-cols-2">
-            {job.measuredColors.map((color) => (
+            {offeredColors.map((color) => (
               <li key={color.name}>
                 <label className="flex items-center gap-2 rounded-md border px-2.5 py-1.5 text-sm">
                   <Checkbox
                     checked={kept.includes(color.name)}
+                    disabled={color.name === baseColor}
                     onCheckedChange={() => setKept((current) => (current.includes(color.name) ? current.filter((item) => item !== color.name) : [...current, color.name]))}
                   />
                   <span className="size-4 shrink-0 rounded-full border" style={{ backgroundColor: color.photoHex }} title={t("admin.mockups.createDialog.printifyPhotoTitle", { hex: color.photoHex })} />
@@ -442,7 +607,7 @@ const ReviewStep = ({ job, template, onDone }: { job: PrintifyTemplateJob; templ
             <Label htmlFor="printify-template-type">{t("admin.mockups.createDialog.productType")}</Label>
             <Select value={productType} onValueChange={(value) => value && setProductType(value)}>
               <SelectTrigger id="printify-template-type" className="w-full">
-                <SelectValue />
+                <SelectValue placeholder={t("admin.mockups.createDialog.chooseProductType")} />
               </SelectTrigger>
               <SelectContent>
                 {productTypes.map((type) => (
@@ -458,6 +623,29 @@ const ReviewStep = ({ job, template, onDone }: { job: PrintifyTemplateJob; templ
           </div>
         </section>
       )}
+      {canEmbroider && (
+        <section className="space-y-1.5">
+          <Label htmlFor="printify-template-decoration">{t("admin.mockups.createDialog.decoration")}</Label>
+          {canPrint ? (
+            <Select value={embroidered ? "embroidery" : "print"} onValueChange={(value) => setEmbroidered(value === "embroidery")}>
+              <SelectTrigger id="printify-template-decoration" className="w-full sm:w-1/2">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="print">{t("admin.mockups.createDialog.decorationPrint")}</SelectItem>
+                <SelectItem value="embroidery">{t("admin.mockups.createDialog.decorationEmbroidery")}</SelectItem>
+              </SelectContent>
+            </Select>
+          ) : (
+            <p id="printify-template-decoration" className="text-ink-900 text-sm">
+              {t("admin.mockups.createDialog.decorationEmbroidery")}
+            </p>
+          )}
+          <p className="text-muted-foreground text-xs">
+            {t(canPrint ? "admin.mockups.createDialog.decorationBothHint" : "admin.mockups.createDialog.decorationEmbroideryOnlyHint", { provider: job.printProviderTitle })}
+          </p>
+        </section>
+      )}
       {save.isError && (
         <p role="alert" className="text-sm text-red-600">
           {getErrorMessage(save.error)}
@@ -467,7 +655,7 @@ const ReviewStep = ({ job, template, onDone }: { job: PrintifyTemplateJob; templ
         <Button type="button" variant="ghost" onClick={onDone} disabled={save.isPending}>
           {t("admin.mockups.createDialog.close")}
         </Button>
-        <Button type="button" disabled={save.isPending || frontMissing || (creating && name.trim().length === 0)} onClick={() => save.mutate()}>
+        <Button type="button" disabled={save.isPending || photoMissing || (creating && (name.trim().length === 0 || productType === ""))} onClick={() => save.mutate()}>
           {save.isPending ? t("admin.mockups.shared.saving") : creating ? t("admin.mockups.createDialog.createTemplate") : t("admin.mockups.shared.save")}
         </Button>
       </div>

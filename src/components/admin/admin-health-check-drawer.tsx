@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import {
   Activity,
   AlertCircle,
@@ -17,6 +16,7 @@ import {
 import { useTranslation } from "react-i18next";
 
 import type { HealthCheck } from "@/components/admin/admin-attention-panel";
+import { AppLink as Link } from "@/components/commons/layout/app-link";
 import {
   Sheet,
   SheetContent,

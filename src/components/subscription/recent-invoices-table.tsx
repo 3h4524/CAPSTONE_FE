@@ -65,7 +65,7 @@ type RecentInvoicesTableProps = {
 };
 
 export const RecentInvoicesTable = ({ invoices }: RecentInvoicesTableProps) => {
-  const { t } = useTranslation("common");
+  const { t, i18n } = useTranslation("common");
   const isPhone = useIsPhone();
   const { mutate: downloadInvoice, isPending, variables } = useDownloadInvoice();
   const [query, setQuery] = useState("");
@@ -182,7 +182,7 @@ export const RecentInvoicesTable = ({ invoices }: RecentInvoicesTableProps) => {
                           {label}
                         </span>
                       </p>
-                      <span className="shrink-0 font-semibold tabular-nums">{formatVnd(invoice.totalAmountVnd)}</span>
+                      <span className="shrink-0 font-semibold tabular-nums">{formatVnd(invoice.totalAmountVnd, i18n.language)}</span>
                     </div>
                     <p className="text-muted-foreground flex justify-between gap-3 text-xs tabular-nums">
                       <span className="min-w-0 truncate">{invoice.invoiceNumber}</span>
@@ -222,7 +222,7 @@ export const RecentInvoicesTable = ({ invoices }: RecentInvoicesTableProps) => {
                         <p className="text-ink-800 font-medium">{invoice.planName}</p>
                         <p className="text-muted-foreground text-xs">{invoice.invoiceNumber}</p>
                       </TableCell>
-                      <TableCell className="tabular-nums">{formatVnd(invoice.totalAmountVnd)}</TableCell>
+                      <TableCell className="tabular-nums">{formatVnd(invoice.totalAmountVnd, i18n.language)}</TableCell>
                       <TableCell className="tabular-nums">{formatDate(invoice.invoiceDate)}</TableCell>
                       <TableCell>
                         <span className={cn("inline-flex items-center gap-1.5 text-sm font-medium", text)}>

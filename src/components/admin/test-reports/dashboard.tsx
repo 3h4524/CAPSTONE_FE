@@ -21,6 +21,8 @@ import { useAdminTestReports } from "@/hooks/queries/use-admin-test-reports";
 import { useTestReportEvents } from "@/hooks/use-test-report-events";
 import type { TestReportStatus } from "@/types/admin-test-reports";
 
+const IS_LOCAL = process.env.NEXT_PUBLIC_IS_LOCAL === "true";
+
 const STATUS_FILTERS: ReadonlyArray<{
   value: "all" | TestReportStatus;
   labelKey: string;
@@ -67,7 +69,7 @@ export const TestReportsDashboard = () => {
         <PageHeader
           title={t("admin.testReports.dashboard.title")}
           description={t("admin.testReports.dashboard.description")}
-          actions={
+          actions={IS_LOCAL && (
             <Button
               type="button"
               onClick={() => setIsRunDialogOpen(true)}
@@ -81,7 +83,7 @@ export const TestReportsDashboard = () => {
               )}
               {t("admin.testReports.dashboard.runTests")}
             </Button>
-          }
+          )}
         />
 
         <TestReportMetricCards
@@ -148,12 +150,16 @@ export const TestReportsDashboard = () => {
         </section>
       </div>
 
-      <TestReportRunDialog
-        open={isRunDialogOpen}
-        onOpenChange={setIsRunDialogOpen}
-        isPending={isPending}
-        onConfirm={() => startRun(undefined, { onSettled: () => setIsRunDialogOpen(false) })}
-      />
+      {IS_LOCAL && (
+        <TestReportRunDialog
+          open={isRunDialogOpen}
+          onOpenChange={setIsRunDialogOpen}
+          isPending={isPending}
+          onConfirm={(mode) =>
+            startRun({ mode }, { onSettled: () => setIsRunDialogOpen(false) })
+          }
+        />
+      )}
     </>
   );
 };

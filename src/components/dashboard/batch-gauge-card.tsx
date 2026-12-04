@@ -1,7 +1,7 @@
-import Link from "next/link";
 import { ArrowRight, Layers3 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
+import { AppLink as Link } from "@/components/commons/layout/app-link";
 import { RingGauge, type RingTone } from "@/components/dashboard/ring-gauge";
 import { Card } from "@/components/ui/card";
 import type { ActiveBatch } from "@/types/seller-dashboard";

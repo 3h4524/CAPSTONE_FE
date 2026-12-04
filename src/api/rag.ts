@@ -272,7 +272,14 @@ export const evaluateRag = async (payload: RagEvaluationRequest) => {
   return data;
 };
 
-export const getRagCorpusHealth = async (params: { contentType?: string; staleDays?: number } = {}) => {
+export type RagCorpusHealthFilters = { contentType?: string; staleDays?: number };
+
+export const ragCorpusHealthPrefix = ["admin", "rag", "corpus-health"] as const;
+
+export const ragCorpusHealthKey = (filters: RagCorpusHealthFilters) =>
+  [...ragCorpusHealthPrefix, filters] as const;
+
+export const getRagCorpusHealth = async (params: RagCorpusHealthFilters = {}) => {
   const search = new URLSearchParams();
   if (params.contentType) search.set("contentType", params.contentType);
   if (params.staleDays) search.set("staleDays", String(params.staleDays));
@@ -300,8 +307,14 @@ export const evaluateListingRetrieval = async (productId: string) => {
   return data;
 };
 
+export const ragAdminDocumentsPrefix = ["admin", "rag", "documents"] as const;
+export const ragAdminDocumentPrefix = ["admin", "rag", "document"] as const;
+
 export const ragAdminDocumentsKey = (status?: string, sourceId?: string) =>
-  ["admin", "rag", "documents", { status, sourceId }] as const;
+  [...ragAdminDocumentsPrefix, { status, sourceId }] as const;
+
+export const ragAdminDocumentKey = (documentId: string | null) =>
+  [...ragAdminDocumentPrefix, documentId] as const;
 
 export const getAdminRagDocuments = async (params: { status?: string; sourceId?: string } = {}) => {
   const search = new URLSearchParams();

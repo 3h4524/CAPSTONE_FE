@@ -143,10 +143,14 @@ export type WorkflowField =
       templateBackgroundsName: string;
       /** Config key of where this workflow puts the design on each template. */
       templatePlacementsName: string;
+      /** Config key of the places each round product's template is printed on. */
+      templateWrapsName: string;
       /** Config key of what the mock-ups are for: "zip" (export only) or "printify" (a Printify product). */
       targetName: string;
       label: string;
     }
+  /** The model photo AI dresses in each design's mock-up, per product type (optional, paid per image). */
+  | { kind: "model-photo-selection"; name: string; label: string }
   | { kind: "number"; name: string; label: string; min: number; max: number; unit?: string }
   | { kind: "switch"; name: string; label: string; description: string }
   | { kind: "textarea"; name: string; label: string; placeholder: string; description?: string; maxLength?: number };

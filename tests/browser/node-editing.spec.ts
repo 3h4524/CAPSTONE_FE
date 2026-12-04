@@ -1,9 +1,9 @@
-import { DEFAULT_WORKFLOW_DEFINITION } from "@/constants/workflow";
+import { LEGACY_EXPORT_WORKFLOW_DEFINITION } from "@/constants/workflow";
 import { expect, type Page, test } from "@playwright/test";
 
 const workflowId = "c7d9f6a3-1d79-4e42-9cb9-37a67f14a434";
 
-const definition = structuredClone(DEFAULT_WORKFLOW_DEFINITION);
+const definition = structuredClone(LEGACY_EXPORT_WORKFLOW_DEFINITION);
 const workflow = {
   id: workflowId,
   name: "Node editing workflow",

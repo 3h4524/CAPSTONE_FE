@@ -37,7 +37,7 @@ const expectIssue = (result: ZodSafeParseResult<unknown>, path: string, message?
 };
 
 describe("productTypes", () => {
-  it("lists the six product types the batch and product schemas accept", () => {
+  it("lists the seven product types the batch and product schemas accept", () => {
     expect(productTypes).toEqual([
       "tshirt",
       "hoodie",
@@ -45,6 +45,7 @@ describe("productTypes", () => {
       "poster",
       "tote_bag",
       "phone_case",
+      "cap",
     ]);
   });
 });

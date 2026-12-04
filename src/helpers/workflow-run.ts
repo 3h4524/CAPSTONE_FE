@@ -1,11 +1,13 @@
 import { BATCH_RUN_NODE_TYPES, PUBLISH_NODE_TYPES, RUNNABLE_NODE_TYPES, VIDEO_RUN_NODE_TYPES } from "@/constants/workflow";
 import { backgroundKeys, backgroundsFor, type TemplateBackgrounds } from "@/helpers/mockup-backgrounds";
+import { readProductConfigs } from "@/helpers/product-video-configs";
 import { readString, readStringArray, readTemplateBackgrounds, readTemplateColors, readTemplatePlacements } from "@/helpers/workflow-config";
+import { readTemplateWraps } from "@/helpers/wrap-layout";
 import { i18n } from "@/i18n/client";
 import { workflowNodeConfigSchemas } from "@/schemas/workflow";
 import type { MockupState, RunStep } from "@/stores/workflow-run";
 import type { BatchJobDetail, ImageProvider } from "@/types/batch-jobs";
-import type { GenerateAllMockupsResult, TemplatePlacements } from "@/types/mockup-templates";
+import type { GenerateAllMockupsResult, TemplatePlacements, TemplateWraps } from "@/types/mockup-templates";
 import type { WorkflowEdge, WorkflowIssue, WorkflowNode, WorkflowNodeConfig, WorkflowNodeStatus, WorkflowNodeType } from "@/types/workflow";
 
 export const ACTIVE_JOB_STATUSES = ["queued", "running", "paused"];
@@ -21,6 +23,8 @@ export type MockupSelection = {
   templateBackgrounds: TemplateBackgrounds;
   /** Where this workflow puts the design on a template; only the ones moved from the template's own. */
   templatePlacements?: TemplatePlacements;
+  /** How the design is arranged on a round product's print; only where it was changed. */
+  templateWraps?: TemplateWraps;
 };
 
 export type RunPlan = {
@@ -54,16 +58,24 @@ export const hasBatchSteps = (nodes: WorkflowNode[]) =>
   nodes.some((node) => node.data.type === "prompt-synthesis" || node.data.type === "design-image");
 
 /**
- * The products of the batch the next run makes videos for. Mirrors the server (`RunCostEstimateService`): a workflow
- * that makes designs runs on the batch's pending products only, so a product finished by an earlier run gets no new
- * video; with nothing pending, or without design steps, the run goes on with every product.
+ * The products of the batch a run makes videos for. Mirrors the server (`RunCostEstimateService`): a workflow that
+ * makes designs runs on the batch's pending products only, so a product finished by an earlier run gets no new video.
+ * Once the run has made its designs, nothing is pending any more: the run's own products are the ones, when the run
+ * of this batch is known. With none of those, or without design steps, it is every product.
  */
-export const videoRunProducts = <T extends { status: string }>(nodes: WorkflowNode[], products: T[]): T[] => {
+export const videoRunProducts = <T extends { id: string; status: string }>(
+  nodes: WorkflowNode[],
+  products: T[],
+  runProductIds?: ReadonlySet<string> | null
+): T[] => {
   const makesDesigns = nodes.some((node) =>
     ["prompt-synthesis", "design-image", "design-approval"].includes(node.data.type)
   );
+  if (!makesDesigns) return products;
   const pending = products.filter((product) => product.status === "pending");
-  return makesDesigns && pending.length > 0 ? pending : products;
+  if (pending.length > 0) return pending;
+  const inRun = runProductIds ? products.filter((product) => runProductIds.has(product.id)) : [];
+  return inRun.length > 0 ? inRun : products;
 };
 
 /** The workflow makes a video, so a run includes the server's video run. */
@@ -107,7 +119,7 @@ export const supportsBatchVideos = (nodes: WorkflowNode[]) => {
   const [video] = findByType(nodes, "generate-video");
   if (!video) return false;
   const config = video.data.config;
-  if (readString(config.template) === "product_on_model_pack") return false;
+  // The Product on Model pack is an ordinary scene list too: its scenes with a person use each design's model photo.
   const scenes = Array.isArray(config.aiScenes) ? (config.aiScenes as { mode?: unknown }[]) : [];
   // An AI video maps to every design through its scene list; the legacy single-shot settings name one product's image.
   return (readString(config.mode) || "standard") === "ai_shot"
@@ -121,6 +133,74 @@ export const supportsBatchVideos = (nodes: WorkflowNode[]) => {
  */
 export const runsPerDesign = (nodes: WorkflowNode[]) =>
   hasVideoSteps(nodes) ? supportsBatchVideos(nodes) : continuesWithoutVideo(nodes);
+
+// The server's VideoDurationPolicy (GenerateVideoConfigValidator).
+const MIN_VIDEO_SECONDS = 5;
+const MAX_VIDEO_SECONDS = 15;
+const MIN_AI_SCENE_SECONDS = 4;
+
+const isConfigRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+const seconds = (value: unknown) => (typeof value === "number" && Number.isFinite(value) ? value : 0);
+
+/**
+ * Why one Generate Video settings would make a video the server refuses for its length, or null: an AI scene is
+ * 4–15 seconds, and the video (its scenes together) 5–15 seconds.
+ */
+export const videoDurationProblem = (config: WorkflowNodeConfig): string | null => {
+  const scenes = Array.isArray(config.aiScenes) ? config.aiScenes.filter(isConfigRecord) : [];
+  if (scenes.length > 0) {
+    const shortAiScene = scenes.findIndex((scene) => {
+      const duration = seconds(scene.durationSeconds);
+      return scene.mode !== "standard" && (duration < MIN_AI_SCENE_SECONDS || duration > MAX_VIDEO_SECONDS);
+    });
+    if (shortAiScene >= 0) return i18n.t("workflowConfig.schema.aiSceneDuration", { scene: shortAiScene + 1 });
+  }
+  const total = scenes.length > 0
+    ? scenes.reduce((sum, scene) => sum + seconds(scene.durationSeconds), 0)
+    : seconds(config.durationSeconds);
+  if (total < MIN_VIDEO_SECONDS || total > MAX_VIDEO_SECONDS)
+    return i18n.t("workflowConfig.checks.videoDuration", { total, min: MIN_VIDEO_SECONDS, max: MAX_VIDEO_SECONDS });
+  return null;
+};
+
+/** The first product of the batch whose own video settings make a video of the wrong length. */
+export const findProductVideoDurationIssue = (nodes: WorkflowNode[]): WorkflowIssue | null => {
+  const [video] = findByType(nodes, "generate-video");
+  if (!video) return null;
+  for (const own of Object.values(readProductConfigs(video.data.config))) {
+    const problem = videoDurationProblem(own);
+    if (problem)
+      return {
+        id: `video-product-duration-${video.id}`,
+        nodeId: video.id,
+        message: i18n.t("workflowConfig.checks.configIssue", {
+          label: video.data.label,
+          issue: i18n.t("workflowConfig.checks.productVideoDuration", { issue: problem }),
+        }),
+      };
+  }
+  return null;
+};
+
+/**
+ * Checked when Run is pressed, before any design is generated: the server only reads the video settings once the
+ * mock-ups are made, so a video of the wrong length would otherwise stop the run at Mockup Approval after the designs
+ * and mock-ups were already paid for. Covers the shared settings and every product's own.
+ */
+export const findVideoDurationIssue = (nodes: WorkflowNode[]): WorkflowIssue | null => {
+  const [video] = findByType(nodes, "generate-video");
+  if (!video) return null;
+  const shared = videoDurationProblem(video.data.config);
+  if (shared)
+    return {
+      id: `video-duration-${video.id}`,
+      nodeId: video.id,
+      message: i18n.t("workflowConfig.checks.configIssue", { label: video.data.label, issue: shared }),
+    };
+  return findProductVideoDurationIssue(nodes);
+};
 
 const reachableFrom = (startId: string, edges: WorkflowEdge[]) => {
   const visited = new Set<string>();
@@ -233,7 +313,19 @@ export const extractRunPlan = (nodes: WorkflowNode[]): RunPlan => {
   };
 };
 
-export type RunSnapshot = { step: RunStep; job: BatchJobDetail | null; mockupState: MockupState };
+/** `followed`: the run after the designs started with them, so each product goes on as soon as its own design is made. */
+export type RunSnapshot = { step: RunStep; job: BatchJobDetail | null; mockupState: MockupState; followed?: boolean };
+
+/**
+ * Whether the run goes on by itself from the designs to the steps after Mockup Approval, for each design: then it
+ * starts with the designs, and each product goes on as soon as its own design is made. The server decides whether it
+ * can (its plan and the number of products); when it cannot, the run starts once every mock-up is made.
+ */
+export const followsDesigns = (nodes: WorkflowNode[]) =>
+  hasBatchSteps(nodes) &&
+  runsPerDesign(nodes) &&
+  nodes.some((node) => node.data.type === "approval-gate" && node.data.config.mode === "auto") &&
+  !nodes.some((node) => node.data.type === "design-approval" && node.data.config.mode === "manual");
 
 // The statuses the batch part of a run gives its nodes: from the job on the server once it exists, from
 // the runner's own step before that. Nodes no backend can run are skipped as soon as a run exists.
@@ -244,6 +336,9 @@ export const deriveNodeStatuses = (nodes: WorkflowNode[], run: RunSnapshot): Rec
   const status = run.job?.status ?? "";
   const designsReady = DESIGNS_READY_STATUSES.includes(status);
   const hasMockupNode = nodes.some((node) => node.data.type === "apply-mockup");
+  // The first products are already past their design while the others are being made.
+  const underWay =
+    run.followed === true && ACTIVE_JOB_STATUSES.includes(status) && run.job?.products.some((product) => product.status === "approved") === true;
 
   const statusOf = (type: WorkflowNodeType): WorkflowNodeStatus => {
     if (!hasRun) return "idle";
@@ -269,10 +364,11 @@ export const deriveNodeStatuses = (nodes: WorkflowNode[], run: RunSnapshot): Rec
           const held = run.job?.requireApproval === false && productsAwaitingReview(run.job).length > 0;
           return waiting || held ? "waiting_for_review" : "success";
         }
+        if (underWay) return "running";
         return status === "failed" ? "skipped" : "idle";
       case "apply-mockup":
         if (status === "failed") return "skipped";
-        if (!designsReady) return "idle";
+        if (!designsReady) return underWay ? "running" : "idle";
         if (run.mockupState === "running") return "running";
         if (run.mockupState === "done") return "success";
         return run.mockupState === "failed" ? "failed" : "idle";
@@ -310,8 +406,11 @@ export const extractMockupSelection = (config: WorkflowNodeConfig): MockupSelect
       .map(([id, byColor]) => [id, backgroundsFor(byColor, backgroundKeys(templateColors[id] ?? []))] as const)
       .filter(([, byColor]) => Object.keys(byColor).length > 0)
   );
-  const templatePlacements = Object.fromEntries(
-    Object.entries(readTemplatePlacements(config.templatePlacements)).filter(([id]) => templateIds.includes(id))
+  // A position may be one of a template's other side, which only the templates themselves tell (see
+  // narrowMockupSelection); the backend leaves out any the selected templates have no photo for.
+  const templatePlacements = templateIds.length > 0 ? readTemplatePlacements(config.templatePlacements) : {};
+  const templateWraps = Object.fromEntries(
+    Object.entries(readTemplateWraps(config.templateWraps)).filter(([id]) => templateIds.includes(id))
   );
   return {
     templateIds,
@@ -319,6 +418,7 @@ export const extractMockupSelection = (config: WorkflowNodeConfig): MockupSelect
     templateColors,
     templateBackgrounds,
     ...(Object.keys(templatePlacements).length > 0 ? { templatePlacements } : {}),
+    ...(Object.keys(templateWraps).length > 0 ? { templateWraps } : {}),
   };
 };
 
@@ -328,7 +428,7 @@ export const extractMockupSelection = (config: WorkflowNodeConfig): MockupSelect
 // chosen again, when the picker drops them.
 export const narrowMockupSelection = (
   selection: MockupSelection,
-  templates: { id: string; productType: string }[],
+  templates: { id: string; productType: string; views?: { id: string }[] | null }[],
   productTypes: Record<string, number>
 ): MockupSelection => {
   const templateIds = selection.templateIds.filter((id) => {
@@ -337,12 +437,16 @@ export const narrowMockupSelection = (
     return type === undefined || type in productTypes;
   });
   const kept = <T>(byTemplate: Record<string, T>) => Object.fromEntries(Object.entries(byTemplate).filter(([id]) => templateIds.includes(id)));
+  // A template's positions are its own and those of its other sides.
+  const photoIds = templateIds.flatMap((id) => [id, ...(templates.find((template) => template.id === id)?.views ?? []).map((view) => view.id)]);
+  const keptPlacements = (byPhoto: TemplatePlacements) => Object.fromEntries(Object.entries(byPhoto).filter(([id]) => photoIds.includes(id)));
   return {
     ...selection,
     templateIds,
     templateColors: kept(selection.templateColors),
     templateBackgrounds: kept(selection.templateBackgrounds),
-    ...(selection.templatePlacements ? { templatePlacements: kept(selection.templatePlacements) } : {}),
+    ...(selection.templatePlacements ? { templatePlacements: keptPlacements(selection.templatePlacements) } : {}),
+    ...(selection.templateWraps ? { templateWraps: kept(selection.templateWraps) } : {}),
   };
 };
 

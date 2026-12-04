@@ -1,15 +1,22 @@
 import {
   DEFAULT_WORKFLOW_DEFINITION,
   DEFAULT_WORKFLOW_NAME,
-  DEFAULT_WORKFLOW_POSITIONS,
   DUPLICATE_NODE_OFFSET,
+  LEGACY_EXPORT_WORKFLOW_DEFINITION,
+  PREVIOUS_DEFAULT_REVIEW_POSITION,
   PRINTIFY_SOURCES,
   RUN_ORDER,
   WORKFLOW_NODE_DEFINITIONS,
 } from "@/constants/workflow";
 import { offsetWaypoints, readWaypoints } from "@/helpers/edge-waypoints";
 import { getWorkflowNodeDefinition, normalizeNodeConfig, readString } from "@/helpers/workflow-config";
-import { findMissingMockupTemplates, isRunnableNode, publishesWithoutVideo, supportsBatchVideos } from "@/helpers/workflow-run";
+import {
+  findMissingMockupTemplates,
+  findProductVideoDurationIssue,
+  isRunnableNode,
+  publishesWithoutVideo,
+  supportsBatchVideos,
+} from "@/helpers/workflow-run";
 import { i18n } from "@/i18n/client";
 import { nodeConfigSchemaIn } from "@/schemas/workflow";
 import type {
@@ -18,6 +25,7 @@ import type {
   WorkflowEdge,
   WorkflowIssue,
   WorkflowNode,
+  WorkflowNodeConfig,
   WorkflowNodeType,
   WorkflowPosition,
   WorkflowSummary,
@@ -255,6 +263,9 @@ export const validateWorkflow = (nodes: WorkflowNode[], edges: WorkflowEdge[]): 
   issues.push(...printifyIssues(nodes, edges));
   const missingTemplates = findMissingMockupTemplates(nodes);
   if (missingTemplates) issues.push(missingTemplates);
+  // The shared video settings are checked with the node's own settings below; a product's own ones only here.
+  const productDuration = findProductVideoDurationIssue(nodes);
+  if (productDuration) issues.push(productDuration);
   const inputNodes = nodes.filter((node) => node.data.type === "product-input");
 
   if (inputNodes.length === 0) {
@@ -428,22 +439,73 @@ export const toWorkflowSummary = (workflow: WorkflowDetail): WorkflowSummary => 
   revision: workflow.revision,
 });
 
-export const applyCompactDefaultLayoutIfStillVertical = (workflow: WorkflowDetail): WorkflowDetail => {
+const PREVIOUS_DEFAULT_WORKFLOW_POSITIONS: ReadonlyArray<Record<string, WorkflowPosition>> = [
+  {
+    input: { x: 0, y: 0 },
+    prompt: { x: 320, y: 0 },
+    design: { x: 640, y: 0 },
+    "design-approval": { x: 640, y: 320 },
+    mockup: { x: 320, y: 320 },
+    approval: { x: 0, y: 320 },
+    video: { x: 0, y: 640 },
+    review: { x: 320, y: 640 },
+    export: { x: 640, y: 640 },
+  },
+  {
+    input: { x: 0, y: 0 },
+    prompt: { x: 0, y: 220 },
+    design: { x: 0, y: 420 },
+    "design-approval": { x: 0, y: 720 },
+    mockup: { x: 0, y: 930 },
+    approval: { x: 0, y: 1210 },
+    video: { x: 0, y: 1410 },
+    review: { x: 0, y: 1690 },
+    export: { x: 0, y: 1930 },
+  },
+];
+
+const serializeNodeConfig = (config: WorkflowNodeConfig) => JSON.stringify(config, (_, value: unknown) =>
+  value !== null && typeof value === "object" && !Array.isArray(value)
+    ? Object.fromEntries(Object.entries(value).sort(([first], [second]) => first.localeCompare(second)))
+    : value
+);
+
+export const upgradeDefaultWorkflow = (workflow: WorkflowDetail): WorkflowDetail => {
   if (workflow.name !== DEFAULT_WORKFLOW_NAME) return workflow;
-  const defaultTypes = new Map(DEFAULT_WORKFLOW_DEFINITION.nodes.map((node) => [node.id, node.type]));
-  const nodes = workflow.definition.nodes;
-  if (nodes.length !== defaultTypes.size) return workflow;
-  if (!nodes.every((node) => defaultTypes.get(node.id) === node.type)) return workflow;
-  if (Math.max(...nodes.map((node) => node.position.x)) >= 400) return workflow;
+  const { nodes, edges } = workflow.definition;
+  const usesVipTemplate = nodes.length === DEFAULT_WORKFLOW_DEFINITION.nodes.length;
+  const template = usesVipTemplate ? DEFAULT_WORKFLOW_DEFINITION : LEGACY_EXPORT_WORKFLOW_DEFINITION;
+  const previousDefaultNodes = new Map(template.nodes.map((node) => [node.id, node]));
+  if (nodes.length !== previousDefaultNodes.size) return workflow;
+  if (!nodes.every((node) => {
+    const previous = previousDefaultNodes.get(node.id);
+    return previous?.type === node.type && previous.label === node.label &&
+      serializeNodeConfig(normalizeNodeConfig(node.type, node.config)) ===
+      serializeNodeConfig(normalizeNodeConfig(previous.type, previous.config));
+  })) return workflow;
+
+  const defaultConnections = new Set(template.edges.map(({ source, target }) => `${source}:${target}`));
+  if (edges.length !== defaultConnections.size) return workflow;
+  if (!edges.every((edge) =>
+    defaultConnections.delete(`${edge.source}:${edge.target}`) && readWaypoints(edge).length === 0
+  )) {
+    return workflow;
+  }
+
+  const usesPreviousLayout = nodes.every(({ id, position }) => {
+    const previous = usesVipTemplate && id === "review"
+      ? PREVIOUS_DEFAULT_REVIEW_POSITION
+      : previousDefaultNodes.get(id)?.position;
+    return previous?.x === position.x && previous.y === position.y;
+  }) || (!usesVipTemplate && PREVIOUS_DEFAULT_WORKFLOW_POSITIONS.some((layout) =>
+    nodes.every(({ id, position }) => layout[id]?.x === position.x && layout[id]?.y === position.y)
+  ));
+  if (!usesPreviousLayout) return workflow;
+
   return {
     ...workflow,
-    definition: {
-      ...workflow.definition,
-      nodes: nodes.map((node) => ({
-        ...node,
-        position: DEFAULT_WORKFLOW_POSITIONS[node.id] ?? node.position,
-      })),
-    },
+    nodeCount: DEFAULT_WORKFLOW_DEFINITION.nodes.length,
+    definition: DEFAULT_WORKFLOW_DEFINITION,
   };
 };
 

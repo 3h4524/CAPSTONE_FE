@@ -9,6 +9,7 @@ import type {
   AiStudioFrameGeneration,
   AiStudioFrameQuote,
   AiStudioFrameRequest,
+  AiVideoBackgroundCatalog,
   AiVideoTemplateDefinition,
   GenerateVideoConfig,
   MockupAsset,
@@ -34,6 +35,7 @@ export const videoWorkflowKeys = {
   aiTemplates: (locale: string = getCurrentLocale()) => ["ai-video-templates", locale] as const,
   videoPacks: (locale: string = getCurrentLocale()) => ["video-packs", locale] as const,
   aiCharacters: (locale: string = getCurrentLocale()) => ["ai-character-models", locale] as const,
+  aiBackgrounds: () => ["ai-video-backgrounds"] as const,
   run: (id: string | null) => ["workflow-runs", id] as const,
   latestRun: (workflowId: string | null) => ["workflow-runs", "latest", workflowId] as const,
   videoRuns: (workflowId: string | null) => ["workflow-runs", "videos", workflowId] as const,
@@ -56,6 +58,8 @@ export const listVideoPacks = async () =>
   (await api.get<VideoPackDefinition[]>("/api/workflows/video-packs")).data;
 export const listAiCharacterModels = async () =>
   (await api.get<AiCharacterCatalogItem[]>("/api/workflows/ai-character-models")).data;
+export const listAiVideoBackgrounds = async () =>
+  (await api.get<AiVideoBackgroundCatalog>("/api/workflows/ai-video-backgrounds")).data;
 export const listMusicTracks = async () => (await api.get<MusicTrack[]>("/api/music-tracks")).data;
 export const startWorkflowRun = async ({
   workflowId,

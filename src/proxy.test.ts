@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { proxy } from "@/proxy";
 
-const SIGNED_IN = { cookie: "__Host-apcs_refresh=token" };
+const WITH_REFRESH_COOKIE = { cookie: "__Host-apcs_refresh=token" };
 
 const visit = (path: string, headers: Record<string, string> = {}) =>
   proxy(new NextRequest(new URL(path, "http://localhost:3000"), { headers }));
@@ -43,14 +43,17 @@ describe("proxy", () => {
     expect(passesThrough(visit(path))).toBe(true);
   });
 
-  it("lets a signed-in seller open a private route", () => {
-    expect(passesThrough(visit("/dashboard", SIGNED_IN))).toBe(true);
+  it("lets the client check the session on a private route when a refresh cookie exists", () => {
+    expect(passesThrough(visit("/dashboard", WITH_REFRESH_COOKIE))).toBe(true);
   });
 
-  it("sends a signed-in seller away from the guest-only login page", () => {
-    const response = visit("/login", SIGNED_IN);
-
-    expect(response.status).toBe(307);
-    expect(response.headers.get("location")).toBe("http://localhost:3000/");
+  it.each([
+    "/login?returnUrl=%2Fworkflows",
+    "/register",
+    "/features",
+    "/forgot-password",
+    "/reset-password?token=reset-token",
+  ])("lets the client check the session on %s when a refresh cookie exists", (path) => {
+    expect(passesThrough(visit(path, WITH_REFRESH_COOKIE))).toBe(true);
   });
 });

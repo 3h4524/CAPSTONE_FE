@@ -23,6 +23,12 @@ export const subscriptionPlanFormSchema = z.object({
   description: z.string().trim().max(2000).optional(),
   monthlyPriceUsd: z.number({ error: () => i18n.t("admin.schemas.subscriptionPlan.monthlyPrice") }).min(0, { error: () => i18n.t("admin.schemas.subscriptionPlan.monthlyPriceMin") }),
   annualPriceUsd: z.number().min(0, { error: () => i18n.t("admin.schemas.subscriptionPlan.annualPriceMin") }).optional(),
+  // Form-only control. The API persists the resulting annual price, not this percentage.
+  annualDiscountPercent: z
+    .number()
+    .min(0, { error: () => i18n.t("admin.schemas.subscriptionPlan.annualDiscountMin") })
+    .max(100, { error: () => i18n.t("admin.schemas.subscriptionPlan.annualDiscountMax") })
+    .optional(),
   // Only set when the Admin prices in VND; kept out of the USD branch, where they stay undefined.
   monthlyPriceVnd: z.number().min(0, { error: () => i18n.t("admin.schemas.subscriptionPlan.monthlyPriceMin") }).optional(),
   annualPriceVnd: z.number().min(0, { error: () => i18n.t("admin.schemas.subscriptionPlan.annualPriceMin") }).optional(),

@@ -1,8 +1,8 @@
-import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import { CATEGORY_LABEL_KEYS, formatDateTime, formatNumber } from "@/components/admin/content-safety/shared";
+import { AppLink as Link } from "@/components/commons/layout/app-link";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useIsPhone } from "@/hooks/use-is-phone";
 import type { ModerationOffender } from "@/types/admin-moderation";

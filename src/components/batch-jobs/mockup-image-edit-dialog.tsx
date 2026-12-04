@@ -79,6 +79,7 @@ import {
   withTemplatePlacement,
   withViewTemplates,
 } from "@/helpers/mockup-template";
+import { parsePlace } from "@/helpers/wrap-places";
 import { useMutation } from "@/hooks/mutations/use-mutation";
 import { useMockupTemplates } from "@/hooks/queries/use-mockup-templates";
 import type {
@@ -612,6 +613,8 @@ export const MockupImageEditDialog = ({
 
   // The side being worked on, in the color shown.
   const photo = photoOf(activeView);
+  // A mug's design is arranged on its print laid flat, in a form of its own.
+  const arrangedOnPrint = photo !== null && parsePlace(photo.printAreaConfig) !== null;
   const removed = removedViews.includes(activeView);
   const areas = areasOf(activeView);
   const movedAreas = !sameAreas(areas, areasOf(activeView, false));
@@ -655,7 +658,7 @@ export const MockupImageEditDialog = ({
       : item.source === "design"
         ? (designOptions.find((option) => option.id === item.designImageId)?.imageUrl ?? undefined)
         : undefined;
-  const sideLabel = mockupViewLabel(activeView);
+  const sideLabel = mockupViewLabel(activeView, photoOf(activeView));
   // The sides shown are those of the template chosen, whichever template the mock-up was made on: one the template has
   // no photo of is left out (a note says it is removed when saved), and one it adds is shown.
   const shownSides = sides.filter((side) => photoOf(side.view));
@@ -778,6 +781,10 @@ export const MockupImageEditDialog = ({
                   <p className="text-muted-foreground my-auto max-w-sm text-center text-sm">
                     {t("batchJobs.editMockup.sideRemoved", { side: sideLabel.toLowerCase() })}
                   </p>
+                ) : photo && arrangedOnPrint ? (
+                  <div className="my-auto h-[min(60dvh,28rem)] w-full">
+                    <MockupPhotoPreview photo={photo} garmentColor={activeLook?.garmentColor ?? null} background={activeLook?.backgroundColor ?? null} />
+                  </div>
                 ) : active ? (
                   <div className="my-auto max-w-full">
                     <PrintAreaEditor
@@ -875,6 +882,7 @@ export const MockupImageEditDialog = ({
                                 background={next.backgroundColor}
                               />
                             ) : undefined,
+                          title: mockupViewLabel(side.view, sidePhoto),
                           removed: removedViews.includes(side.view),
                         };
                       }),
@@ -893,7 +901,7 @@ export const MockupImageEditDialog = ({
                                 background={next.backgroundColor}
                               />
                             ) : undefined,
-                          title: t("batchJobs.editMockup.addedOnSave", { side: mockupViewLabel(view) }),
+                          title: t("batchJobs.editMockup.addedOnSave", { side: mockupViewLabel(view, photoOf(view)) }),
                           removed: removedViews.includes(view),
                         };
                       }),
@@ -1051,7 +1059,10 @@ export const MockupImageEditDialog = ({
                 </div>
               )}
 
-              {photo && !removed && active && (
+              {photo && !removed && arrangedOnPrint && (
+                <p className="text-muted-foreground rounded-lg border p-3 text-xs">{t("mockups.wrap.arrangedElsewhere")}</p>
+              )}
+              {photo && !removed && active && !arrangedOnPrint && (
                 <PrintAreaList
                   mode="mockup"
                   areas={areas}
@@ -1112,7 +1123,7 @@ export const MockupImageEditDialog = ({
                 <p className="rounded-md bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-900 dark:bg-amber-500/10 dark:text-amber-300">
                   {t("batchJobs.editMockup.sideCantRecolor", {
                     sides: unrecolorableSides
-                      .map((side) => mockupViewLabel(side.view).toLowerCase())
+                      .map((side) => mockupViewLabel(side.view, photoOf(side.view)).toLowerCase())
                       .join(t("batchJobs.editMockup.and")),
                   })}
                 </p>
@@ -1123,7 +1134,7 @@ export const MockupImageEditDialog = ({
                   {t("batchJobs.editMockup.missingSides", {
                     name: main?.name ?? "",
                     sides: missingSides
-                      .map((side) => mockupViewLabel(side.view).toLowerCase())
+                      .map((side) => mockupViewLabel(side.view, photoOf(side.view)).toLowerCase())
                       .join(t("batchJobs.editMockup.or")),
                   })}
                 </p>

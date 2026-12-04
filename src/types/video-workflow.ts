@@ -54,7 +54,25 @@ export interface VideoOverlay {
   fontScale: number;
   textColor: string;
   backgroundColor: string;
+  /** How the text comes in, lives and goes; absent on overlays saved before text animations (they fade). */
+  animation?: TextAnimation | null;
 }
+/** The text animations the video composition draws (OVERLAY_ANIMATIONS in `video-composition.tsx`). */
+export const TEXT_ANIMATIONS = [
+  "fade",
+  "pop",
+  "slide_up",
+  "bounce",
+  "typewriter",
+  "word_pop",
+  "highlight",
+  "neon",
+  "stamp",
+  "pulse",
+  "shine",
+  "glitch",
+] as const;
+export type TextAnimation = (typeof TEXT_ANIMATIONS)[number];
 export interface VideoMusicConfig {
   trackId: string;
   startFrame: number;
@@ -93,6 +111,20 @@ export interface AiVideoTemplateDefinition {
   defaults: AiVideoSceneOptions;
   subtemplates?: AiVideoSubtemplateDefinition[] | null;
   defaultSubtemplateCode?: string | null;
+}
+export type AiVideoBackgroundCategory = "studio" | "interior" | "outdoor";
+export interface AiVideoBackgroundItem {
+  code: string;
+  name: string;
+  description: string;
+  category: AiVideoBackgroundCategory;
+  thumbnailUrl: string;
+  previewUrl: string;
+}
+export interface AiVideoBackgroundCatalog {
+  defaultCode: string;
+  templateCodes: string[];
+  backgrounds: AiVideoBackgroundItem[];
 }
 export interface AiCharacterCatalogItem {
   id: string;
@@ -263,6 +295,8 @@ export interface MockupAsset {
   /** The mock-up template it was composited from; null for an uploaded or AI-made image. */
   mockupTemplateId?: string | null;
   designImageId?: string | null;
+  /** Left from an earlier setup of the product (another template), which the present one has mock-ups in place of. */
+  outdated?: boolean;
 }
 export interface AiStudioFrameRequest {
   sourceMockupId: string;
@@ -392,7 +426,10 @@ export interface PromoVideo {
   config?: GenerateVideoConfig | null;
   artworkGroupKey?: string | null;
   mockupIds?: string[] | null;
-  /** Present while the video has no file (`ready` or `rendering`). */
+  /**
+   * The video's scenes and their signed links: present while it has no file (`ready`, `rendering`) and once rendered
+   * (`completed`), so each scene can still be shown on its own. A rendered video plays from `previewUrl`.
+   */
   preview?: VideoPreviewData | null;
 }
 export interface AiSceneVideo {
@@ -586,6 +623,8 @@ export interface RunGroupTarget {
   generateVideo?: RunGroupStep | null;
   reviewVideo?: RunGroupStep | null;
   exportZip?: RunGroupStep | null;
+  /** The design's Listing Content step, written beside its video once its run starts. Absent from an older API. */
+  listing?: RunGroupStep | null;
   currentStep: string | null;
   stage: string | null;
   progress: number;

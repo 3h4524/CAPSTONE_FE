@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { getAnnualDiscountPercent } from "@/helpers/annual-discount";
 import {
   catalogFeatures,
   formatPlanLimit,
@@ -16,6 +17,7 @@ import { useFeatureCatalog } from "@/hooks/queries/use-feature-catalog";
 import type { AvailablePlan, BillingCycle } from "@/types/subscription";
 import { cn } from "@/utils/cn";
 import { formatVnd } from "@/utils/format-currency";
+import { formatDate } from "@/utils/format-date";
 
 
 type PlanLine = { key: string; label: string; included: boolean };
@@ -43,14 +45,14 @@ export const planLines = (plan: AvailablePlan, features: PlanFeatureDefinition[]
     },
   ];
 
-  for (const feature of features.filter((item) => !isSafetyCap(item.code))) {
+  for (const feature of features.filter((item) => !isSafetyCap(item.code) && item.code !== "system_keys_only")) {
     const { isEnabled, limitValue } = readPlanFeature(plan.features, feature.code);
     if (feature.code === "design_variations") {
       lines.push({
         label:
           limitValue === null
             ? (t ? t("subscription.designVariationsFixed") : "Up to 4 design variations per product")
-            : (t ? t("subscription.designVariationsLimited", { limit: limitValue }) : `Up to ${limitValue} design variation${limitValue === 1 ? "" : "s"} per product`),
+            : (t ? t("subscription.designVariationsLimited", { count: limitValue, limit: limitValue }) : `Up to ${limitValue} design variation${limitValue === 1 ? "" : "s"} per product`),
         included: isEnabled,
         key: feature.code,
       });
@@ -59,6 +61,12 @@ export const planLines = (plan: AvailablePlan, features: PlanFeatureDefinition[]
     if (feature.code === "monthly_listings") {
       // Shown only when the plan caps listings; no limit adds nothing to the list.
       if (limitValue !== null && isEnabled) lines.push({ key: feature.code, label: t ? t("subscription.listingsPerMonth", { limit: limitValue }) : `Up to ${limitValue} listings a month`, included: true });
+      continue;
+    }
+    if (["monthly_design_images", "monthly_mockups", "monthly_standard_videos"].includes(feature.code)) {
+      if (limitValue !== null && isEnabled) {
+        lines.push({ key: feature.code, label: `${feature.label}: ${formatPlanLimit(limitValue)}`, included: true });
+      }
       continue;
     }
     if (feature.kind === "limit") continue;
@@ -78,6 +86,8 @@ export type PlanEmphasis = "current" | "recommended" | "none";
 type PlanComparisonCardProps = {
   plan: AvailablePlan;
   hasActivePaidPlan: boolean;
+  isCurrentTrial?: boolean;
+  currentTrialEndsAt?: string | null;
   // Null when there's no active paid plan, or that plan's own card (currentPlanPrice is only
   // used to decide Upgrade vs Downgrade for every *other* card).
   currentPlanPrice: number | null;
@@ -89,6 +99,7 @@ type PlanComparisonCardProps = {
   onBuyClick: (plan: AvailablePlan) => void;
   onUpgradeClick: (plan: AvailablePlan) => void;
   onDowngradeClick: (plan: AvailablePlan) => void;
+  onManagePlan?: () => void;
 };
 
 const BADGE_KEYS: Record<PlanEmphasis, { labelKey?: "subscription.badgeCurrent" | "subscription.badgeRecommended"; dot: string }> = {
@@ -100,6 +111,8 @@ const BADGE_KEYS: Record<PlanEmphasis, { labelKey?: "subscription.badgeCurrent" 
 export const PlanComparisonCard = ({
   plan,
   hasActivePaidPlan,
+  isCurrentTrial = false,
+  currentTrialEndsAt,
   currentPlanPrice,
   cycle,
   emphasis,
@@ -107,10 +120,10 @@ export const PlanComparisonCard = ({
   onBuyClick,
   onUpgradeClick,
   onDowngradeClick,
+  onManagePlan,
 }: PlanComparisonCardProps) => {
-  const { t } = useTranslation("common");
-  // A trial runs on a plan without paying for it, so that plan is still bought, not "current".
-  const isCurrent = plan.isCurrentPlan && hasActivePaidPlan;
+  const { t, i18n } = useTranslation("common");
+  const isCurrent = (plan.isCurrentPlan && hasActivePaidPlan) || isCurrentTrial;
   // Tier level is monthly-price ordering, matching the backend's own rule.
   const features = catalogFeatures(useFeatureCatalog().data);
   const isHigherTier = currentPlanPrice !== null && plan.monthlyPriceUsd > currentPlanPrice;
@@ -131,7 +144,11 @@ export const PlanComparisonCard = ({
           : t("subscription.unavailable");
 
   const handleClick = () => {
-    if (isCurrent || isUnavailable) {
+    if (isCurrent) {
+      onManagePlan?.();
+      return;
+    }
+    if (isUnavailable) {
       return;
     }
     if (!hasActivePaidPlan) {
@@ -156,7 +173,20 @@ export const PlanComparisonCard = ({
   const included = added.slice(0, MAX_LINES);
   const more = added.length - included.length;
   const showsAnnual = cycle === "annual" && plan.annualPriceVnd !== null;
+  const annualDiscountPercent = plan.annualPriceVnd === null
+    ? null
+    : getAnnualDiscountPercent(plan.monthlyPriceVnd, plan.annualPriceVnd);
   const isDark = emphasis === "recommended";
+  const savingsBadge = annualDiscountPercent !== null && (
+    <span className={cn(
+      "ml-2 inline-flex items-center rounded-full border px-2 py-0.5 align-middle text-[10px] leading-none font-bold",
+      isDark
+        ? "border-amber-300/30 bg-amber-300/15 text-amber-200"
+        : "border-emerald-200 bg-emerald-50 text-emerald-700"
+    )}>
+      {t("subscription.savePercent", { percent: annualDiscountPercent })}
+    </span>
+  );
   const badge = BADGE_KEYS[emphasis];
 
   return (
@@ -202,19 +232,23 @@ export const PlanComparisonCard = ({
       <div className="mt-5 @md:mt-7">
         <p className="flex items-baseline gap-1.5">
           <span className={cn("text-3xl font-bold tracking-tight tabular-nums @md:text-4xl", isDark ? "text-white" : "text-ink-900")}>
-            {formatVnd(showsAnnual ? plan.annualPriceVnd! : plan.monthlyPriceVnd)}
+            {isCurrentTrial ? t("subscription.freeTrialPrice") : formatVnd(showsAnnual ? Math.round(plan.annualPriceVnd! / 12) : plan.monthlyPriceVnd, i18n.language)}
           </span>
-          <span className={cn("text-sm", isDark ? "text-white/80" : "text-ink-500")}>
-            /{showsAnnual ? t("subscription.year") : t("subscription.month")}
-          </span>
+          {!isCurrentTrial && (
+            <span className={cn("text-sm", isDark ? "text-white/80" : "text-ink-500")}>
+              /{t("subscription.month")}
+            </span>
+          )}
         </p>
         <p className={cn("mt-1 min-h-4 text-xs", isDark ? "text-white/60" : "text-ink-500")}>
-          {showsAnnual
-            ? t("subscription.approxPerMonth", { amount: formatVnd(Math.round(plan.annualPriceVnd! / 12)) })
+          {isCurrentTrial && currentTrialEndsAt
+            ? t("subscription.endsOn", { date: formatDate(currentTrialEndsAt, i18n.language) })
+            : showsAnnual
+            ? <>{t("subscription.billedAnnually", { amount: formatVnd(plan.annualPriceVnd!, i18n.language) })}{savingsBadge}</>
             : cycle === "annual"
               ? t("subscription.monthlyBillingOnly")
               : plan.annualPriceVnd !== null
-                ? t("subscription.orAmountAYear", { amount: formatVnd(plan.annualPriceVnd) })
+                ? <>{t("subscription.orAmountAYear", { amount: formatVnd(plan.annualPriceVnd, i18n.language) })}{savingsBadge}</>
                 : ""}
         </p>
       </div>
@@ -228,7 +262,7 @@ export const PlanComparisonCard = ({
           isCurrent && "bg-ink-100 text-ink-700 hover:bg-ink-100 disabled:opacity-100"
         )}
         variant={isCurrent ? "secondary" : isDark ? "secondary" : "default"}
-        disabled={isCurrent || isUnavailable}
+        disabled={isUnavailable || (isCurrent && !onManagePlan)}
         onClick={handleClick}
       >
         {ctaLabel}

@@ -14,8 +14,9 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { garmentColorName } from "@/helpers/garment-colors";
 import { isAutomaticPlacement, mockupViewLabel, parsePrintLayout, templateView } from "@/helpers/mockup-template";
-import { modelAttributesLabel } from "@/helpers/model-attributes";
+import { modelAttributesLabel, modelCategory } from "@/helpers/model-attributes";
 import { photoEdgeColor } from "@/helpers/photo-edge-color";
+import { coverPhoto, wrapPhotos, wrapPlaceLabel } from "@/helpers/wrap-places";
 import type { MockupTemplate } from "@/types/mockup-templates";
 import { cn } from "@/utils/cn";
 
@@ -45,13 +46,19 @@ export const MockupTemplateListItem = ({
   const layout = template.kind === "model" ? null : parsePrintLayout(template.printAreaConfig);
   // Kept by address, so a photo replaced through Edit is tried again.
   const [brokenImageUrl, setBrokenImageUrl] = useState<string | null>(null);
-  const isImageBroken = brokenImageUrl === template.baseImageUrl;
+  // A mug is pictured with its handle in sight; opened large, the rest of its photos follow.
+  const cover = coverPhoto(template);
+  const photos = [cover, ...wrapPhotos(template).map((photo) => photo.template).filter((photo) => photo.id !== cover.id)];
+  const isImageBroken = brokenImageUrl === cover.baseImageUrl;
   const isModel = template.kind === "model";
-  // What the photo is, as one quiet line of text rather than a row of tags: the product, then who is in it.
+  // What the photo is, as one quiet line of text rather than a row of tags: the product, then who is in it. A model
+  // photo names its group: a t-shirt's and a hoodie's are both apparel, used for either.
+  const productType = isModel ? modelCategory(template.productType) : template.productType;
   const summary = [
-    t(`mockups.productTypes.${template.productType}`, { defaultValue: template.productType }),
+    t(`mockups.productTypes.${productType}`, { defaultValue: productType }),
     isModel ? modelAttributesLabel(template.attributes) : null,
   ].filter(Boolean).join(" · ");
+  const places = wrapPhotos(template).map((photo) => photo.place);
   // Only what sets this photo apart is a tag; the usual (a model photo's automatic placement, its print maps) is not.
   const featureClass = "text-ink-600 border-ink-200 font-normal";
   const features = [
@@ -62,12 +69,17 @@ export const MockupTemplateListItem = ({
     !isModel && template.allowRecolor && (
       <Badge key="recolor" variant="outline" className={featureClass}>{t("mockups.templateCard.recolorable")}</Badge>
     ),
-    !isModel && layout && layout.view !== "front" && (
-      <Badge key="view" variant="outline" className={featureClass}>{mockupViewLabel(layout.view)}</Badge>
+    places.length > 0 && (
+      <Badge key="places" variant="outline" className={featureClass}>
+        {t("mockups.wrap.places", { places: places.map(wrapPlaceLabel).join(", ") })}
+      </Badge>
     ),
-    template.views && template.views.length > 0 && (
+    !isModel && layout && layout.view !== "front" && (
+      <Badge key="view" variant="outline" className={featureClass}>{mockupViewLabel(layout.view, template)}</Badge>
+    ),
+    template.views && template.views.length > 0 && places.length === 0 && (
       <Badge key="views" variant="outline" className={featureClass}>
-        {t("mockups.templateCard.frontAnd", { sides: template.views.map((side) => mockupViewLabel(templateView(side)).toLowerCase()).join(", ") })}
+        {t("mockups.templateCard.frontAnd", { sides: template.views.map((side) => mockupViewLabel(templateView(side), side).toLowerCase()).join(", ") })}
       </Badge>
     ),
     !isModel && layout && layout.areas.length > 1 && (
@@ -102,14 +114,14 @@ export const MockupTemplateListItem = ({
           </span>
         ) : (
           <Image
-            src={template.baseImageUrl}
+            src={cover.baseImageUrl}
             alt={template.name}
-            width={template.outputWidthPx || 640}
-            height={template.outputHeightPx || 480}
+            width={cover.outputWidthPx || 640}
+            height={cover.outputHeightPx || 480}
             unoptimized
             crossOrigin="anonymous"
             onLoad={(event) => !isModel && setBackdrop(photoEdgeColor(event.currentTarget))}
-            onError={() => setBrokenImageUrl(template.baseImageUrl)}
+            onError={() => setBrokenImageUrl(cover.baseImageUrl)}
             className={cn("absolute inset-0 h-full w-full", isModel ? "object-cover object-[50%_8%]" : "object-contain")}
           />
         )}
@@ -123,15 +135,15 @@ export const MockupTemplateListItem = ({
             {t("mockups.templateCard.ai")}
           </span>
         )}
-        {!isImageBroken && template.garmentColor && template.garmentMaskUrl && (
+        {!isImageBroken && template.garmentColor && cover.garmentMaskUrl && (
           // Same geometry as the photo's own fit, so the mask stays aligned with it.
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 mix-blend-multiply"
             style={{
               backgroundColor: template.garmentColor,
-              maskImage: `url(${template.garmentMaskUrl})`,
-              WebkitMaskImage: `url(${template.garmentMaskUrl})`,
+              maskImage: `url(${cover.garmentMaskUrl})`,
+              WebkitMaskImage: `url(${cover.garmentMaskUrl})`,
               maskSize: isModel ? "cover" : "contain",
               WebkitMaskSize: isModel ? "cover" : "contain",
               maskPosition: isModel ? "50% 8%" : "center",
@@ -143,21 +155,19 @@ export const MockupTemplateListItem = ({
         )}
       </button>
       <ImageLightbox
-        images={[
-          {
-            id: template.id,
-            url: template.baseImageUrl,
-            alt: template.name,
-            caption: template.name,
-            width: template.outputWidthPx,
-            height: template.outputHeightPx,
-            backdrop: backdrop ?? undefined,
-            tint:
-              template.garmentColor && template.garmentMaskUrl
-                ? { color: template.garmentColor, maskUrl: template.garmentMaskUrl }
-                : undefined,
-          },
-        ]}
+        images={photos.map((photo) => ({
+          id: photo.id,
+          url: photo.baseImageUrl,
+          alt: template.name,
+          caption: photos.length > 1 ? `${template.name} · ${mockupViewLabel(templateView(photo), photo)}` : template.name,
+          width: photo.outputWidthPx,
+          height: photo.outputHeightPx,
+          backdrop: backdrop ?? undefined,
+          tint:
+            template.garmentColor && photo.garmentMaskUrl
+              ? { color: template.garmentColor, maskUrl: photo.garmentMaskUrl }
+              : undefined,
+        }))}
         index={viewing}
         onIndexChange={setViewing}
       />

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import { Pencil, Plus, Shirt } from "lucide-react";
 import { useFormContext, useWatch } from "react-hook-form";
@@ -13,16 +13,20 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { PanelEmptyState } from "@/components/workflows/config-panel/layout/panel-empty-state";
 import { PanelNotice } from "@/components/workflows/config-panel/layout/panel-notice";
+import { colorsForTemplates, templatesForBatch } from "@/helpers/batch-mockup-templates";
 import { defaultTemplateColors, type TemplateColors } from "@/helpers/garment-colors";
 import type { TemplateBackgrounds } from "@/helpers/mockup-backgrounds";
-import { countProductTypes, printifySelectionIssue, productTypeLabel, uncoveredProductTypes } from "@/helpers/mockup-template";
+import { printifySelectionIssue, productTypeLabel, uncoveredProductTypes } from "@/helpers/mockup-template";
+import { showWorkflowActionToast } from "@/helpers/toast";
 import { readTemplateBackgrounds, readTemplateColors, readTemplatePlacements } from "@/helpers/workflow-config";
 import { hasPrintifyDownstream, type MockupTarget } from "@/helpers/workflow-graph";
-import { useBatchProducts } from "@/hooks/queries/use-batch-products";
+import { readTemplateWraps } from "@/helpers/wrap-layout";
+import { coverPhoto } from "@/helpers/wrap-places";
 import { useMockupTemplates } from "@/hooks/queries/use-mockup-templates";
+import { useRunProductTypeCounts, useWorkflowBatchId } from "@/hooks/use-run-product-types";
 import { useWorkflowStore } from "@/stores/workflow";
 import { useWorkflowRunStore } from "@/stores/workflow-run";
-import type { TemplatePlacements } from "@/types/mockup-templates";
+import type { TemplatePlacements, TemplateWraps } from "@/types/mockup-templates";
 import type { WorkflowNodeConfig } from "@/types/workflow";
 import { cn } from "@/utils/cn";
 
@@ -33,6 +37,8 @@ type MockupSelectionFieldProps = {
   templateBackgroundsName: string;
   /** Config key of where this workflow puts the design on each template. */
   templatePlacementsName: string;
+  /** Config key of the places each round product's template is printed on. */
+  templateWrapsName: string;
   /** Config key of what the mock-ups are for: "zip" or "printify". */
   targetName: string;
   value: string[];
@@ -51,43 +57,28 @@ const usePrintifyLocked = () =>
     return node ? hasPrintifyDownstream(node.id, state.nodes, state.edges) : false;
   });
 
-// The batch the workflow reads from decides which product types the templates must cover.
-const useWorkflowBatchId = () =>
-  useWorkflowStore((state) => {
-    const batchId = state.nodes.find((node) => node.data.type === "product-input")?.data.config.batchId;
-    return typeof batchId === "string" ? batchId : "";
-  });
-
-export const MockupSelectionField = ({ templateColorsName, templateBackgroundsName, templatePlacementsName, targetName, value, onChange }: MockupSelectionFieldProps) => {
+export const MockupSelectionField = ({ templateColorsName, templateBackgroundsName, templatePlacementsName, templateWrapsName, targetName, value, onChange }: MockupSelectionFieldProps) => {
   const { t } = useTranslation("common");
   const [open, setOpen] = useState(false);
   const { control, setValue } = useFormContext<WorkflowNodeConfig>();
   const templateColors = readTemplateColors(useWatch({ control, name: templateColorsName }));
   const templateBackgrounds = readTemplateBackgrounds(useWatch({ control, name: templateBackgroundsName }));
   const templatePlacements = readTemplatePlacements(useWatch({ control, name: templatePlacementsName }));
+  const templateWraps = readTemplateWraps(useWatch({ control, name: templateWrapsName }));
   const printifyLocked = usePrintifyLocked();
   const storedTarget: MockupTarget = useWatch({ control, name: targetName }) === "printify" ? "printify" : "zip";
   const target: MockupTarget = printifyLocked ? "printify" : storedTarget;
   const printify = target === "printify";
+  // The batch the workflow reads from decides which product types the templates must cover.
   const batchId = useWorkflowBatchId();
   const runJob = useWorkflowRunStore((state) => state.job);
   // A generated design of the batch's latest run, shown in each template's print area while choosing.
   const sampleDesignUrl = runJob?.batchId === batchId ? runJob.products.find((product) => product.images.length > 0)?.images[0]?.imageUrl : undefined;
   const { data: templates, isPending, isError } = useMockupTemplates();
-  const { data: products } = useBatchProducts(batchId);
   const selectedTemplates = (templates ?? []).filter((template) => value.includes(template.id));
 
-  // Only the product types the run will make mock-ups for are offered: the pending products if there
-  // are any, else the ones in the run being viewed, else everything in the batch.
-  const pendingProducts = products?.filter((product) => product.status === "pending") ?? [];
-  const productTypeCounts =
-    pendingProducts.length > 0
-      ? countProductTypes(pendingProducts)
-      : runJob?.batchId === batchId
-        ? countProductTypes(runJob.products)
-        : products
-          ? countProductTypes(products)
-          : undefined;
+  // Only the product types the run will make mock-ups for are offered.
+  const productTypeCounts = useRunProductTypeCounts();
   const runTypes = productTypeCounts && Object.keys(productTypeCounts).length > 0 ? Object.keys(productTypeCounts) : null;
   const typeOf = (template: { productType: string }) => template.productType.toLowerCase();
 
@@ -105,11 +96,24 @@ export const MockupSelectionField = ({ templateColorsName, templateBackgroundsNa
     ? uncoveredProductTypes(runTypes, selectedTemplates)
     : [];
 
-  const apply = (templateIds: string[], colorsByTemplate: TemplateColors, backgroundsByTemplate: TemplateBackgrounds, placements: TemplatePlacements) => {
+  // A template of a product type the run has none of was chosen for another batch: the selection follows this one, as
+  // choosing the batch does, also for a workflow saved before. A type left without one on purpose is left as it is.
+  const staleTypes = runTypes !== null && selectedTemplates.some((template) => !runTypes.includes(typeOf(template)));
+  useEffect(() => {
+    if (!staleTypes || !templates || !runTypes) return;
+    const ids = templatesForBatch(templates, value, runTypes, printify);
+    if (!ids) return;
+    onChange(ids);
+    setValue(templateColorsName, colorsForTemplates(templates, ids, templateColors), { shouldDirty: true, shouldValidate: true });
+    showWorkflowActionToast("info", t("workflowConfig.fields.mockupTemplatesFollowBatch"));
+  }, [staleTypes, templates, runTypes, value, printify, onChange, setValue, templateColorsName, templateColors, t]);
+
+  const apply = (templateIds: string[], colorsByTemplate: TemplateColors, backgroundsByTemplate: TemplateBackgrounds, placements: TemplatePlacements, wraps: TemplateWraps) => {
     onChange(templateIds);
     setValue(templateColorsName, colorsByTemplate, { shouldDirty: true, shouldValidate: true });
     setValue(templateBackgroundsName, backgroundsByTemplate, { shouldDirty: true, shouldValidate: true });
     setValue(templatePlacementsName, placements, { shouldDirty: true, shouldValidate: true });
+    setValue(templateWrapsName, wraps, { shouldDirty: true, shouldValidate: true });
     setOpen(false);
   };
 
@@ -149,12 +153,13 @@ export const MockupSelectionField = ({ templateColorsName, templateBackgroundsNa
         <ul className="bg-card divide-y overflow-hidden rounded-lg border" aria-label={t("workflowConfig.mockupSelection.selectedTemplates")}>
           {selectedTemplates.map((template) => {
             const colors = template.allowRecolor ? (templateColors[template.id] ?? defaultTemplateColors(template)) : [];
+            const cover = coverPhoto(template);
             // Chosen for a product type the next run has nothing to make for: kept, but not used.
             const unused = productTypeCounts !== undefined && !(template.productType.toLowerCase() in productTypeCounts);
             return (
               <li key={template.id} className={cn("flex items-center gap-3 px-2.5 py-2", unused && "bg-ink-50/80")}>
                 <Image
-                  src={template.previewImageUrl ?? template.baseImageUrl}
+                  src={cover.previewImageUrl ?? cover.baseImageUrl}
                   alt=""
                   width={40}
                   height={40}
@@ -212,6 +217,7 @@ export const MockupSelectionField = ({ templateColorsName, templateBackgroundsNa
               initialTemplateColors={templateColors}
               initialTemplateBackgrounds={templateBackgrounds}
               initialTemplatePlacements={templatePlacements}
+              initialTemplateWraps={templateWraps}
               pending={false}
               productTypeCounts={productTypeCounts && Object.keys(productTypeCounts).length > 0 ? productTypeCounts : undefined}
               sampleDesignUrl={sampleDesignUrl}

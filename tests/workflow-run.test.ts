@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { DEFAULT_WORKFLOW_DEFINITION, WORKFLOW_NODE_DEFINITIONS } from "@/constants/workflow";
+import { LEGACY_EXPORT_WORKFLOW_DEFINITION, WORKFLOW_NODE_DEFINITIONS } from "@/constants/workflow";
 import { artworkGroupLabel } from "@/helpers/artwork-groups";
 import { normalizeNodeConfig } from "@/helpers/workflow-config";
 import { isConnectionAllowed, toWorkflowEdges, toWorkflowNodes, validateWorkflow } from "@/helpers/workflow-graph";
@@ -26,7 +26,7 @@ const other = "0d6e5a5e-6a3c-4d0f-9b7a-2f0c1d3e4a5b";
 
 // The default workflow with every step given valid settings.
 const configured = () => {
-  const nodes = toWorkflowNodes(DEFAULT_WORKFLOW_DEFINITION);
+  const nodes = toWorkflowNodes(LEGACY_EXPORT_WORKFLOW_DEFINITION);
   const set = (type: WorkflowNodeType, config: Record<string, unknown>) => {
     const node = nodes.find((item) => item.data.type === type)!;
     node.data.config = { ...node.data.config, ...config };
@@ -35,7 +35,7 @@ const configured = () => {
   set("prompt-synthesis", { designTemplateId: id });
   set("apply-mockup", { mockupTemplateIds: [id] });
   set("generate-video", { aiScenes: [{ mockupId: id, templateCode: "cinematic_product_showcase", durationSeconds: 5, framing: "medium", cameraAngle: "three_quarter", cameraMovement: "push_in", subjectMotion: "none", motionIntensity: "subtle", lighting: "soft_studio", extraInstructions: null, rightsConfirmed: false }] });
-  return { nodes, edges: toWorkflowEdges(DEFAULT_WORKFLOW_DEFINITION) };
+  return { nodes, edges: toWorkflowEdges(LEGACY_EXPORT_WORKFLOW_DEFINITION) };
 };
 
 const without = ({ nodes, edges }: { nodes: WorkflowNode[]; edges: WorkflowEdge[] }, ...types: WorkflowNodeType[]) => {
@@ -124,7 +124,7 @@ test("Design approval stops waiting once the mock-ups are asked for", () => {
 });
 
 test("steps no backend runs are skipped once a run exists", () => {
-  const nodes = toWorkflowNodes({ ...DEFAULT_WORKFLOW_DEFINITION, nodes: [...DEFAULT_WORKFLOW_DEFINITION.nodes, { id: "listing", type: "generate-listing", label: "Listing content", position: { x: 0, y: 0 }, config: {} }] });
+  const nodes = toWorkflowNodes({ ...LEGACY_EXPORT_WORKFLOW_DEFINITION, nodes: [...LEGACY_EXPORT_WORKFLOW_DEFINITION.nodes, { id: "listing", type: "generate-listing", label: "Listing content", position: { x: 0, y: 0 }, config: {} }] });
   assert.equal(deriveNodeStatuses(nodes, watching(job({})))["listing"], "skipped");
   assert.equal(deriveNodeStatuses(nodes, { step: "idle", job: null, mockupState: "idle" })["listing"], "idle");
 });
@@ -229,8 +229,12 @@ test("the mock-up selection sends colors only for the templates that are selecte
 
 test("the mock-up selection sends print positions only for the templates that are selected", () => {
   const placement = { x: 10, y: 20, width: 30, height: 40, rotation: 5 };
-  const selection = extractMockupSelection({ mockupTemplateIds: [id], templateColors: {}, templateBackgrounds: {}, templatePlacements: { [id]: placement, [other]: placement } });
-  assert.deepEqual(selection.templatePlacements, { [id]: placement });
+  const back = "hoodie-back";
+  const selection = extractMockupSelection({ mockupTemplateIds: [id], templateColors: {}, templateBackgrounds: {}, templatePlacements: { [id]: placement, [back]: placement, [other]: placement } });
+  // Only the templates tell which photos are theirs: the template itself and its other sides.
+  const templates = [{ id, productType: "hoodie", views: [{ id: back }] }, { id: other, productType: "hoodie" }];
+  assert.deepEqual(narrowMockupSelection(selection, templates, { hoodie: 1 }).templatePlacements, { [id]: placement, [back]: placement });
+  assert.deepEqual(narrowMockupSelection(selection, templates, { mug: 1 }).templatePlacements, {});
 });
 
 test("approvals are counted per design and estimate the mock-ups they make", () => {

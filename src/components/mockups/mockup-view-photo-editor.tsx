@@ -9,20 +9,22 @@ import { MockupPhotoDropzone } from "@/components/mockups/mockup-photo-dropzone"
 import { PrintAreaEditor } from "@/components/mockups/print-area-editor";
 import { PrintAreaList } from "@/components/mockups/print-area-list";
 import { Button } from "@/components/ui/button";
+import { parseRoundness, type Roundness } from "@/helpers/mockup-curve";
 import {
   areaLabel,
   keepInFrame,
   MAIN_AREA_KEY,
-  mockupViewLabel,
   parsePrintifyFrame,
   parsePrintLayout,
 } from "@/helpers/mockup-template";
+import { parsePlace } from "@/helpers/wrap-places";
 import type {
   GarmentMaskPreview,
   MockupArea,
   MockupPrintArea,
   MockupTemplate,
   MockupView,
+  WrapPlace,
 } from "@/types/mockup-templates";
 
 const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
@@ -45,6 +47,10 @@ export type ViewDraft = {
   areasBasis: Size | null;
   /** For a Printify template, the print area Printify prints on this photo: the design is placed inside it. */
   printifyFrame: MockupPrintArea | null;
+  /** How round the product is; null for a flat one. */
+  roundness: Roundness | null;
+  /** The place of a round product's print the photo shows. */
+  place: WrapPlace | null;
   /** A saved side being taken off. */
   removed: boolean;
 };
@@ -72,6 +78,8 @@ export const viewDraftOf = (view: MockupView, template: MockupTemplate | null): 
   areas: (template && parsePrintLayout(template.printAreaConfig)?.areas) || [defaultMainArea()],
   areasBasis: template ? { width: template.outputWidthPx, height: template.outputHeightPx } : null,
   printifyFrame: template ? parsePrintifyFrame(template.printAreaConfig) : null,
+  roundness: template ? parseRoundness(template.printAreaConfig) : null,
+  place: template ? parsePlace(template.printAreaConfig) : null,
   removed: false,
 });
 
@@ -81,6 +89,8 @@ export const hasPhoto = (draft: ViewDraft) =>
 
 type MockupViewPhotoEditorProps = {
   draft: ViewDraft;
+  /** What the side is called. */
+  label: string;
   update: (change: (draft: ViewDraft) => ViewDraft) => void;
   /** Whether the server may analyze photos (the dialog is open and the plan allows custom templates). */
   analyze: boolean;
@@ -108,6 +118,7 @@ type MockupViewPhotoEditorProps = {
 // mask gives the box to center print areas in, and previews a recolor before saving.
 export const MockupViewPhotoEditor = ({
   draft,
+  label,
   update,
   analyze,
   disabled = false,
@@ -242,6 +253,8 @@ export const MockupViewPhotoEditor = ({
   // A Printify template's photo keeps Printify's print area: its main area is the design, placed inside it.
   const frame = photoLocked && active?.key === MAIN_AREA_KEY ? draft.printifyFrame : null;
   const areaLocked = photoLocked && !frame;
+  // The area measured on a photo of a round product is for bending the design, which is arranged on the print laid flat.
+  const onlyPhoto = photoLocked && draft.place !== null;
   const setAreas = (areas: MockupArea[]) => {
     const printifyFrame = photoLocked ? draft.printifyFrame : null;
     // Typed numbers are held to Printify's print area too; a size that cannot fit in it is not taken.
@@ -271,8 +284,6 @@ export const MockupViewPhotoEditor = ({
     setFileError(null);
     update((current) => ({ ...current, file: picked, removed: false }));
   };
-
-  const label = mockupViewLabel(draft.view);
 
   return (
     <div className="grid min-h-0 flex-1 overflow-y-auto md:grid-cols-[minmax(0,1fr)_22rem] md:overflow-hidden">
@@ -329,7 +340,10 @@ export const MockupViewPhotoEditor = ({
         </div>
 
         <div className="flex min-h-0 flex-1 flex-col items-center">
-          {shownPhoto && active ? (
+          {shownPhoto && onlyPhoto ? (
+            // eslint-disable-next-line @next/next/no-img-element -- the template's photo on the image CDN, shown as is
+            <img src={shownPhoto} alt={t("mockups.sidesEditor.label", { label })} className="my-auto max-h-[max(10rem,calc(min(88dvh,780px)-19rem))] max-w-full rounded-lg object-contain" />
+          ) : shownPhoto && active ? (
             <div className="my-auto max-w-full">
               <PrintAreaEditor
                 key={`${shownPhoto}:${shownWidth}x${shownHeight}`}
@@ -354,6 +368,8 @@ export const MockupViewPhotoEditor = ({
                 disabled={disabled || areaLocked}
                 areaFixed={photoLocked}
                 frame={frame ?? undefined}
+                // A Printify template's curve is around Printify's print area, not around the design placed inside it.
+                roundness={photoLocked || active.key !== MAIN_AREA_KEY ? null : draft.roundness}
                 garmentTint={tint}
                 pixelSize={shownSize ?? undefined}
                 garmentMaskUrl={maskUrl ?? undefined}
@@ -395,7 +411,9 @@ export const MockupViewPhotoEditor = ({
       {/* Settings beside the photo. */}
       <aside className="space-y-4 border-t px-5 py-4 md:overflow-y-auto md:border-t-0 md:border-l">
         {settingsTop}
-        {shownPhoto && active ? (
+        {onlyPhoto ? (
+          <p className="text-muted-foreground rounded-lg border p-3 text-xs">{t("mockups.wrap.arrangedBySeller")}</p>
+        ) : shownPhoto && active ? (
           <PrintAreaList
             mode="template"
             areas={draft.areas}
@@ -405,9 +423,9 @@ export const MockupViewPhotoEditor = ({
             disabled={disabled || areaLocked}
             note={
               frame
-                ? "The green dashed box is Printify's print area. Drag or resize the design inside it, as in Printify's editor: every mock-up starts here, and Edit on a mock-up still moves it for that one."
+                ? t("mockups.printAreaList.printifyFrame")
                 : areaLocked
-                  ? "This print area comes from Printify and stays as it is."
+                  ? t("mockups.printAreaList.printifyFixed")
                   : undefined
             }
           />

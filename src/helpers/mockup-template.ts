@@ -1,3 +1,7 @@
+import { isRoundProduct } from "@/helpers/mockup-curve";
+import { personUseOf } from "@/helpers/product-person";
+import { parsePlace, wrapPlaceLabel } from "@/helpers/wrap-places";
+import { i18n } from "@/i18n/client";
 import type {
   MockupArea,
   MockupAreaSourceKind,
@@ -6,6 +10,7 @@ import type {
   MockupTemplate,
   MockupTemplatePlacement,
   MockupView,
+  WrapPlace,
 } from "@/types/mockup-templates";
 
 export const MAX_MOCKUP_SELECTION = 5;
@@ -20,6 +25,7 @@ const PRODUCT_TYPE_LABELS: Record<string, string> = {
   poster: "Poster",
   tote_bag: "Tote bag",
   phone_case: "Phone case",
+  cap: "Cap",
 };
 
 export const productTypeLabel = (type: string) => PRODUCT_TYPE_LABELS[type.toLowerCase()] ?? type;
@@ -158,7 +164,28 @@ export const MOCKUP_VIEWS: { value: MockupView; label: string }[] = [
 /** The sides a template has a photo of: its own photo is the front, each other one is a template of its own. */
 export const TEMPLATE_VIEWS: MockupView[] = ["front", "back", "left", "right"];
 
-export const mockupViewLabel = (view: MockupView) => MOCKUP_VIEWS.find((item) => item.value === view)?.label ?? "Front";
+type SidePhoto = { productType?: string; printAreaConfig?: string };
+
+// Only a garment has sleeves, and a round product has no front or back either.
+const ROUND_SIDES: Record<MockupView, string> = { front: "main", back: "opposite", left: "left", right: "right", side: "side" };
+const PRODUCT_SIDES: Record<MockupView, string> = { ...ROUND_SIDES, front: "front", back: "back" };
+
+/** What a side is called; a photo of a round product by its place on it. */
+export const mockupViewLabel = (view: MockupView, photo?: SidePhoto | null) => {
+  const place = parsePlace(photo?.printAreaConfig ?? "");
+  if (place) return wrapPlaceLabel(place);
+  if (!photo?.productType || personUseOf(photo.productType) === "worn") return garmentViewLabel(view);
+  return i18n.t(`mockups.productSides.${(isRoundProduct(photo.productType) ? ROUND_SIDES : PRODUCT_SIDES)[view]}`);
+};
+
+/** What a side's own template is named after its main one: the same in every language, as it is saved. */
+export const savedViewName = (view: MockupView, productType: string, place: WrapPlace | null) => {
+  if (place) return place.charAt(0).toUpperCase() + place.slice(1);
+  const label = garmentViewLabel(view);
+  return personUseOf(productType) === "worn" ? label : label.replace("sleeve", "side");
+};
+
+const garmentViewLabel = (view: MockupView) => MOCKUP_VIEWS.find((item) => item.value === view)?.label ?? "Front";
 
 const isView = (value: unknown): value is MockupView =>
   value === "front" || value === "back" || value === "left" || value === "right" || value === "side";

@@ -16,10 +16,28 @@ type TrialOfferCardProps = {
 
 // Framed like the plan cards beside it (PlanComparisonCard), so the trial reads as one more option.
 export const TrialOfferCard = ({ trialDays, planName, allowances, isStarting, onStart }: TrialOfferCardProps) => {
-  const { t } = useTranslation("common");
+  const { t, i18n } = useTranslation("common");
+  const allowanceLabels: Record<string, string> = {
+    products: "products",
+    design_images: "designImages",
+    mockups: "mockups",
+    videos: "standardVideos",
+    listings: "listings",
+    lifestyle_mockups: "lifestyleMockups",
+    ai_clips: "aiClips",
+    studio_keyframes: "studioKeyframes",
+    seo_evaluations: "seoEvaluations",
+    opportunity_analyses: "opportunityAnalyses",
+    opportunity_analyses_per_day: "opportunityAnalysesPerDay",
+  };
   const lines = [
     t("subscription.trialToolsLine", { planName }),
-    ...allowances.map((item) => t("subscription.trialAllowanceLine", { limit: item.limit.toLocaleString(), label: item.label })),
+    ...allowances.map((item) => t("subscription.trialAllowanceLine", {
+      limit: item.limit.toLocaleString(),
+      label: allowanceLabels[item.code]
+        ? t(`subscription.trialAllowanceLabels.${allowanceLabels[item.code]}`)
+        : item.label,
+    })),
     t("subscription.connectGeminiLine"),
     t("subscription.freeWhenEndsLine"),
   ];
@@ -41,7 +59,7 @@ export const TrialOfferCard = ({ trialDays, planName, allowances, isStarting, on
 
       <div className="mt-5 @md:mt-7">
         <p className="flex items-baseline gap-1.5">
-          <span className="text-ink-900 text-3xl font-bold tracking-tight tabular-nums @md:text-4xl">{formatVnd(0)}</span>
+          <span className="text-ink-900 text-3xl font-bold tracking-tight tabular-nums @md:text-4xl">{formatVnd(0, i18n.language)}</span>
           <span className="text-ink-500 text-sm">{t("subscription.trialDaysSuffix", { days: trialDays })}</span>
         </p>
         <p className="text-ink-500 mt-1 min-h-4 text-xs">{t("subscription.noPaymentNeeded")}</p>

@@ -69,3 +69,65 @@ export interface SystemStatisticsOverviewDto {
   periodStart: string; // yyyy-MM-dd
   periodEnd: string; // yyyy-MM-dd
 }
+
+export type ProductWorkflowPeriod = {
+  fromUtc: string;
+  toUtc: string;
+  count: number;
+  totalSeconds: number;
+  averageSeconds: number | null;
+  recordedRetriedCount: number;
+  startedCount: number;
+  observedCount: number;
+  failedProductCount: number;
+  recordedFailureRatePercent: number | null;
+  unfinishedCount: number;
+  topErrors: ProductWorkflowPeriod["errors"];
+  errors: {
+    nodeType: string;
+    errorCode: string | null;
+    failureCount: number;
+    productCount: number;
+  }[];
+};
+
+export type ProductWorkflowRow = {
+  runId: string;
+  productId: string;
+  productName: string;
+  hasFailure: boolean;
+  status: string;
+  workflowId: string;
+  workflowRevision: number;
+  artworkCount: number;
+  videoProfile: string | null;
+  batchRunId: string | null;
+  startedAt: string | null;
+  completedAt: string | null;
+  durationSeconds: number | null;
+};
+
+export type ProductWorkflowPerformanceDto = {
+  month: string;
+  current: ProductWorkflowPeriod;
+  previous: ProductWorkflowPeriod;
+  improvementPercent: number | null;
+  failureRateChangePoints: number | null;
+  products: ProductWorkflowRow[];
+  rowCount: number;
+  pageSize: number;
+};
+
+export type ProductWorkflowAttempt = {
+  nodeType: string;
+  attemptNumber: number;
+  trigger: string;
+  status: string;
+  requestedAt: string;
+  startedAt: string | null;
+  finishedAt: string | null;
+  errorCode: string | null;
+  failureStage: string | null;
+  errorSummary: string | null;
+  isNodeSnapshot: boolean;
+};

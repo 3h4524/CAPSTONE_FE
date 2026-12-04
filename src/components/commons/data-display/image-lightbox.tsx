@@ -56,6 +56,7 @@ export const ImageLightbox = ({ images, index, onIndexChange }: ImageLightboxPro
                   height={image.height ?? 1200}
                   unoptimized
                   className="h-auto max-h-[78vh] w-auto max-w-full object-contain"
+                  style={image.thumbnailUrl ? { backgroundImage: `url("${image.thumbnailUrl}")`, backgroundSize: "100% 100%" } : undefined}
                 />
                 {image.tint && (
                   <span

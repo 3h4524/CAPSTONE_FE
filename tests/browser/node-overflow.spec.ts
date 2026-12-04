@@ -1,4 +1,4 @@
-import { DEFAULT_WORKFLOW_DEFINITION } from "@/constants/workflow";
+import { LEGACY_EXPORT_WORKFLOW_DEFINITION } from "@/constants/workflow";
 import { expect, type Page, test } from "@playwright/test";
 
 const workflowId = "e4a1b7c2-5f30-4a8e-9d11-0c2b6f9d7a55";
@@ -11,7 +11,7 @@ const LONG_BATCH = "Spring collection of vintage fishing club designs for outdoo
 const LONG_PRODUCT = "Vintage Fishing Club Retro Sunset Tee for Dad with Extra Long Product Name";
 const LONG_TEMPLATE = "Extremely Long Design Template Name That Should Never Overflow The Node Card";
 
-const definition = structuredClone(DEFAULT_WORKFLOW_DEFINITION);
+const definition = structuredClone(LEGACY_EXPORT_WORKFLOW_DEFINITION);
 definition.nodes = definition.nodes.map((item) => {
   const config = { ...item.config };
   if (item.id === "input") Object.assign(config, { batchId, productId });

@@ -32,7 +32,7 @@ import {
   Zap,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { AbsoluteFill, Audio, Img, Sequence, useCurrentFrame, Video } from "remotion";
+import { AbsoluteFill, Audio, Img, Sequence, useCurrentFrame, useVideoConfig, Video } from "remotion";
 
 import { listMusicTracks, videoWorkflowKeys } from "@/api/video-workflow";
 import { Button } from "@/components/ui/button";
@@ -61,6 +61,10 @@ import {
   ScalePercentageInput,
   STANDARD_MOTION_OPTIONS,
 } from "@/components/workflows/config-panel/fields/standard-motion-editor";
+import { TextTemplatePicker } from "@/components/workflows/media/text-template-picker";
+import { overlayFromTemplate, type TextTemplate } from "@/components/workflows/media/text-templates";
+import { TextTrack } from "@/components/workflows/media/text-track";
+import { OverlayText } from "@/components/workflows/media/video-composition";
 import { sceneStartImage } from "@/helpers/main-mockup";
 import { loadMusicPreview } from "@/helpers/music-preview";
 import { getVideoOutputFormat } from "@/helpers/video-output-formats";
@@ -76,11 +80,25 @@ import type {
   VideoOverlay,
   VideoTransition,
 } from "@/types/video-workflow";
+import { TEXT_ANIMATIONS } from "@/types/video-workflow";
 import { getTransitionFrameStyle } from "@apcs/video-composition";
 import { Player } from "@remotion/player";
 import { useQuery } from "@tanstack/react-query";
 
 const FPS = 30;
+/** Texts one video takes at most (the backend and the media worker refuse more). */
+const MAX_OVERLAYS = 12;
+/** Whether a key goes to something the person types in: a text field, a select or editable content. */
+export const isEditableTarget = (target: EventTarget | null) =>
+  target instanceof HTMLElement &&
+  (target.isContentEditable ||
+    target instanceof HTMLTextAreaElement ||
+    target instanceof HTMLSelectElement ||
+    (target instanceof HTMLInputElement &&
+      !["button", "checkbox", "color", "radio", "range", "reset", "submit"].includes(target.type)));
+const OVERLAY_PRESETS: VideoOverlay["preset"][] = ["clean", "bold", "minimal", "solid", "pill", "outline"];
+/** Pixels a pressed text moves before it is dragged rather than only selected. */
+const TEXT_DRAG_THRESHOLD = 3;
 // Low enough to fit the selection frame of an image scaled well past the canvas, so its handles stay reachable.
 const CANVAS_ZOOM_MIN = 0.3;
 // The rotate handle hangs 1.5rem below the selection frame and is 1.75rem across (see SceneTransformOverlay).
@@ -349,6 +367,7 @@ function sceneFrameReach(
 }
 type Selection =
   | { kind: "overlay"; id: string }
+  | { kind: "text" }
   | { kind: "music" }
   | { kind: "scene"; sceneIndex: number }
   | { kind: "transition"; sceneIndex: number }
@@ -584,6 +603,7 @@ function Preview({
   durationInFrames,
   selectedId,
   onSelect,
+  onStartTextDrag,
   config,
 }: {
   scenes: TimelineScene[];
@@ -595,10 +615,13 @@ function Preview({
   durationInFrames: number;
   selectedId: string | null;
   onSelect: (value: Selection) => void;
+  onStartTextDrag: (item: Pick<VideoOverlay, "id" | "x" | "y">, clientX: number, clientY: number) => void;
   config: GenerateVideoConfig;
 }) {
   const { t } = useTranslation("common");
   const frame = useCurrentFrame();
+  // Texts are sized against the composition, as in the rendered video, so the preview shows them at their real size.
+  const { width: compositionWidth, height: compositionHeight } = useVideoConfig();
   const activeScene = sceneAtFrame(scenes, frame);
   const activeTransition = transitionAtFrame(scenes, frame);
   const currentIndex = activeTransition?.sceneIndex ?? activeScene?.index ?? 0;
@@ -728,37 +751,19 @@ function Preview({
       {edit.overlays
         .filter((item) => frame >= item.startFrame && frame < item.endFrame)
         .map((item) => (
-          <button
+          <OverlayText
             key={item.id}
-            type="button"
-            onClick={(event) => {
-              event.stopPropagation();
-              onSelect({ kind: "overlay", id: item.id });
+            item={item}
+            frame={frame}
+            width={compositionWidth}
+            height={compositionHeight}
+            interactive={{
+              selected: selectedId === item.id,
+              label: t("workflowMedia.timeline.overlay.select", { text: item.text }),
+              onSelect: () => onSelect({ kind: "overlay", id: item.id }),
+              onDragStart: (clientX, clientY) => onStartTextDrag(item, clientX, clientY),
             }}
-            style={{
-              position: "absolute",
-              left: `${item.x * 100}%`,
-              top: `${item.y * 100}%`,
-              transform: "translate(-50%, -50%)",
-              maxWidth: "80%",
-              padding: item.type === "cta" ? "8px 14px" : "5px 9px",
-              color: item.textColor,
-              background:
-                item.preset === "minimal" || item.preset === "outline"
-                  ? "transparent"
-                  : item.backgroundColor,
-              border: item.preset === "outline" ? `2px solid ${item.textColor}` : "none",
-              borderRadius: item.preset === "pill" ? 999 : 6,
-              fontWeight: item.preset === "bold" || item.type === "cta" ? 700 : 500,
-              fontSize: `${item.fontScale * 100}vmin`,
-              lineHeight: 1.1,
-              textAlign: item.align,
-              outline: selectedId === item.id ? "2px solid #2563eb" : undefined,
-              outlineOffset: 4,
-            }}
-          >
-            {item.text}
-          </button>
+          />
         ))}
     </AbsoluteFill>
   );
@@ -787,6 +792,7 @@ function SceneTransformOverlay({
   config,
   onBegin,
   onChange,
+  onPressText,
 }: {
   scene: TimelineScene;
   sceneIndex: number;
@@ -795,6 +801,8 @@ function SceneTransformOverlay({
   config: GenerateVideoConfig;
   onBegin: () => void;
   onChange: (changes: Partial<TimelineScene>) => void;
+  /** A press on a text drawn under the frame: true when the text took it (it is dragged instead of the scene). */
+  onPressText?: (clientX: number, clientY: number) => boolean;
 }) {
   const { t } = useTranslation("common");
   const gesture = useRef<SceneTransformGesture | null>(null);
@@ -855,6 +863,10 @@ function SceneTransformOverlay({
     );
   const startMove = (event: PointerEvent<HTMLDivElement>) => {
     if (event.button !== 0) return;
+    if (onPressText?.(event.clientX, event.clientY)) {
+      event.preventDefault();
+      return;
+    }
     const bounds = event.currentTarget.getBoundingClientRect();
     event.currentTarget.setPointerCapture(event.pointerId);
     onBegin();
@@ -1158,6 +1170,50 @@ export function VideoTimelineEditor({
   const musicDurationInFrames = track
     ? Math.max(1, Math.round(track.durationSeconds * FPS))
     : undefined;
+  // Moves a text with the pointer from where it was pressed, as a share of the canvas: one undo step for the whole drag,
+  // taken once it really moves, so a plain click only selects the text.
+  const startTextDrag = useCallback(
+    (item: Pick<VideoOverlay, "id" | "x" | "y">, clientX: number, clientY: number) => {
+      const stage = canvasStageRef.current;
+      if (!stage) return;
+      const bounds = stage.getBoundingClientRect();
+      if (bounds.width === 0 || bounds.height === 0) return;
+      setSelection({ kind: "overlay", id: item.id });
+      let begun = false;
+      const move = (event: globalThis.PointerEvent) => {
+        const deltaX = event.clientX - clientX;
+        const deltaY = event.clientY - clientY;
+        if (!begun && Math.hypot(deltaX, deltaY) < TEXT_DRAG_THRESHOLD) return;
+        const x = Number(Math.min(1, Math.max(0, item.x + deltaX / bounds.width)).toFixed(4));
+        const y = Number(Math.min(1, Math.max(0, item.y + deltaY / bounds.height)).toFixed(4));
+        setDraft((current) => {
+          if (!current) return current;
+          if (!begun) {
+            begun = true;
+            setPast((history) => [...history.slice(-49), clone(current)]);
+            setFuture([]);
+          }
+          const videoEdit = current.videoEdit ?? blankEdit();
+          return {
+            ...current,
+            videoEdit: {
+              ...videoEdit,
+              overlays: videoEdit.overlays.map((overlay) => (overlay.id === item.id ? { ...overlay, x, y } : overlay)),
+            },
+          };
+        });
+      };
+      const stop = () => {
+        window.removeEventListener("pointermove", move);
+        window.removeEventListener("pointerup", stop);
+        window.removeEventListener("pointercancel", stop);
+      };
+      window.addEventListener("pointermove", move);
+      window.addEventListener("pointerup", stop);
+      window.addEventListener("pointercancel", stop);
+    },
+    []
+  );
   const previewInputProps = useMemo(
     () => ({
       scenes,
@@ -1169,6 +1225,7 @@ export function VideoTimelineEditor({
       durationInFrames: frameTotal,
       selectedId: overlay?.id ?? null,
       onSelect: select,
+      onStartTextDrag: startTextDrag,
       config: active,
     }),
     [
@@ -1182,6 +1239,7 @@ export function VideoTimelineEditor({
       scenes,
       sceneVideos,
       select,
+      startTextDrag,
     ]
   );
   const commit = useCallback((recipe: (current: GenerateVideoConfig) => GenerateVideoConfig) =>
@@ -1205,7 +1263,8 @@ export function VideoTimelineEditor({
     setDraft(next);
     setPast([]);
     setFuture([]);
-    setSelection(null);
+    // The editor opens on the text templates.
+    setSelection({ kind: "text" });
     setPlaying(false);
     setCanvasZoom(1);
     setPlayhead(0);
@@ -1317,37 +1376,19 @@ export function VideoTimelineEditor({
       setDraft(clone(next));
       return history.slice(0, -1);
     }), [draft]);
-  const addOverlay = (type: VideoOverlay["type"]) => {
-    const item: VideoOverlay =
-      type === "headline"
-        ? {
-            id: crypto.randomUUID(),
-            type,
-            text: "Your headline",
-            startFrame: 0,
-            endFrame: frameTotal,
-            x: 0.5,
-            y: 0.14,
-            align: "center",
-            preset: "clean",
-            fontScale: 0.055,
-            textColor: "#FFFFFF",
-            backgroundColor: "#111827",
-          }
-        : {
-            id: crypto.randomUUID(),
-            type,
-            text: "Shop now",
-            startFrame: Math.max(0, frameTotal - 90),
-            endFrame: frameTotal,
-            x: 0.5,
-            y: 0.85,
-            align: "center",
-            preset: "pill",
-            fontScale: 0.04,
-            textColor: "#FFFFFF",
-            backgroundColor: "#2563EB",
-          };
+  // The video takes at most 12 texts (the server refuses more).
+  const textsFull = edit.overlays.length >= MAX_OVERLAYS;
+  // The tools panel shows the text templates unless Music or a transition is chosen: they are what the editor opens on.
+  const leftTab: "text" | "music" | "transition" =
+    selection?.kind === "music" ? "music" : transition && transitionIndex !== null ? "transition" : "text";
+  const addTextTemplate = (template: TextTemplate, text: string) => {
+    if (textsFull) return;
+    const item = overlayFromTemplate(template, {
+      id: crypto.randomUUID(),
+      text,
+      playhead,
+      totalFrames: frameTotal,
+    });
     updateEdit((value) => ({ ...value, overlays: [...value.overlays, item] }));
     setSelection({ kind: "overlay", id: item.id });
   };
@@ -1414,6 +1455,14 @@ export function VideoTimelineEditor({
     window.addEventListener("keydown", removeWithKeyboard);
     return () => window.removeEventListener("keydown", removeWithKeyboard);
   }, [open, removeTransition, selection, transition]);
+  // A text drawn under the selected scene's transform frame is still the one pressed: the frame hands the press over.
+  const textUnderPointer = (clientX: number, clientY: number) => {
+    const id = document
+      .elementsFromPoint(clientX, clientY)
+      .map((element) => element.closest<HTMLElement>("[data-overlay-id]")?.dataset.overlayId)
+      .find(Boolean);
+    return id ? edit.overlays.find((item) => item.id === id) : undefined;
+  };
   const beginSceneTransform = () => {
     if (!draft) return;
     setPast((history) => [...history.slice(-49), clone(draft)]);
@@ -1436,6 +1485,19 @@ export function VideoTimelineEditor({
         : current
     );
   };
+  // A text's time while it is dragged on the timeline: the drag's undo step is taken when it begins.
+  const changeOverlayTiming = (id: string, timing: Pick<VideoOverlay, "startFrame" | "endFrame">) =>
+    setDraft((current) => {
+      if (!current) return current;
+      const videoEdit = current.videoEdit ?? blankEdit();
+      return {
+        ...current,
+        videoEdit: {
+          ...videoEdit,
+          overlays: videoEdit.overlays.map((item) => (item.id === id ? { ...item, ...timing } : item)),
+        },
+      };
+    });
   const changeSelectedSceneTransform = (changes: Partial<TimelineScene>) => {
     if (!selectedScene) return;
     setDraft((current) =>
@@ -1503,6 +1565,9 @@ export function VideoTimelineEditor({
   useEffect(() => {
     if (!open) return;
     const handler = (event: KeyboardEvent) => {
+      // Keys typed in a field are the field's: a space, Delete or Ctrl+Z there edits the text, not the video. A key a
+      // control already handled (a timeline clip, a select) is not taken again either.
+      if (event.defaultPrevented || isEditableTarget(event.target)) return;
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "z") {
         event.preventDefault();
         if (event.shiftKey) redo();
@@ -1685,20 +1750,13 @@ export function VideoTimelineEditor({
                     className="border-border bg-card border-b p-2 lg:flex lg:items-start lg:gap-2 xl:grid xl:min-h-0 xl:grid-rows-[auto_minmax(0,1fr)] xl:overflow-hidden xl:border-r xl:border-b-0"
                     aria-label={t("workflowMedia.timeline.editingTools")}
                   >
-                    <div className="grid flex-1 grid-cols-2 gap-1 sm:grid-cols-4 xl:grid-cols-4 xl:gap-1.5">
+                    <div className="grid flex-1 grid-cols-3 gap-1 xl:gap-1.5">
                         {tool(
                           <Type className="size-4" />,
-                          t("workflowMedia.timeline.tools.headline"),
-                          t("workflowMedia.timeline.tools.headlineHint"),
-                          () => addOverlay("headline"),
-                          overlay?.type === "headline"
-                        )}
-                        {tool(
-                          <Zap className="size-4" />,
-                          t("workflowMedia.timeline.tools.cta"),
-                          t("workflowMedia.timeline.tools.ctaHint"),
-                          () => addOverlay("cta"),
-                          overlay?.type === "cta"
+                          t("workflowMedia.timeline.tools.text"),
+                          t("workflowMedia.timeline.tools.textHint"),
+                          () => setSelection({ kind: "text" }),
+                          leftTab === "text"
                         )}
                         {tool(
                           <Music2 className="size-4" />,
@@ -1720,7 +1778,7 @@ export function VideoTimelineEditor({
                         )}
                     </div>
                     <div className="border-border mt-2 h-full max-h-[calc(100dvh-13rem)] min-h-0 scroll-pb-4 overflow-y-auto overscroll-contain border-t pt-3 pr-1 xl:mt-2 xl:max-h-none">
-                      {selection?.kind === "music" ? (
+                      {leftTab === "music" ? (
                         <MusicPicker
                           tracks={tracks}
                           edit={edit}
@@ -1728,14 +1786,14 @@ export function VideoTimelineEditor({
                           onChange={updateEdit}
                           onRetry={retryMusicPreparation}
                         />
-                      ) : transition && transitionIndex !== null ? (
+                      ) : leftTab === "transition" && transition && transitionIndex !== null ? (
                         <TransitionPicker
                           scene={transition}
                           sceneNumber={transitionIndex + 1}
                           onChange={changeTransition}
                         />
                       ) : (
-                        <OptionPickerEmpty />
+                        <TextTemplatePicker onAdd={addTextTemplate} full={textsFull} />
                       )}
                     </div>
                   </aside>
@@ -1795,6 +1853,12 @@ export function VideoTimelineEditor({
                             config={active}
                             onBegin={beginSceneTransform}
                             onChange={changeSelectedSceneTransform}
+                            onPressText={(clientX, clientY) => {
+                              const text = textUnderPointer(clientX, clientY);
+                              if (!text) return false;
+                              startTextDrag(text, clientX, clientY);
+                              return true;
+                            }}
                           />
                         )}
                       </div>
@@ -1933,6 +1997,8 @@ export function VideoTimelineEditor({
                     onBeginSceneTrim={beginTimelineSceneTrim}
                     onChangeSceneTrim={changeTimelineSceneTrim}
                     onChangeTransition={assignTransition}
+                    onBeginTextTiming={beginTimelineSceneTrim}
+                    onChangeTextTiming={changeOverlayTiming}
                   />
                 </section>
               </div>
@@ -1954,18 +2020,6 @@ function EmptyInspector() {
       <h2 className="text-foreground mt-3 text-base font-semibold">{t("workflowMedia.timeline.selectElement")}</h2>
       <p className="text-muted-foreground mt-1.5 text-sm leading-6">
         {t("workflowMedia.timeline.selectElementHint")}
-      </p>
-    </div>
-  );
-}
-
-function OptionPickerEmpty() {
-  const { t } = useTranslation("common");
-  return (
-    <div className="flex min-h-48 flex-col justify-center px-3 text-center">
-      <h2 className="text-foreground text-base font-semibold">{t("workflowMedia.timeline.chooseOption")}</h2>
-      <p className="text-muted-foreground mt-1.5 text-sm leading-6">
-        {t("workflowMedia.timeline.chooseOptionHint")}
       </p>
     </div>
   );
@@ -2325,6 +2379,23 @@ function Range({
     </label>
   );
 }
+/** A colour of a text, as the `#RRGGBB` the composition and the server take. */
+function ColorField({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
+  return (
+    <label className="block space-y-2 text-sm font-medium">
+      <span className="block">{label}</span>
+      <span className="border-input bg-background flex h-10 items-center gap-2 rounded-lg border px-2">
+        <input
+          type="color"
+          value={value}
+          onChange={(event) => onChange(event.target.value.toUpperCase())}
+          className="size-7 shrink-0 cursor-pointer rounded-md border-0 bg-transparent p-0"
+        />
+        <span className="text-muted-foreground font-mono text-xs uppercase">{value}</span>
+      </span>
+    </label>
+  );
+}
 function OverlayInspector({
   overlay,
   onChange,
@@ -2339,7 +2410,7 @@ function OverlayInspector({
     <div className="space-y-5">
       <Title
         icon={<Type />}
-        name={overlay.type === "cta" ? t("workflowMedia.timeline.overlay.callToAction") : t("workflowMedia.timeline.tools.headline")}
+        name={t("workflowMedia.timeline.tools.text")}
         description={t("workflowMedia.timeline.overlay.description")}
       />
       <label className="block space-y-2 text-sm font-medium">
@@ -2351,6 +2422,49 @@ function OverlayInspector({
           className="border-input bg-background focus-visible:ring-ring min-h-24 w-full rounded-lg border p-3 text-sm font-normal outline-none focus-visible:ring-2"
         />
       </label>
+      <label className="block space-y-2 text-sm font-medium">
+        {t("workflowMedia.timeline.overlay.animation")}
+        <Select
+          value={overlay.animation ?? "fade"}
+          onValueChange={(value) => onChange({ animation: value as VideoOverlay["animation"] })}
+        >
+          <SelectTrigger className="border-input bg-background text-foreground h-10 w-full font-normal">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {TEXT_ANIMATIONS.map((animation) => (
+              <SelectItem key={animation} value={animation}>
+                {t(`workflowMedia.timeline.textAnimations.${animation}`)}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </label>
+      <div className="grid grid-cols-2 gap-3">
+        <ColorField
+          label={t("workflowMedia.timeline.overlay.textColor")}
+          value={overlay.textColor}
+          onChange={(textColor) => onChange({ textColor })}
+        />
+        <ColorField
+          label={
+            overlay.animation === "highlight"
+              ? t("workflowMedia.timeline.overlay.markerColor")
+              : t("workflowMedia.timeline.overlay.backgroundColor")
+          }
+          value={overlay.backgroundColor}
+          onChange={(backgroundColor) => onChange({ backgroundColor })}
+        />
+      </div>
+      <Range
+        label={t("workflowMedia.timeline.overlay.size")}
+        value={Math.round(overlay.fontScale * 1000)}
+        min={20}
+        max={200}
+        step={5}
+        display={`${Math.round(overlay.fontScale * 1000) / 10}%`}
+        onChange={(value) => onChange({ fontScale: value / 1000 })}
+      />
       <div className="grid grid-cols-2 gap-3">
         <NumberField
           label={t("workflowConfig.motion.xPosition")}
@@ -2367,18 +2481,21 @@ function OverlayInspector({
       </div>
       <label className="block space-y-2 text-sm font-medium">
         {t("workflowMedia.timeline.overlay.style")}
-        <select
+        <Select
           value={overlay.preset}
-          onChange={(event) => onChange({ preset: event.target.value as VideoOverlay["preset"] })}
-          className="border-input bg-background h-10 w-full rounded-lg border px-3 text-sm font-normal"
+          onValueChange={(value) => onChange({ preset: value as VideoOverlay["preset"] })}
         >
-          <option value="clean">{t("workflowMedia.timeline.overlay.presets.clean")}</option>
-          <option value="bold">{t("workflowMedia.timeline.overlay.presets.bold")}</option>
-          <option value="minimal">{t("workflowMedia.timeline.overlay.presets.minimal")}</option>
-          <option value="solid">{t("workflowMedia.timeline.overlay.presets.solid")}</option>
-          <option value="pill">{t("workflowMedia.timeline.overlay.presets.pill")}</option>
-          <option value="outline">{t("workflowMedia.timeline.overlay.presets.outline")}</option>
-        </select>
+          <SelectTrigger className="border-input bg-background text-foreground h-10 w-full font-normal">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {OVERLAY_PRESETS.map((preset) => (
+              <SelectItem key={preset} value={preset}>
+                {t(`workflowMedia.timeline.overlay.presets.${preset}`)}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </label>
       <Button type="button" variant="destructive" size="sm" onClick={onDelete}>
         <Trash2 />
@@ -2864,6 +2981,8 @@ function Timeline({
   onBeginSceneTrim,
   onChangeSceneTrim,
   onChangeTransition,
+  onBeginTextTiming,
+  onChangeTextTiming,
 }: {
   scenes: TimelineScene[];
   assets: MockupAsset[];
@@ -2878,6 +2997,8 @@ function Timeline({
   onBeginSceneTrim: () => void;
   onChangeSceneTrim: (sceneIndex: number, changes: Partial<TimelineScene>) => void;
   onChangeTransition: (sceneIndex: number, transition: VideoTransition) => void;
+  onBeginTextTiming: () => void;
+  onChangeTextTiming: (id: string, timing: Pick<VideoOverlay, "startFrame" | "endFrame">) => void;
 }) {
   const { t } = useTranslation("common");
   const trimGesture = useRef<{
@@ -3374,11 +3495,12 @@ function Timeline({
                     }
                     style={{
                       left: `${(boundaryFrame / Math.max(1, totalFrames)) * 100}%`,
-                      width: hasTransition
-                        ? `max(2rem, ${(frames / Math.max(1, totalFrames)) * 100}%)`
-                        : "4rem",
+                      // A transition shows its name, so it is as wide as the name needs, and at least as long as it lasts.
+                      ...(hasTransition
+                        ? { minWidth: `max(2rem, ${(frames / Math.max(1, totalFrames)) * 100}%)` }
+                        : { width: "4rem" }),
                     }}
-                    className={`focus-visible:ring-ring absolute top-1/2 ${hasTransition || isDragTarget ? "z-[25]" : "z-[15]"} grid h-8 -translate-x-1/2 -translate-y-1/2 place-items-center overflow-hidden rounded-md border transition-[background-color,border-color,box-shadow] focus-visible:ring-2 focus-visible:outline-none ${
+                    className={`focus-visible:ring-ring absolute top-1/2 ${hasTransition || isDragTarget ? "z-[25]" : "z-[15]"} flex h-8 max-w-36 -translate-x-1/2 -translate-y-1/2 items-center justify-center gap-1 overflow-hidden rounded-md border px-2 transition-[background-color,border-color,box-shadow] focus-visible:ring-2 focus-visible:outline-none ${
                       isDragTarget
                         ? "border-primary bg-primary/25 text-primary ring-primary/20 shadow-sm ring-4"
                         : hasTransition && selectedBoundary
@@ -3392,8 +3514,13 @@ function Timeline({
                       <span className="pointer-events-none absolute inset-0 bg-[repeating-linear-gradient(135deg,transparent_0,transparent_5px,rgba(255,255,255,0.16)_5px,rgba(255,255,255,0.16)_7px)]" />
                     ) : null}
                     {hasTransition || isDragTarget ? (
-                      <Zap aria-hidden="true" className="relative size-3.5" />
+                      <Zap aria-hidden="true" className="relative size-3.5 shrink-0" />
                     ) : null}
+                    {hasTransition && (
+                      <span aria-hidden="true" className="relative truncate text-[11px] leading-none font-semibold">
+                        {label}
+                      </span>
+                    )}
                   </button>
                 );
               })}
@@ -3410,22 +3537,15 @@ function Timeline({
               className="sr-only"
             />
           </div>
-          <div className="border-border bg-background relative h-8 rounded-lg border">
-            {edit.overlays.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => onSelect({ kind: "overlay", id: item.id })}
-                style={{
-                  left: `${(item.startFrame / totalFrames) * 100}%`,
-                  width: `${Math.max(2, ((item.endFrame - item.startFrame) / totalFrames) * 100)}%`,
-                }}
-                className={`focus-visible:ring-ring absolute top-1 z-10 h-6 truncate rounded-md px-2 text-left text-[10px] font-semibold focus-visible:ring-2 ${selection?.kind === "overlay" && selection.id === item.id ? "bg-secondary text-secondary-foreground" : "text-secondary-foreground bg-violet-600"}`}
-              >
-                {item.type === "cta" ? t("workflowMedia.timeline.tools.cta") : t("workflowMedia.timeline.tools.headline")}
-              </button>
-            ))}
-          </div>
+          <TextTrack
+            overlays={edit.overlays}
+            totalFrames={totalFrames}
+            playhead={playhead}
+            selectedId={selection?.kind === "overlay" ? selection.id : null}
+            onSelect={(id) => onSelect({ kind: "overlay", id })}
+            onBegin={onBeginTextTiming}
+            onChange={onChangeTextTiming}
+          />
           <button
             type="button"
             onClick={() => onSelect({ kind: "music" })}

@@ -12,19 +12,22 @@ const QUOTA_ICONS: Record<string, ComponentType<{ className?: string }>> = {
   storage: HardDrive,
 };
 
+const SELLER_HIDDEN_QUOTAS = new Set(["image_generation", "storage"]);
+
 type UsageQuotaCardsProps = {
   quotas: UsageQuota[];
 };
 
 export const UsageQuotaCards = ({ quotas }: UsageQuotaCardsProps) => {
   const { t } = useTranslation("common");
-  if (quotas.length === 0) {
+  const visibleQuotas = quotas.filter((quota) => !SELLER_HIDDEN_QUOTAS.has(quota.quotaCode));
+  if (visibleQuotas.length === 0) {
     return null;
   }
 
   return (
     <div className="grid gap-4 sm:grid-cols-3">
-      {quotas.map((quota) => {
+      {visibleQuotas.map((quota) => {
         const Icon = QUOTA_ICONS[quota.quotaCode] ?? ImageIcon;
         return (
           <Card key={quota.quotaCode} className="max-md:py-3">

@@ -16,11 +16,15 @@ import {
   cardColor,
   groupMockupColors,
   groupMockupSides,
+  type MockupCard,
+  sideOfTemplate,
   slotSide,
+  templateForView,
   templateSidesIndex,
   viewOrder,
 } from "@/helpers/mockup-sides";
 import { mockupViewLabel, withViewTemplates } from "@/helpers/mockup-template";
+import { leadOf } from "@/helpers/wrap-places";
 import { useMockupTemplates } from "@/hooks/queries/use-mockup-templates";
 import type {
   GenerateAllMockupsResult,
@@ -72,6 +76,14 @@ export const MockupResultsGrid = ({
   // Every card has the same rows, so their names and edit buttons line up across the row.
   const showColorRow = groups.some((group) => group.colors.length > 1 || Boolean(cardColor(group.colors[0])));
   const templatesById = new Map(withViewTemplates(templates ?? []).map((item) => [item.id, item]));
+  // A mug's photos are named by their place on it.
+  const sideLabel = (view: MockupView, mainId: string | null | undefined) => {
+    const main = mainId ? templatesById.get(mainId) : undefined;
+    return mockupViewLabel(view, main ? templateForView(main, view) : null);
+  };
+  // A card starts on its front; a mug's on the photo that shows its handle.
+  const leadSide = (card: MockupCard) =>
+    leadOf(card.sides.map((side) => ({ side, place: sideOfTemplate(sidesIndex, side.image.mockupTemplateId)?.place })))?.side ?? card.sides[0];
   const photoOf = (templateId: string) => {
     const photo = templatesById.get(templateId);
     return photo?.previewImageUrl ?? photo?.baseImageUrl ?? null;
@@ -109,7 +121,7 @@ export const MockupResultsGrid = ({
     const main = side ? templatesById.get(side.mainId) : undefined;
     const partly = cards.some((card) => card.key === key);
     const sides = partly
-      ? ` · ${items.map((item) => mockupViewLabel(item.side?.view ?? "front")).join(", ")}`
+      ? ` · ${items.map((item) => sideLabel(item.side?.view ?? "front", item.side?.mainId)).join(", ")}`
       : "";
     return `${productNameById.get(slot.productId) ?? t("batchJobs.mockups.product")} · ${main?.name ?? slot.templateName}${sides}`;
   };
@@ -146,27 +158,29 @@ export const MockupResultsGrid = ({
             const card =
               group.colors.find((item) => item.key === shownColors[group.key]) ?? group.colors[0];
             const shown =
-              card.sides.find((side) => side.view === shownViews[card.key]) ?? card.sides[0];
+              card.sides.find((side) => side.view === shownViews[card.key]) ?? leadSide(card);
             const mockupImage = shown.image;
             const imageIndex = result.images.findIndex((item) => item.id === mockupImage.id);
             const productName = productNameById.get(mockupImage.productId) ?? t("batchJobs.mockups.product");
             const removedSides = removedOnCard(card.key);
+            const cardMainId = slotSide(mockupImage.productId, mockupImage.slotKey, sidesIndex)?.mainId;
             const sideName =
               card.sides.length + removedSides.length > 1
-                ? ` (${mockupViewLabel(shown.view).toLowerCase()})`
+                ? ` (${sideLabel(shown.view, cardMainId).toLowerCase()})`
                 : "";
             const stripSides = [
               ...card.sides.map((side) => ({
                 view: side.view,
                 thumbnail: side.image.mockupImageUrl,
+                title: sideLabel(side.view, cardMainId),
               })),
               ...removedSides.map(({ slot, view }) => ({
                 view,
                 thumbnail: pictureOf(slot),
                 removed: true,
                 title: onRestore
-                  ? t("batchJobs.mockups.removedRestorable", { side: mockupViewLabel(view) })
-                  : t("batchJobs.mockups.removedSide", { side: mockupViewLabel(view) }),
+                  ? t("batchJobs.mockups.removedRestorable", { side: sideLabel(view, cardMainId) })
+                  : t("batchJobs.mockups.removedSide", { side: sideLabel(view, cardMainId) }),
               })),
             ].sort((a, b) => viewOrder(a.view) - viewOrder(b.view));
             const chooseSide = (view: MockupView) => {

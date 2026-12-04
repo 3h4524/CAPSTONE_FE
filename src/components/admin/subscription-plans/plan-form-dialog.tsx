@@ -47,9 +47,9 @@ type PlanFormDialogProps = {
   onClose: () => void;
 };
 
-const chargedVnd = (priceUsd: number | undefined, rate: number | null, t: TFunction) =>
+const chargedVnd = (priceUsd: number | undefined, rate: number | null, t: TFunction, language: string) =>
   rate !== null && typeof priceUsd === "number" && Number.isFinite(priceUsd)
-    ? t("admin.plans.form.chargedViaPayos", { amount: formatVnd(usdToVnd(priceUsd, rate)) })
+    ? t("admin.plans.form.chargedViaPayos", { amount: formatVnd(usdToVnd(priceUsd, rate), language) })
     : null;
 
 // The old quota columns and the API key, white-label and priority support switches are kept as they
@@ -60,6 +60,7 @@ const EMPTY_VALUES: SubscriptionPlanFormValues = {
   description: "",
   monthlyPriceUsd: 0,
   annualPriceUsd: undefined,
+  annualDiscountPercent: undefined,
   monthlyPriceVnd: 0,
   annualPriceVnd: undefined,
   maxBatchSize: 100,
@@ -84,6 +85,10 @@ const toFormValues = (plan: AdminSubscriptionPlan | null): SubscriptionPlanFormV
         description: plan.description ?? "",
         monthlyPriceUsd: plan.monthlyPriceUsd,
         annualPriceUsd: plan.annualPriceUsd ?? undefined,
+        annualDiscountPercent:
+          plan.annualPriceUsd !== null && plan.monthlyPriceUsd > 0
+            ? Math.round((1 - plan.annualPriceUsd / (plan.monthlyPriceUsd * 12)) * 1000) / 10
+            : undefined,
         monthlyPriceVnd: plan.monthlyPriceVnd,
         annualPriceVnd: plan.annualPriceVnd ?? undefined,
         maxBatchSize: plan.maxBatchSize,
@@ -101,7 +106,7 @@ const toFormValues = (plan: AdminSubscriptionPlan | null): SubscriptionPlanFormV
     : EMPTY_VALUES;
 
 export function PlanFormDialog({ open, plan, usdToVndRate, plans, onClose }: PlanFormDialogProps) {
-  const { t } = useTranslation("common");
+  const { t, i18n } = useTranslation("common");
   const isEditing = plan !== null;
   // A new plan's features come from the catalog, as the Admin set it up.
   const { data: catalog = [] } = useAdminFeatures();
@@ -125,8 +130,19 @@ export function PlanFormDialog({ open, plan, usdToVndRate, plans, onClose }: Pla
     control,
     name: ["monthlyPriceUsd", "annualPriceUsd"],
   });
-  const monthlyCharged = chargedVnd(monthlyPriceUsd, usdToVndRate, t);
-  const annualCharged = chargedVnd(annualPriceUsd, usdToVndRate, t);
+  const annualDiscountPercent = useWatch({ control, name: "annualDiscountPercent" });
+  const monthlyCharged = chargedVnd(monthlyPriceUsd, usdToVndRate, t, i18n.language);
+  const annualCharged = chargedVnd(annualPriceUsd, usdToVndRate, t, i18n.language);
+
+  const applyAnnualDiscount = (monthlyUsd: number, discountPercent: number | undefined) => {
+    if (!Number.isFinite(monthlyUsd) || monthlyUsd < 0 || discountPercent === undefined || !Number.isFinite(discountPercent)) return;
+    const annualUsd = Math.round(monthlyUsd * 12 * (1 - discountPercent / 100) * 100) / 100;
+    setValue("annualPriceUsd", annualUsd, { shouldValidate: true, shouldDirty: true });
+    if (usdToVndRate !== null) {
+      const annualVnd = usdToVnd(annualUsd, usdToVndRate);
+      setValue("annualPriceVnd", annualVnd, { shouldValidate: true, shouldDirty: true });
+    }
+  };
 
   useEffect(() => {
     if (open) {
@@ -145,7 +161,7 @@ export function PlanFormDialog({ open, plan, usdToVndRate, plans, onClose }: Pla
   const picksValid = picksAreValid(picks);
 
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const submit = handleSubmit(({ tier, features, monthlyPriceVnd: _monthlyPriceVnd, annualPriceVnd: _annualPriceVnd, ...values }) => {
+  const submit = handleSubmit(({ tier, features, monthlyPriceVnd: _monthlyPriceVnd, annualPriceVnd: _annualPriceVnd, annualDiscountPercent: _annualDiscountPercent, ...values }) => {
     const annualPriceUsd = values.annualPriceUsd ?? null;
     const description = values.description?.trim() ? values.description.trim() : null;
 
@@ -219,10 +235,14 @@ export function PlanFormDialog({ open, plan, usdToVndRate, plans, onClose }: Pla
                     isEditing={isEditing}
                     monthlyError={errors.monthlyPriceUsd?.message}
                     annualError={errors.annualPriceUsd?.message}
+                    annualDiscountError={errors.annualDiscountPercent?.message}
                     monthlyInvalid={Boolean(errors.monthlyPriceUsd)}
                     annualInvalid={Boolean(errors.annualPriceUsd)}
                     monthlyCharged={monthlyCharged}
                     annualCharged={annualCharged}
+                    monthlyPriceUsd={monthlyPriceUsd}
+                    annualDiscountPercent={annualDiscountPercent}
+                    applyAnnualDiscount={applyAnnualDiscount}
                   />
                 ) : (
                   <div className="grid gap-4 sm:grid-cols-2">
@@ -234,7 +254,10 @@ export function PlanFormDialog({ open, plan, usdToVndRate, plans, onClose }: Pla
                         min={0}
                         placeholder={t("admin.plans.form.monthlyPlaceholder")}
                         aria-invalid={Boolean(errors.monthlyPriceUsd)}
-                        {...register("monthlyPriceUsd", { valueAsNumber: true })}
+                        {...register("monthlyPriceUsd", {
+                          valueAsNumber: true,
+                          onChange: (event) => applyAnnualDiscount(Number(event.target.value), annualDiscountPercent),
+                        })}
                       />
                       {monthlyCharged && <p className="text-ink-400 mt-1 text-[11px]">{monthlyCharged}</p>}
                     </Field>
@@ -243,6 +266,21 @@ export function PlanFormDialog({ open, plan, usdToVndRate, plans, onClose }: Pla
                         {t("admin.plans.form.priceAppliesNote")}
                       </p>
                     )}
+                    <Field label={t("admin.plans.form.annualDiscountPercent")} htmlFor="plan-annual-discount" error={errors.annualDiscountPercent?.message}>
+                      <Input
+                        id="plan-annual-discount"
+                        type="number"
+                        step="1"
+                        min={0}
+                        max={100}
+                        placeholder="10"
+                        {...register("annualDiscountPercent", {
+                          setValueAs: (value) => (value === "" ? undefined : Number(value)),
+                          onChange: (event) => applyAnnualDiscount(Number(monthlyPriceUsd), event.target.value === "" ? undefined : Number(event.target.value)),
+                        })}
+                      />
+                      <p className="text-ink-400 mt-1 text-[11px]">{t("admin.plans.form.annualDiscountHint")}</p>
+                    </Field>
                     <Field label={t("admin.plans.form.annualPriceUsd")} htmlFor="plan-annual-price" error={errors.annualPriceUsd?.message}>
                       <Input
                         id="plan-annual-price"
@@ -323,10 +361,14 @@ function VndPriceSection({
   isEditing,
   monthlyError,
   annualError,
+  annualDiscountError,
   monthlyInvalid,
   annualInvalid,
   monthlyCharged,
   annualCharged,
+  monthlyPriceUsd,
+  annualDiscountPercent,
+  applyAnnualDiscount,
 }: {
   rate: number;
   register: ReturnType<typeof useForm<SubscriptionPlanFormValues>>["register"];
@@ -334,10 +376,14 @@ function VndPriceSection({
   isEditing: boolean;
   monthlyError?: string;
   annualError?: string;
+  annualDiscountError?: string;
   monthlyInvalid: boolean;
   annualInvalid: boolean;
   monthlyCharged: string | null;
   annualCharged: string | null;
+  monthlyPriceUsd: number;
+  annualDiscountPercent?: number;
+  applyAnnualDiscount: (monthlyUsd: number, discountPercent: number | undefined) => void;
 }) {
   const { t } = useTranslation("common");
   return (
@@ -355,10 +401,12 @@ function VndPriceSection({
             onChange: (event) => {
               const value = event.target.value;
               const vnd = value === "" ? Number.NaN : Number(value);
-              setValue("monthlyPriceUsd", Number.isNaN(vnd) ? Number.NaN : vndToUsd(vnd, rate), {
+              const monthlyUsd = Number.isNaN(vnd) ? Number.NaN : vndToUsd(vnd, rate);
+              setValue("monthlyPriceUsd", monthlyUsd, {
                 shouldValidate: true,
                 shouldDirty: true,
               });
+              if (!Number.isNaN(monthlyUsd)) applyAnnualDiscount(monthlyUsd, annualDiscountPercent);
             },
           })}
         />
@@ -369,6 +417,22 @@ function VndPriceSection({
           {t("admin.plans.form.priceAppliesNote")}
         </p>
       )}
+      <Field label={t("admin.plans.form.annualDiscountPercent")} htmlFor="plan-annual-discount" error={annualDiscountError}>
+        <Input
+          id="plan-annual-discount"
+          type="number"
+          step="1"
+          min={0}
+          max={100}
+          placeholder="10"
+          aria-invalid={annualDiscountPercent !== undefined && (annualDiscountPercent < 0 || annualDiscountPercent > 100)}
+          {...register("annualDiscountPercent", {
+            setValueAs: (v) => (v === "" ? undefined : Number(v)),
+            onChange: (event) => applyAnnualDiscount(monthlyPriceUsd, event.target.value === "" ? undefined : Number(event.target.value)),
+          })}
+        />
+        <p className="text-ink-400 mt-1 text-[11px]">{t("admin.plans.form.annualDiscountHint")}</p>
+      </Field>
       <Field label={t("admin.plans.form.annualPriceVnd")} htmlFor="plan-annual-price" error={annualError}>
         <Input
           id="plan-annual-price"

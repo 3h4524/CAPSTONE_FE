@@ -1,9 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { ArrowRight, Compass } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
+import { AppLink as Link } from "@/components/commons/layout/app-link";
 import { OpportunityRow } from "@/components/dashboard/opportunity-row";
 import { Button } from "@/components/ui/button";
 import {

@@ -1,9 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { AlertTriangle, ArrowRight, CheckCircle2, Gauge } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
+import { AppLink as Link } from "@/components/commons/layout/app-link";
 import { AllowanceMeter } from "@/components/dashboard/allowance-meter";
 import { Card } from "@/components/ui/card";
 import { allowanceResetLine, orderAllowances, remaining } from "@/helpers/allowance";

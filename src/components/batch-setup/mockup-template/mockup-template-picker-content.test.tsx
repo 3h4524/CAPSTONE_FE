@@ -102,6 +102,63 @@ describe("MockupTemplatePickerContent for Printify", () => {
     expect(shirt.printAreaConfig).toBe(before);
   });
 
+  it("moves the design on the back apart from the front, and leaves the sides not moved to the template", async () => {
+    const back = buildMockupTemplate({
+      id: "shirt-back",
+      name: "Bella Canvas 3001 - Back",
+      productType: "tshirt",
+      printAreaConfig: '{"x":100,"y":80,"width":200,"height":200,"view":"back"}',
+    });
+    const onApply = vi.fn();
+    render(
+      <MockupTemplatePickerContent
+        templates={[{ ...shirt, views: [back] }]}
+        initialIds={["shirt"]}
+        pending={false}
+        onApply={onApply}
+        onClose={vi.fn()}
+        printifyOnly
+      />
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: `Edit the mock-up on ${shirt.name}` }));
+    await userEvent.click(screen.getByRole("tab", { name: "Back" }));
+    await userEvent.click(screen.getByRole("button", { name: "Move design" }));
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(screen.getByText("Custom position in this workflow")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Apply mock-ups" }));
+    expect(onApply.mock.calls[0][3]).toEqual({ "shirt-back": { x: 120, y: 130, width: 100, height: 100, rotation: 0 } });
+
+    // Put back where the template has it, nothing is kept for it.
+    await userEvent.click(screen.getByRole("button", { name: `Edit the mock-up on ${shirt.name}` }));
+    await userEvent.click(screen.getByRole("tab", { name: "Back" }));
+    await userEvent.click(screen.getByRole("button", { name: "Template’s position" }));
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await userEvent.click(screen.getByRole("button", { name: "Apply mock-ups" }));
+    expect(onApply.mock.calls[1][3]).toEqual({});
+  });
+
+  it("drops the positions of every side of a template that is unticked", async () => {
+    const back = buildMockupTemplate({ id: "shirt-back", printAreaConfig: '{"x":100,"y":80,"width":200,"height":200,"view":"back"}' });
+    const moved = { x: 1, y: 2, width: 30, height: 40, rotation: 0 };
+    const onApply = vi.fn();
+    render(
+      <MockupTemplatePickerContent
+        templates={[{ ...shirt, views: [back] }, hoodie]}
+        initialIds={["shirt", "hoodie"]}
+        initialTemplatePlacements={{ shirt: moved, "shirt-back": moved, hoodie: moved }}
+        pending={false}
+        onApply={onApply}
+        onClose={vi.fn()}
+        printifyOnly
+      />
+    );
+
+    await userEvent.click(screen.getByRole("checkbox", { name: shirt.name }));
+    await userEvent.click(screen.getByRole("button", { name: "Apply mock-ups" }));
+    expect(onApply.mock.calls[0][3]).toEqual({ hoodie: moved });
+  });
+
   it("sets the garment colors and each one's background in the same form", async () => {
     const onApply = renderPicker();
 

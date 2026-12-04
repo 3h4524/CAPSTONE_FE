@@ -1,4 +1,3 @@
-import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
 import {
   ArrowRight,
@@ -14,6 +13,7 @@ import {
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
+import { AppLink as Link } from "@/components/commons/layout/app-link";
 import { Card } from "@/components/ui/card";
 import { PIPELINE_STAGE_LABELS, REVIEW_STAGES } from "@/constants/seller-dashboard";
 import { countInProgress } from "@/helpers/seller-dashboard";

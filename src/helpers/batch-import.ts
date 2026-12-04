@@ -28,6 +28,12 @@ const productTypeAliases: Record<string, ProductType> = {
   poster: "poster",
   totebag: "tote_bag",
   phonecase: "phone_case",
+  cap: "cap",
+  printedcap: "cap",
+  truckerhat: "cap",
+  truckercap: "cap",
+  embroideredcap: "cap",
+  embroideredhat: "cap",
 };
 
 /**

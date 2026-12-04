@@ -24,8 +24,10 @@ import {
   type TemplateColors,
 } from "@/helpers/garment-colors";
 import { backgroundKeys, backgroundsFor, type TemplateBackgrounds } from "@/helpers/mockup-backgrounds";
-import { MAX_MOCKUP_SELECTION, productTypeLabel, templatePlacementOf } from "@/helpers/mockup-template";
-import type { MockupTemplate, TemplatePlacements } from "@/types/mockup-templates";
+import { MAX_MOCKUP_SELECTION, productTypeLabel, templatePlacementOf, withViewTemplates } from "@/helpers/mockup-template";
+import { defaultWrap } from "@/helpers/wrap-layout";
+import { wrapPhotos } from "@/helpers/wrap-places";
+import type { MockupTemplate, TemplatePlacements, TemplateWraps } from "@/types/mockup-templates";
 
 type MockupTemplatePickerContentProps = {
   templates: MockupTemplate[];
@@ -36,14 +38,16 @@ type MockupTemplatePickerContentProps = {
   initialTemplateColors?: TemplateColors;
   /** Backgrounds picked per template, keyed by template id and then by garment color. */
   initialTemplateBackgrounds?: TemplateBackgrounds;
-  /** Where this workflow puts the design on a template, keyed by template id. */
+  /** Where this workflow puts the design on a template or on one of its other sides, keyed by that photo's template id. */
   initialTemplatePlacements?: TemplatePlacements;
+  /** The places each round product's template is printed on, keyed by template id. */
+  initialTemplateWraps?: TemplateWraps;
   pending: boolean;
   /** Product types in the batch job (lowercase) with how many products each has. */
   productTypeCounts?: Record<string, number>;
   /** A generated design shown inside each template's print area in the preview. */
   sampleDesignUrl?: string | null;
-  onApply: (selectedIds: string[], templateColors: TemplateColors, templateBackgrounds: TemplateBackgrounds, templatePlacements: TemplatePlacements) => void;
+  onApply: (selectedIds: string[], templateColors: TemplateColors, templateBackgrounds: TemplateBackgrounds, templatePlacements: TemplatePlacements, templatePlaces: TemplateWraps) => void;
   onClose: () => void;
   /**
    * The mock-ups are for a Printify product: only templates linked to Printify are offered, one per product type
@@ -59,6 +63,7 @@ export const MockupTemplatePickerContent = ({
   initialTemplateColors,
   initialTemplateBackgrounds = {},
   initialTemplatePlacements = {},
+  initialTemplateWraps = {},
   pending,
   productTypeCounts,
   sampleDesignUrl,
@@ -102,6 +107,7 @@ export const MockupTemplatePickerContent = ({
   const [draftBackgrounds, setDraftBackgrounds] = useState<TemplateBackgrounds>(initialTemplateBackgrounds);
   // Kept on the workflow, never on the template: a system template is shared with every seller.
   const [draftPlacements, setDraftPlacements] = useState<TemplatePlacements>(initialTemplatePlacements);
+  const [draftWraps, setDraftWraps] = useState<TemplateWraps>(initialTemplateWraps);
   const [placingId, setPlacingId] = useState<string | null>(null);
   const [focusedId, setFocusedId] = useState<string | null>(null);
   // The garment color each template is shown in. The preview and the background choice both follow it, so
@@ -110,6 +116,10 @@ export const MockupTemplatePickerContent = ({
   const showColor = (templateId: string, hex: string) => setShownColors((previous) => ({ ...previous, [templateId]: hex }));
   // The template being edited stays set while its dialog closes, so the form does not flash empty.
   const [editing, setEditing] = useState<{ template: MockupTemplate; open: boolean } | null>(null);
+  // The positions of a template and of its other sides, each kept by its own photo.
+  const placementsOf = (template: MockupTemplate): TemplatePlacements =>
+    Object.fromEntries(withViewTemplates([template]).flatMap(({ id }) => (draftPlacements[id] ? [[id, draftPlacements[id]]] : [])));
+  const isMoved = (template: MockupTemplate) => Object.keys(placementsOf(template)).length > 0;
   const tooMany = draftIds.length > MAX_MOCKUP_SELECTION;
 
   // The colors a template starts in when it is ticked: the one its garment already has.
@@ -194,17 +204,20 @@ export const MockupTemplatePickerContent = ({
           .map((template) => [template.id, backgroundsFor(draftBackgrounds[template.id], backgroundKeysOf(template))] as const)
           .filter(([, backgrounds]) => Object.keys(backgrounds).length > 0)
       ),
-      Object.fromEntries(Object.entries(draftPlacements).filter(([id]) => draftIds.includes(id)))
+      Object.assign({}, ...templates.filter((template) => draftIds.includes(template.id)).map(placementsOf)) as TemplatePlacements,
+      Object.fromEntries(Object.entries(draftWraps).filter(([id]) => draftIds.includes(id)))
     );
 
-  const savePlacement = (templateId: string, { placement, colors, backgrounds, shownColor }: MockupPlacementChoice) => {
+  const savePlacement = (template: MockupTemplate, { placements, wrap, colors, backgrounds, shownColor }: MockupPlacementChoice) => {
+    const templateId = template.id;
     // The pencil is on every template: one set up before it was ticked is meant to be used. Ticked first, so the colors
     // chosen in the form are the ones it keeps.
     if (!draftIds.includes(templateId)) toggleId(templateId);
     setDraftPlacements((previous) => {
-      const { [templateId]: _replaced, ...others } = previous;
-      return placement ? { ...others, [templateId]: placement } : others;
+      const photoIds = withViewTemplates([template]).map((photo) => photo.id);
+      return { ...Object.fromEntries(Object.entries(previous).filter(([id]) => !photoIds.includes(id))), ...placements };
     });
+    if (wrap) setDraftWraps((previous) => ({ ...previous, [templateId]: wrap }));
     setDraftColors((previous) => ({ ...previous, [templateId]: colors }));
     setDraftBackgrounds((previous) => ({ ...previous, [templateId]: backgrounds }));
     if (shownColor) showColor(templateId, shownColor);
@@ -253,7 +266,7 @@ export const MockupTemplatePickerContent = ({
                     const ownColor = template.printify ? undefined : defaultTemplateColors(template)[0];
                     // The seller's own template is edited itself. A system one is shared, so its pencil moves the design
                     // for this workflow alone; so does an own one already moved here, to be able to move it back.
-                    const editsTemplate = template.isMine && !draftPlacements[template.id];
+                    const editsTemplate = template.isMine && !isMoved(template);
                     const canEdit = editsTemplate || templatePlacementOf(template) !== null;
                     return (
                       <div key={template.id} className="flex flex-col gap-2">
@@ -270,9 +283,10 @@ export const MockupTemplatePickerContent = ({
                               <p className="text-muted-foreground mt-1 truncate pl-1 text-xs">
                                 Printify · {template.printify.blueprintTitle}
                                 {template.printify.printProviderTitle ? ` · ${template.printify.printProviderTitle}` : ""}
+                                {template.printify.embroidered ? ` · ${t("mockups.embroideredTag")}` : ""}
                               </p>
                             )}
-                            {draftPlacements[template.id] && (
+                            {isMoved(template) && wrapPhotos(template).length === 0 && (
                               <p className="text-muted-foreground mt-1 pl-1 text-xs">{t("batchSetup.mockup.placementMoved")}</p>
                             )}
                           </div>
@@ -360,7 +374,8 @@ export const MockupTemplatePickerContent = ({
             template={focusedTemplate}
             colors={focusedTemplate ? (draftColors[focusedTemplate.id] ?? []) : []}
             backgrounds={focusedTemplate?.allowBackground ? draftBackgrounds[focusedTemplate.id] : undefined}
-            placement={focusedTemplate ? draftPlacements[focusedTemplate.id] : undefined}
+            placements={draftPlacements}
+            wrap={focusedTemplate && wrapPhotos(focusedTemplate).length > 0 ? (draftWraps[focusedTemplate.id] ?? defaultWrap(wrapPhotos(focusedTemplate))) : undefined}
             designUrl={sampleDesignUrl}
             shownColor={focusedTemplate ? shownColorOf(focusedTemplate) : undefined}
             onShowColor={(hex) => focusedTemplate && showColor(focusedTemplate.id, hex)}
@@ -413,12 +428,13 @@ export const MockupTemplatePickerContent = ({
         <MockupPlacementDialog
           key={placingTemplate.id}
           template={placingTemplate}
-          placement={draftPlacements[placingTemplate.id] ?? null}
+          placements={placementsOf(placingTemplate)}
           colors={placingColors}
           shownColor={shownColorOf(placingTemplate)}
           backgrounds={draftBackgrounds[placingTemplate.id]}
+          wrap={draftWraps[placingTemplate.id]}
           designUrl={sampleDesignUrl}
-          onSave={(choice) => savePlacement(placingTemplate.id, choice)}
+          onSave={(choice) => savePlacement(placingTemplate, choice)}
           onClose={() => setPlacingId(null)}
         />
       )}

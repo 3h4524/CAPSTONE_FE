@@ -1,4 +1,4 @@
-import { DEFAULT_WORKFLOW_DEFINITION } from "@/constants/workflow";
+import { LEGACY_EXPORT_WORKFLOW_DEFINITION } from "@/constants/workflow";
 import type { BatchJobDetail } from "@/types/batch-jobs";
 import type { MockupAsset, WorkflowRun } from "@/types/video-workflow";
 import { expect, type Page, test } from "@playwright/test";
@@ -13,7 +13,7 @@ const runId = "650bb1e2-e1a2-4215-a710-02e593b67769";
 const templateId = "9d2c7b1a-4e5f-4a6b-8c7d-1e2f3a4b5c6d";
 
 const buildDefinition = (video: { productId: string }) => {
-  const definition = structuredClone(DEFAULT_WORKFLOW_DEFINITION);
+  const definition = structuredClone(LEGACY_EXPORT_WORKFLOW_DEFINITION);
   const set = (type: string, config: Record<string, unknown>) => {
     const node = definition.nodes.find(n => n.type === type)!;
     node.config = { ...node.config, ...config };

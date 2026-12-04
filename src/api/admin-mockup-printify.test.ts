@@ -2,13 +2,17 @@ import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
 
 import {
+  baseColorsLightFirst,
   createPrintifyTemplate,
   isJobRunning,
   jobPollInterval,
+  looksRound,
+  makesWhite,
   printableViews,
   savedColorsToMeasure,
   searchAdminPrintifyBlueprints,
   startPrintifyTemplateUpdateJob,
+  suggestedBaseColor,
 } from "@/api/admin-mockup-printify";
 import { server } from "@/test/mocks/server";
 
@@ -30,6 +34,34 @@ describe("admin mock-up Printify api", () => {
     expect(savedColorsToMeasure(["White", "Black", "Red", "Navy"], saved, 20)).toEqual(["Black", "Navy"]);
     expect(savedColorsToMeasure(["Black", "Navy"], saved, 1)).toEqual(["Black"]);
     expect(savedColorsToMeasure(["Black"], [], 20)).toEqual([]);
+  });
+
+  it("suggests the color to photograph when the provider makes no White", () => {
+    expect(makesWhite(["Black", "White"])).toBe(true);
+    expect(makesWhite(["Natural", "Off White"])).toBe(false);
+    expect(suggestedBaseColor(["Black", "Natural"])).toBe("Natural");
+    // Else the lightest light color it is made in; none when every color is dark or unknown.
+    expect(suggestedBaseColor(["Black", "Oyster", "Sand"])).toBe("Oyster");
+    expect(suggestedBaseColor(["Olive", "Dark Grey"])).toBeNull();
+    expect(suggestedBaseColor(["Black", "Glacier Mist"])).toBeNull();
+  });
+
+  it("lists the colors to photograph lightest first, telling light from dark", () => {
+    expect(baseColorsLightFirst(["Olive", "Glacier Mist", "Bone", "Dark Grey"]).map(({ name, light }) => [name, light])).toEqual([
+      ["Bone", true],
+      ["Olive", false],
+      ["Dark Grey", false],
+      ["Glacier Mist", null],
+    ]);
+    // A linked template keeps the color its photos are in.
+    expect(suggestedBaseColor(["Natural", "Oyster"], "#eadfc8", [{ name: "oyster", hex: "#EADFC8" }])).toBe("Oyster");
+    expect(suggestedBaseColor(["Natural", "Oyster"], "#111111", [{ name: "Oyster", hex: "#EADFC8" }])).toBe("Natural");
+  });
+
+  it("takes a product sold by the ounce for a round one", () => {
+    expect(looksRound(["11oz", "15oz"])).toBe(true);
+    expect(looksRound(["11 oz"])).toBe(true);
+    expect(looksRound(['15" x 16"', "M"])).toBe(false);
   });
 
   it("asks for a job's progress until it is done or failed", () => {

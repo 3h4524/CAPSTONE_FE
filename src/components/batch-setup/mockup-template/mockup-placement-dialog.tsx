@@ -7,18 +7,27 @@ import { useTranslation } from "react-i18next";
 import { GarmentColorPicker, GarmentColorSwatch } from "@/components/mockups/garment-color-picker";
 import { MockupBackgroundPicker, MockupBackgroundSwatch } from "@/components/mockups/mockup-background-picker";
 import { MockupKindBadge } from "@/components/mockups/mockup-kind-badge";
+import { MockupPhotoPreview } from "@/components/mockups/mockup-photo-preview";
+import { MockupSidesStrip } from "@/components/mockups/mockup-sides-strip";
 import { PrintAreaEditor } from "@/components/mockups/print-area-editor";
+import { WrapEditor } from "@/components/mockups/wrap-editor";
+import { WrapPreview } from "@/components/mockups/wrap-preview";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { garmentColorName, MAX_GARMENT_COLORS } from "@/helpers/garment-colors";
 import { backgroundKeys, backgroundsFor, resolveBackground } from "@/helpers/mockup-backgrounds";
-import { mockupViewLabel, parsePrintifyFrame, samePlacement, templatePlacementOf } from "@/helpers/mockup-template";
-import type { MockupTemplate, MockupTemplatePlacement } from "@/types/mockup-templates";
+import { templateForView, viewOrder } from "@/helpers/mockup-sides";
+import { mockupViewLabel, parsePrintifyFrame, samePlacement, templatePlacementOf, templateView, withViewTemplates } from "@/helpers/mockup-template";
+import { defaultWrap } from "@/helpers/wrap-layout";
+import { wrapPhotos } from "@/helpers/wrap-places";
+import type { MockupTemplate, MockupTemplatePlacement, MockupView, TemplatePlacements, WrapItem } from "@/types/mockup-templates";
 
 /** What the form keeps for a template in this workflow. */
 export type MockupPlacementChoice = {
-  /** Where the design goes, or null for the template's own position. */
-  placement: MockupTemplatePlacement | null;
+  /** Where the design goes on each of the template's photos that it was moved on, keyed by the id of the photo's template. */
+  placements: TemplatePlacements;
+  /** How the design is arranged on a round product's print. */
+  wrap?: WrapItem[];
   colors: string[];
   /** The background of each garment color. */
   backgrounds: Record<string, string>;
@@ -27,14 +36,16 @@ export type MockupPlacementChoice = {
 
 type MockupPlacementDialogProps = {
   template: MockupTemplate;
-  /** The position this workflow has for the template; null while it uses the template's own. */
-  placement: MockupTemplatePlacement | null;
+  /** The positions this workflow has for the template and its other sides; one left out uses the template's own. */
+  placements: TemplatePlacements;
   /** The garment colors the form starts from. */
   colors: string[];
   /** The garment color the template is shown in. */
   shownColor?: string;
   /** The backgrounds picked for the template so far, by garment color. */
   backgrounds?: Record<string, string>;
+  /** How this workflow arranges the design on a round product's print; the usual way unless given. */
+  wrap?: WrapItem[];
   /** A generated design shown in the print area while it is moved. */
   designUrl?: string | null;
   onSave: (choice: MockupPlacementChoice) => void;
@@ -46,26 +57,42 @@ const sameColor = (left: string | null | undefined, right: string | null | undef
 
 // Sets up a template for this workflow alone, laid out like the form that edits a finished mock-up: the photo with its
 // print area on one side, the garment colors and backgrounds on the other. A system template is shared, so it is never
-// changed here, and nothing is kept until the form is saved.
+// changed here, and nothing is kept until the form is saved. The design is placed on each side apart; the colors and
+// backgrounds go to all of them.
 export const MockupPlacementDialog = ({
   template,
-  placement,
+  placements,
   colors: startColors,
   shownColor: startShownColor,
   backgrounds: startBackgrounds,
+  wrap: startWrap,
   designUrl,
   onSave,
   onClose,
 }: MockupPlacementDialogProps) => {
   const { t } = useTranslation("common");
-  const own = templatePlacementOf(template);
-  const [draft, setDraft] = useState<MockupTemplatePlacement | null>(placement ?? own);
+  // A round product's design is arranged on its print laid flat, not on one of its photos.
+  const photos = wrapPhotos(template);
+  const round = photos.length > 0;
+  const [items, setItems] = useState<WrapItem[]>(startWrap ?? defaultWrap(photos));
+  // The template's own photo and one of each other side the design can be placed on.
+  const sides = withViewTemplates([template])
+    .filter((side) => templatePlacementOf(side) !== null)
+    .sort((left, right) => viewOrder(templateView(left)) - viewOrder(templateView(right)));
+  const [activeView, setActiveView] = useState<MockupView>("front");
+  const [drafts, setDrafts] = useState<TemplatePlacements>(placements);
+  const photo = templateForView(template, activeView) ?? template;
+  const own = templatePlacementOf(photo);
+  const draft = drafts[photo.id] ?? own;
+  const setDraft = (next: MockupTemplatePlacement) => setDrafts((current) => ({ ...current, [photo.id]: next }));
   const [colors, setColors] = useState(startColors);
   const [shownColor, setShownColor] = useState<string | null>(startShownColor ?? null);
   const [backgrounds, setBackgrounds] = useState<Record<string, string>>(startBackgrounds ?? {});
-  // On a Printify template the design stays inside what Printify can print.
-  const frame = template.printify ? (parsePrintifyFrame(template.printAreaConfig) ?? undefined) : undefined;
+  // On a Printify template the design stays inside what Printify can print, which each side has its own of.
+  const frame = template.printify ? (parsePrintifyFrame(photo.printAreaConfig) ?? undefined) : undefined;
   const moved = Boolean(draft && own && !samePlacement(draft, own));
+  const showSides = !round && sides.length > 1;
+  const sideLabel = mockupViewLabel(activeView, photo);
   const palette = template.printify?.colors;
   const previewColor = template.allowRecolor ? (colors.find((hex) => sameColor(hex, shownColor)) ?? colors[0] ?? null) : null;
   const shownKey = backgroundKeys(previewColor ? [previewColor] : [])[0];
@@ -85,9 +112,20 @@ export const MockupPlacementDialog = ({
       return hex ? { ...others, [shownKey]: hex } : others;
     });
 
+  // Only the sides the design was moved on: the others follow the template, also when it is changed later.
+  const movedPlacements = () =>
+    Object.fromEntries(
+      sides.flatMap((side): [string, MockupTemplatePlacement][] => {
+        const placed = drafts[side.id];
+        const start = templatePlacementOf(side);
+        return placed && start && !samePlacement(placed, start) ? [[side.id, placed]] : [];
+      })
+    );
+
   const save = () =>
     onSave({
-      placement: moved ? draft : null,
+      placements: round ? {} : movedPlacements(),
+      wrap: round ? items : undefined,
       colors,
       backgrounds: template.allowBackground ? backgroundsFor(backgrounds, backgroundKeys(colors)) : {},
       shownColor: previewColor,
@@ -98,17 +136,17 @@ export const MockupPlacementDialog = ({
       <DialogContent className="flex h-[min(88dvh,780px)] w-[calc(100%-2rem)] max-w-5xl flex-col gap-0 overflow-hidden p-0 sm:max-w-5xl">
         <DialogHeader className="border-b px-5 py-3.5 pr-12 text-left">
           <DialogTitle>{t("batchSetup.mockup.placementTitle", { name: template.name })}</DialogTitle>
-          <DialogDescription>{t("batchSetup.mockup.placementDescription")}</DialogDescription>
+          <DialogDescription>{t(round ? "mockups.wrap.arrangeDescription" : "batchSetup.mockup.placementDescription")}</DialogDescription>
         </DialogHeader>
 
         <div className="grid min-h-0 flex-1 overflow-y-auto md:grid-cols-[minmax(0,1fr)_22rem] md:overflow-hidden">
           <section
-            aria-label={t("batchJobs.editMockup.sidePhoto", { side: mockupViewLabel("front") })}
+            aria-label={t("batchJobs.editMockup.sidePhoto", { side: sideLabel })}
             className="bg-ink-50 flex flex-col gap-3 px-4 py-4 md:min-h-0 md:overflow-y-auto"
           >
             <div className="flex min-h-9 flex-wrap items-center justify-between gap-2">
-              <p className="text-ink-900 text-sm font-semibold">{mockupViewLabel("front")}</p>
-              {moved && (
+              <p className="text-ink-900 text-sm font-semibold">{round ? t("mockups.wrap.title") : sideLabel}</p>
+              {moved && own && !round && (
                 <Button type="button" variant="outline" size="sm" className="bg-card h-8 gap-1.5 px-2.5 text-xs" onClick={() => setDraft(own)}>
                   <RotateCcw className="size-3.5" aria-hidden="true" />
                   {t("batchJobs.editMockup.templatePosition")}
@@ -116,43 +154,64 @@ export const MockupPlacementDialog = ({
               )}
             </div>
             <div className="flex flex-1 flex-col items-center">
-              {draft && (
+              {round && (
+                <div className="my-auto w-full">
+                  <WrapEditor template={template} items={items} onChange={setItems} designUrl={designUrl} />
+                </div>
+              )}
+              {draft && !round && (
                 <div className="my-auto max-w-full">
                   <PrintAreaEditor
-                    imageUrl={template.baseImageUrl}
-                    imageClassName="max-h-[max(10rem,calc(min(88dvh,780px)-19rem))]"
+                    key={photo.id}
+                    imageUrl={photo.baseImageUrl}
+                    imageClassName={
+                      showSides ? "max-h-[max(10rem,calc(min(88dvh,780px)-23rem))]" : "max-h-[max(10rem,calc(min(88dvh,780px)-19rem))]"
+                    }
                     overlayImageUrl={designUrl ?? undefined}
-                    garmentMaskUrl={template.garmentMaskUrl ?? undefined}
-                    garmentTint={previewColor && template.garmentMaskUrl ? { color: previewColor, maskUrl: template.garmentMaskUrl } : undefined}
+                    garmentMaskUrl={photo.garmentMaskUrl ?? undefined}
+                    garmentTint={previewColor && photo.garmentMaskUrl ? { color: previewColor, maskUrl: photo.garmentMaskUrl } : undefined}
                     background={shownBackground}
                     value={draft}
-                    onChange={(next) => setDraft((current) => (current ? { ...current, ...next } : current))}
+                    onChange={(next) => setDraft({ ...draft, ...next })}
                     rotation={draft.rotation}
-                    onRotationChange={(rotation) => setDraft((current) => (current ? { ...current, rotation } : current))}
+                    onRotationChange={(rotation) => setDraft({ ...draft, rotation })}
                     frame={frame}
                   />
                 </div>
               )}
             </div>
+            {showSides && (
+              <div className="flex shrink-0 justify-center">
+                <MockupSidesStrip
+                  active={activeView}
+                  onSelect={setActiveView}
+                  sides={sides.map((side) => ({
+                    view: templateView(side),
+                    thumbnail: side.baseImageUrl,
+                    preview: <MockupPhotoPreview photo={side} garmentColor={previewColor} background={shownBackground} />,
+                    title: mockupViewLabel(templateView(side), side),
+                  }))}
+                />
+              </div>
+            )}
           </section>
 
           <aside className="space-y-4 border-t px-5 py-4 md:overflow-y-auto md:border-t-0 md:border-l">
+            {round && <WrapPreview template={template} items={items} designUrl={designUrl} background={shownBackground} />}
             <div className="space-y-1">
               <div className="flex items-center justify-between gap-2">
                 <p className="text-sm font-medium">{t("batchJobs.editMockup.template")}</p>
                 <MockupKindBadge template={template} />
               </div>
               <p className="text-muted-foreground text-sm">{template.name}</p>
-              {template.views && template.views.length > 0 && (
-                <p className="text-muted-foreground text-xs">{t("batchSetup.mockup.placementFrontOnly")}</p>
-              )}
+              {showSides && <p className="text-muted-foreground text-xs">{t("batchSetup.mockup.placementSides")}</p>}
             </div>
 
             {template.allowRecolor && (
               <div className="space-y-2 rounded-lg border p-3">
                 <div>
                   <p className="text-sm font-medium">{t("batchJobs.mockups.garmentColors")}</p>
-                  <p className="text-muted-foreground text-xs">{t("batchJobs.editMockup.colorsHint")}</p>
+                  <p className="text-muted-foreground text-xs">{t(showSides ? "batchJobs.editMockup.colorsHintSides" : "batchJobs.editMockup.colorsHint")}</p>
                 </div>
                 <GarmentColorPicker selected={colors} max={MAX_GARMENT_COLORS} onToggle={toggleColor} palette={palette} allowCustom={!template.printify} />
                 {colors.length > 1 && (

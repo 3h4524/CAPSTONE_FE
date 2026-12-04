@@ -1,8 +1,9 @@
 import { TEMPLATE_VIEWS, templateView } from "@/helpers/mockup-template";
-import type { MockupImage, MockupTemplate, MockupView } from "@/types/mockup-templates";
+import { parsePlace } from "@/helpers/wrap-places";
+import type { MockupImage, MockupTemplate, MockupView, WrapPlace } from "@/types/mockup-templates";
 
 /** Which template a photo belongs to (itself for a front) and which side of the garment it shows. */
-export type TemplateSide = { mainId: string; view: MockupView };
+export type TemplateSide = { mainId: string; view: MockupView; place?: WrapPlace; productType?: string };
 
 /** One mock-up of a card: the picture of one side of the garment. */
 export type MockupSide = { view: MockupView; image: MockupImage };
@@ -17,9 +18,10 @@ export const compactId = (id: string) => id.replace(/-/g, "").toLowerCase();
 export const templateSidesIndex = (templates: MockupTemplate[]) => {
   const index = new Map<string, TemplateSide>();
   for (const template of templates) {
-    index.set(compactId(template.id), { mainId: template.id, view: "front" });
+    const { productType } = template;
+    index.set(compactId(template.id), { mainId: template.id, view: "front", place: parsePlace(template.printAreaConfig) ?? undefined, productType });
     for (const side of template.views ?? [])
-      index.set(compactId(side.id), { mainId: template.id, view: templateView(side) });
+      index.set(compactId(side.id), { mainId: template.id, view: templateView(side), place: parsePlace(side.printAreaConfig) ?? undefined, productType });
   }
   return index;
 };

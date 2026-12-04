@@ -46,7 +46,7 @@ export function MrrBridgeStrip({
   periodEnd: string;
   className?: string;
 }) {
-  const { t } = useTranslation("common");
+  const { t, i18n } = useTranslation("common");
   // All plans together only know the net of moves between plans, which the review calls plan changes.
   const rows = bridgeRows(bridge).map((row) =>
     bridge.planName === null && (row.label === "Expansion" || row.label === "Contraction")
@@ -76,7 +76,7 @@ export function MrrBridgeStrip({
       >
         <Trend className="size-3.5" />
         {net >= 0 ? "+" : "−"}
-        {formatCompactVndAmount(Math.abs(net))}
+        {formatCompactVndAmount(Math.abs(net), i18n.language)}
         {pct !== null && (
           <span className="font-medium opacity-80">
             {" "}
@@ -109,9 +109,9 @@ export function MrrBridgeStrip({
                 <div className="text-right">
                   <p className={cn("text-sm font-semibold", row.value >= 0 ? "text-ink-900" : "text-rose-700 dark:text-rose-300")}>
                     {row.value >= 0 ? "+" : "−"}
-                    {formatCompactVndAmount(Math.abs(row.value))}
+        {formatCompactVndAmount(Math.abs(row.value), i18n.language)}
                   </p>
-                  <p className="text-ink-400 text-[11px]">{signedVnd(row.value)}</p>
+                  <p className="text-ink-400 text-[11px]">{signedVnd(row.value, i18n.language)}</p>
                 </div>
               </li>
             );

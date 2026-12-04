@@ -1,4 +1,4 @@
-import { DEFAULT_WORKFLOW_DEFINITION } from "@/constants/workflow";
+import { LEGACY_EXPORT_WORKFLOW_DEFINITION } from "@/constants/workflow";
 import { expect, type Page, type Route, test } from "@playwright/test";
 
 const PHONE = { viewport: { width: 375, height: 740 }, isMobile: true, hasTouch: true };
@@ -9,11 +9,11 @@ const workflow = {
   id: workflowId,
   name: "Phone workflow",
   description: "",
-  nodeCount: DEFAULT_WORKFLOW_DEFINITION.nodes.length,
+  nodeCount: LEGACY_EXPORT_WORKFLOW_DEFINITION.nodes.length,
   revision: 1,
   createdAt: "2026-10-05T00:00:00Z",
   updatedAt: "2026-10-05T00:00:00Z",
-  definition: structuredClone(DEFAULT_WORKFLOW_DEFINITION),
+  definition: structuredClone(LEGACY_EXPORT_WORKFLOW_DEFINITION),
 };
 
 const product = (index: number, status = "pending") => ({
@@ -196,7 +196,7 @@ const responses: Record<string, unknown> = {
   "/api/design-templates/options": { niches: [], artStyles: [], placeholders: [], maximumBasePromptLength: 4000, maximumExamples: 5, previewGenerationEnabled: false },
   "/api/workflows/capabilities": {
     definitionVersion: 2,
-    nodes: DEFAULT_WORKFLOW_DEFINITION.nodes.map((node) => ({ type: node.type, enabled: true, description: "ok" })),
+    nodes: LEGACY_EXPORT_WORKFLOW_DEFINITION.nodes.map((node) => ({ type: node.type, enabled: true, description: "ok" })),
     videoModes: [],
   },
   "/api/allowances": { scope: null, resetsOn: null, mockupsPerRun: null, items: [] },

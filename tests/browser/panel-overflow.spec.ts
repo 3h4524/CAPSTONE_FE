@@ -1,9 +1,9 @@
-import { DEFAULT_WORKFLOW_DEFINITION } from "@/constants/workflow";
+import { LEGACY_EXPORT_WORKFLOW_DEFINITION } from "@/constants/workflow";
 import { expect, type Page, test } from "@playwright/test";
 
 const workflowId = "f2c3d4e5-6a7b-4c8d-9e0f-1a2b3c4d5e6f";
 
-const definition = structuredClone(DEFAULT_WORKFLOW_DEFINITION);
+const definition = structuredClone(LEGACY_EXPORT_WORKFLOW_DEFINITION);
 const workflow = {
   id: workflowId,
   name: "Panel overflow workflow",

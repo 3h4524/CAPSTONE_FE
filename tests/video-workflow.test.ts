@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { DEFAULT_WORKFLOW_DEFINITION } from "@/constants/workflow";
+import { LEGACY_EXPORT_WORKFLOW_DEFINITION } from "@/constants/workflow";
 import { getVideoOutputFormat, getVideoOutputFormats } from "@/helpers/video-output-formats";
 import {
   createFramingCrop,
@@ -317,7 +317,7 @@ test("rejects invalid custom framing bounds and more than four custom scene entr
   );
 });
 test("new workflows default to varied motion", () => {
-  const videoNode = DEFAULT_WORKFLOW_DEFINITION.nodes.find(
+  const videoNode = LEGACY_EXPORT_WORKFLOW_DEFINITION.nodes.find(
     (node) => node.type === "generate-video"
   );
   const options = videoNode?.config.standardOptions as { motionPreset: string } | undefined;
@@ -610,8 +610,8 @@ test("template availability tolerates missing catalog requirements", () => {
   );
 });
 test("default pipeline cannot bypass either approval gate", () => {
-  const nodes = toWorkflowNodes(DEFAULT_WORKFLOW_DEFINITION);
-  const edges = toWorkflowEdges(DEFAULT_WORKFLOW_DEFINITION);
+  const nodes = toWorkflowNodes(LEGACY_EXPORT_WORKFLOW_DEFINITION);
+  const edges = toWorkflowEdges(LEGACY_EXPORT_WORKFLOW_DEFINITION);
   const generate = nodes.find((n) => n.data.type === "generate-video")!;
   const mockups = nodes.find((n) => n.data.type === "apply-mockup")!;
   const output = nodes.find((n) => n.data.type === "export-zip")!;
@@ -640,7 +640,7 @@ test("default pipeline cannot bypass either approval gate", () => {
   );
 });
 test("valid configured default workflow has no graph errors", () => {
-  const nodes = toWorkflowNodes(DEFAULT_WORKFLOW_DEFINITION);
+  const nodes = toWorkflowNodes(LEGACY_EXPORT_WORKFLOW_DEFINITION);
   nodes.find((n) => n.data.type === "product-input")!.data.config = {
     batchId: mockup,
     productId: mockup,
@@ -668,9 +668,9 @@ test("valid configured default workflow has no graph errors", () => {
       },
     ],
   };
-  assert.deepEqual(validateWorkflow(nodes, toWorkflowEdges(DEFAULT_WORKFLOW_DEFINITION)), []);
+  assert.deepEqual(validateWorkflow(nodes, toWorkflowEdges(LEGACY_EXPORT_WORKFLOW_DEFINITION)), []);
   assert.equal(
-    toWorkflowDefinition(nodes, toWorkflowEdges(DEFAULT_WORKFLOW_DEFINITION), {
+    toWorkflowDefinition(nodes, toWorkflowEdges(LEGACY_EXPORT_WORKFLOW_DEFINITION), {
       x: 0,
       y: 0,
       zoom: 1,

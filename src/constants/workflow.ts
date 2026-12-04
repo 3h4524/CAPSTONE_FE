@@ -533,16 +533,19 @@ export const WORKFLOW_NODE_DEFINITIONS: Record<WorkflowNodeType, WorkflowNodeDef
 };
 
 export const DEFAULT_WORKFLOW_POSITIONS: Record<string, WorkflowPosition> = {
-  input: { x: 0, y: 0 },
-  prompt: { x: 320, y: 0 },
-  design: { x: 640, y: 0 },
-  "design-approval": { x: 640, y: 320 },
-  mockup: { x: 320, y: 320 },
-  approval: { x: 0, y: 320 },
-  video: { x: 0, y: 640 },
-  review: { x: 320, y: 640 },
-  export: { x: 640, y: 640 },
+  input: { x: -237, y: 20 },
+  prompt: { x: -235, y: 275 },
+  design: { x: -259, y: 561 },
+  "design-approval": { x: -237, y: 781 },
+  mockup: { x: -261, y: 987 },
+  approval: { x: -237, y: 1148 },
+  printify: { x: -565, y: 1332 },
+  listing: { x: 178, y: 1346 },
+  video: { x: -261, y: 1485 },
+  review: { x: -238, y: 1852 },
 };
+
+export const PREVIOUS_DEFAULT_REVIEW_POSITION: WorkflowPosition = { x: -238, y: 1752 };
 
 const pipelineNode = (id: string, type: WorkflowNodeType, position: WorkflowPosition) => ({
   id,
@@ -565,9 +568,10 @@ export const DEFAULT_WORKFLOW_DEFINITION: WorkflowDefinition = {
     ),
     pipelineNode("mockup", "apply-mockup", DEFAULT_WORKFLOW_POSITIONS.mockup),
     pipelineNode("approval", "approval-gate", DEFAULT_WORKFLOW_POSITIONS.approval),
+    pipelineNode("printify", "publish-printify", DEFAULT_WORKFLOW_POSITIONS.printify),
+    pipelineNode("listing", "generate-listing", DEFAULT_WORKFLOW_POSITIONS.listing),
     pipelineNode("video", "generate-video", DEFAULT_WORKFLOW_POSITIONS.video),
     pipelineNode("review", "review-video", DEFAULT_WORKFLOW_POSITIONS.review),
-    pipelineNode("export", "export-zip", DEFAULT_WORKFLOW_POSITIONS.export),
   ],
   edges: [
     { id: "input-prompt", source: "input", target: "prompt" },
@@ -575,8 +579,24 @@ export const DEFAULT_WORKFLOW_DEFINITION: WorkflowDefinition = {
     { id: "design-design-approval", source: "design", target: "design-approval" },
     { id: "design-approval-mockup", source: "design-approval", target: "mockup" },
     { id: "mockup-approval", source: "mockup", target: "approval" },
+    { id: "approval-printify", source: "approval", target: "printify" },
+    { id: "approval-listing", source: "approval", target: "listing" },
     { id: "approval-video", source: "approval", target: "video" },
     { id: "video-review", source: "video", target: "review" },
+  ],
+  viewport: { x: 460.9999242059803, y: 117.59925212607487, zoom: 0.5030537553609876 },
+};
+
+export const LEGACY_EXPORT_WORKFLOW_DEFINITION: WorkflowDefinition = {
+  version: 2,
+  nodes: [
+    ...DEFAULT_WORKFLOW_DEFINITION.nodes
+      .filter(({ id }) => id !== "printify" && id !== "listing")
+      .map((node) => node.id === "review" ? { ...node, position: PREVIOUS_DEFAULT_REVIEW_POSITION } : node),
+    pipelineNode("export", "export-zip", { x: -238, y: 2019 }),
+  ],
+  edges: [
+    ...DEFAULT_WORKFLOW_DEFINITION.edges.filter(({ target }) => target !== "printify" && target !== "listing"),
     { id: "review-export", source: "review", target: "export" },
   ],
   viewport: { x: 0, y: 0, zoom: 1 },
@@ -584,7 +604,7 @@ export const DEFAULT_WORKFLOW_DEFINITION: WorkflowDefinition = {
 
 export const STARTER_WORKFLOW_DEFINITION: WorkflowDefinition = {
   version: 2,
-  nodes: [pipelineNode("input", "product-input", DEFAULT_WORKFLOW_POSITIONS.input)],
+  nodes: [pipelineNode("input", "product-input", { x: 0, y: 0 })],
   edges: [],
   viewport: { x: 0, y: 0, zoom: 1 },
 };

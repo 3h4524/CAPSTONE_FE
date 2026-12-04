@@ -23,7 +23,8 @@
         "completed": "Hoàn tất",
         "failed": "Lỗi",
         "cancelled": "Đã dừng",
-        "published": "Đã lên Etsy"
+        "published": "Đã lên Etsy",
+        "not_started": "Chưa chạy"
       },
       "statuses": {
         "queued": "Đang chờ",
@@ -33,7 +34,8 @@
         "completed": "Hoàn tất",
         "failed": "Lỗi",
         "cancelled": "Đã dừng",
-        "published": "Đã lên Etsy"
+        "published": "Đã lên Etsy",
+        "not_started": "Chưa chạy"
       },
       "clearFilters": "Xóa bộ lọc",
       "loading": "Đang tải sản phẩm",
@@ -90,6 +92,9 @@
       "imagesHeading": "Thiết kế và mock-up ({{count}})",
       "enlarge": "Phóng to {{name}}",
       "editImagesHint": "Mock-up tạo từ template có thể chỉnh vị trí design. Ảnh mới thay ảnh cũ, giữ nguyên trạng thái duyệt và được gửi lên Printify ở lần đẩy sản phẩm tiếp theo.",
+      "notStartedRun": "Workflow đã tạo và duyệt design này nhưng chưa bắt đầu lượt chạy. Mở lượt chạy ở trên để chạy tiếp.",
+      "notInJob": "Batch job không còn làm mock-up cho design này nữa (một design khác đã được duyệt thay), nên không chỉnh vị trí được.",
+      "notInJobOther": "Các mock-up này không còn nằm trong những gì batch job đang tạo (template đã đổi), nên không chỉnh vị trí được.",
       "editPosition": "Chỉnh vị trí",
       "editNamed": "Chỉnh vị trí design trên {{name}}",
       "storingEdited": "Đang thêm mock-up mới…",

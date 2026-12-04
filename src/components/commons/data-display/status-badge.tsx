@@ -25,6 +25,7 @@ const statusStyles: Record<string, string> = {
   partially_completed: "border-amber-200 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/10 text-amber-800 dark:text-amber-300",
   waiting_for_review: "border-amber-200 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/10 text-amber-800 dark:text-amber-300",
   waiting_for_input: "border-amber-200 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/10 text-amber-800 dark:text-amber-300",
+  not_started: "border-ink-200 bg-ink-100 text-ink-700",
   open: "border-ink-200 bg-ink-100 text-ink-700",
   closed: "border-ink-200 bg-ink-100 text-ink-700",
 };

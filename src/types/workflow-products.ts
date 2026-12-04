@@ -1,7 +1,7 @@
 import type { ListingContentResult } from "@/types/listing-content";
 
 /** The groups of the status filter; each stands for run states, published for a finished Push to Printify. */
-export const workflowProductStatuses = ["in_progress", "needs_action", "completed", "failed", "cancelled", "published"] as const;
+export const workflowProductStatuses = ["in_progress", "needs_action", "completed", "failed", "cancelled", "published", "not_started"] as const;
 export type WorkflowProductStatus = (typeof workflowProductStatuses)[number];
 
 export type WorkflowProductFilters = {
@@ -26,7 +26,8 @@ export type WorkflowProductPublish = {
 
 /** One design of a batch product and the newest run that made it. */
 export type WorkflowProductSummary = {
-  runId: string;
+  /** The run that made it; null for an approved design of a workflow's design job never run (runStatus "not_started"). */
+  runId: string | null;
   productId: string;
   productName: string;
   productType: string;

@@ -89,17 +89,31 @@ export const WorkflowProductImages = ({ product }: { product: WorkflowProductDet
     const keepApproved = editing?.from.approvalStatus === "approved";
     if (jobId) queryClient.setQueryData(workflowProductKeys.jobMockups(jobId), result);
     closeEdit();
+    const savedMessage = changedCount > 1 ? t("workflowProducts.editedSavedMany", { count: changedCount }) : t("workflowProducts.editedSaved");
+    // A design never run lists its job's composites as they are made: nothing to store before the run reaches them.
+    if (summary.runId === null) {
+      void queryClient.invalidateQueries({ queryKey: workflowProductKeys.all });
+      showToast("success", savedMessage);
+      return;
+    }
     storeEdited(
       { productId: summary.productId, made, keepApproved },
       {
         onSuccess: (stored) =>
           stored.failed > 0
             ? showToast("warning", t("workflowProducts.editedNotStored"))
-            : showToast("success", changedCount > 1 ? t("workflowProducts.editedSavedMany", { count: changedCount }) : t("workflowProducts.editedSaved")),
+            : showToast("success", savedMessage),
         onError: () => showToast("warning", t("workflowProducts.editedNotStored")),
       }
     );
   };
+
+  // Template mock-ups the job does not make any more (another design approved in place of this one, or its templates
+  // changed): there is nothing to open them with.
+  const stranded =
+    Boolean(jobMockups) &&
+    product.mockups.some((mockup) => mockup.sourceType === "generated" && !jobMockupOf(mockup, jobMockups?.images));
+  const strandedNote = product.design && product.design.approvalStatus !== "approved" ? "workflowProducts.notInJob" : "workflowProducts.notInJobOther";
 
   if (images.length === 0 && product.videos.length === 0)
     return <p className="text-muted-foreground py-8 text-center text-sm">{t("workflowProducts.noImages")}</p>;
@@ -179,6 +193,7 @@ export const WorkflowProductImages = ({ product }: { product: WorkflowProductDet
               );
             })}
           </ul>
+          {stranded && <p className="text-xs text-amber-700 dark:text-amber-300">{t(strandedNote)}</p>}
           <p className="text-muted-foreground text-xs">{t("workflowProducts.editImagesHint")}</p>
         </section>
       )}

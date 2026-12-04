@@ -5,6 +5,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ChevronLeft, ChevronRight, PackageOpen, RefreshCw, Search, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
+import { workflowProductKey } from "@/api/workflow-products";
 import { AppLink as Link } from "@/components/commons/layout/app-link";
 import { PageHeader } from "@/components/commons/layout/page-header";
 import { SectionLoading } from "@/components/commons/loading/section-loading";
@@ -166,10 +167,10 @@ export const WorkflowProductsPage = () => {
           <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4" aria-busy={products.isFetching}>
             {page.items.map((product) => (
               <WorkflowProductCard
-                key={product.runId}
+                key={workflowProductKey(product)}
                 product={product}
-                selected={product.runId === openRunId}
-                onOpen={() => setOpenRun(product.runId)}
+                selected={workflowProductKey(product) === openRunId}
+                onOpen={() => setOpenRun(workflowProductKey(product))}
               />
             ))}
           </ul>
@@ -206,7 +207,7 @@ export const WorkflowProductsPage = () => {
         </>
       )}
 
-      <WorkflowProductSheet runId={openRunId} onClose={() => setOpenRun(null)} />
+      <WorkflowProductSheet productKey={openRunId} onClose={() => setOpenRun(null)} />
     </div>
   );
 };

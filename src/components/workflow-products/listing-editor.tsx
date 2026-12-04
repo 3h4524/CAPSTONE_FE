@@ -23,7 +23,8 @@ const MAX_TAG = 20;
 const MAX_DESCRIPTION = 10000;
 
 type ListingEditorProps = {
-  runId: string;
+  /** The run whose Printify product the listing is pushed to; null for a design never run. */
+  runId: string | null;
   productId: string;
   listing: ListingContentResult | null;
   /** Other designs of the product a workflow made: they show the same listing. */
@@ -67,7 +68,7 @@ export const ListingEditor = ({ runId, productId, listing, designsSharingListing
     : description.trim().length > MAX_DESCRIPTION ? t("workflowProducts.listing.descriptionTooLong", { max: MAX_DESCRIPTION }) : null;
   const canSave = isDirty && !titleProblem && !descriptionProblem && !isSaving;
   const printifyProductId = printify?.printifyProductId ?? null;
-  const canPush = Boolean(listing && printifyProductId) && !isDirty && !isPushing && !isSaving;
+  const canPush = Boolean(runId && listing && printifyProductId) && !isDirty && !isPushing && !isSaving;
 
   const addTag = () => {
     if (!draftTag || tagProblem) return;
@@ -98,7 +99,7 @@ export const ListingEditor = ({ runId, productId, listing, designsSharingListing
       positiveLabel: t("workflowProducts.listing.pushConfirm"),
       negativeLabel: t("workflowProducts.listing.cancel"),
       onPositive: () =>
-        push(runId, {
+        push(runId ?? "", {
           onSuccess: (result) => showToast("success", result.warnings.at(-1) ?? t("workflowProducts.listing.pushed")),
         }),
     });

@@ -19,11 +19,12 @@ export const useWorkflowProductFilters = () =>
     staleTime: 60_000,
   });
 
-export const useWorkflowProduct = (runId: string | null) =>
+/** One product, by its run or, for a design never run, by the design (see workflowProductKey). */
+export const useWorkflowProduct = (key: string | null) =>
   useQuery({
-    queryKey: workflowProductKeys.detail(runId ?? ""),
-    queryFn: () => getWorkflowProduct(runId ?? ""),
-    enabled: Boolean(runId),
+    queryKey: workflowProductKeys.detail(key ?? ""),
+    queryFn: () => getWorkflowProduct(key ?? ""),
+    enabled: Boolean(key),
   });
 
 /** The job's mock-ups as the edit dialog needs them; none for a product made outside a batch job. */

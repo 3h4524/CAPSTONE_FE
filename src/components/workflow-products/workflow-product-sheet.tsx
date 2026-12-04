@@ -3,6 +3,7 @@
 import { AlertTriangle, ArrowUpRight, CheckCircle2, Circle, CircleDashed, ExternalLink, Layers3, Loader2, Workflow, XCircle } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
+import { workflowProductKey } from "@/api/workflow-products";
 import { StatusBadge } from "@/components/commons/data-display/status-badge";
 import { AppLink as Link } from "@/components/commons/layout/app-link";
 import { SectionLoading } from "@/components/commons/loading/section-loading";
@@ -19,17 +20,18 @@ import type { WorkflowProductDetail, WorkflowProductStep } from "@/types/workflo
 import { cn } from "@/utils/cn";
 
 type WorkflowProductSheetProps = {
-  runId: string | null;
+  /** The run that made the product, or for a design never run the design (see workflowProductKey). */
+  productKey: string | null;
   onClose: () => void;
 };
 
 /** One workflow product opened beside the list: its pictures, its listing to edit, and the run that made it. */
-export const WorkflowProductSheet = ({ runId, onClose }: WorkflowProductSheetProps) => {
+export const WorkflowProductSheet = ({ productKey, onClose }: WorkflowProductSheetProps) => {
   const { t } = useTranslation("common");
-  const { data, isPending, isError, refetch } = useWorkflowProduct(runId);
+  const { data, isPending, isError, refetch } = useWorkflowProduct(productKey);
 
   return (
-    <Sheet open={runId !== null} onOpenChange={(open) => !open && onClose()}>
+    <Sheet open={productKey !== null} onOpenChange={(open) => !open && onClose()}>
       <SheetContent side="right" className="w-full gap-0 overflow-y-auto p-0 sm:max-w-2xl">
         {isPending || !data ? (
           <>
@@ -47,7 +49,7 @@ export const WorkflowProductSheet = ({ runId, onClose }: WorkflowProductSheetPro
             )}
           </>
         ) : (
-          <ProductDetail key={data.summary.runId} product={data} />
+          <ProductDetail key={workflowProductKey(data.summary)} product={data} />
         )}
       </SheetContent>
     </Sheet>
@@ -217,6 +219,11 @@ const RunTab = ({ product }: { product: WorkflowProductDetail }) => {
         </section>
       )}
 
+      {summary.runId === null && (
+        <p className="bg-muted text-muted-foreground rounded-lg p-3 text-sm">{t("workflowProducts.notStartedRun")}</p>
+      )}
+
+      {product.steps.length > 0 && (
       <section className="space-y-2">
         <h3 className="text-sm font-semibold">{t("workflowProducts.stepsHeading")}</h3>
         <ol className="divide-y rounded-xl border">
@@ -237,6 +244,7 @@ const RunTab = ({ product }: { product: WorkflowProductDetail }) => {
           ))}
         </ol>
       </section>
+      )}
 
       {details.length > 0 && (
         <section className="space-y-2">

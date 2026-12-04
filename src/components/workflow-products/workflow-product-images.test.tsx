@@ -53,10 +53,16 @@ const mockup = (overrides: Partial<WorkflowProductMockup>): WorkflowProductMocku
 
 const jobImage = (id: string) => ({ id, productId: "product-1", designImageId: "design-1", mockupTemplateId: "template-1", garmentColor: "#FFFFFF" });
 
-const product = (mockups: WorkflowProductMockup[], batchJobId: string | null = "job-1", mockupJobId: string | null = batchJobId) =>
+const product = (
+  mockups: WorkflowProductMockup[],
+  batchJobId: string | null = "job-1",
+  mockupJobId: string | null = batchJobId,
+  runId: string | null = "run-1",
+  designApproval = "approved"
+) =>
   ({
-    summary: { runId: "run-1", productId: "product-1", productName: "Cat tee", productType: "tshirt", batchJobId, printify: null },
-    design: { id: "design-1", url: "https://img/d1.png", widthPx: 1000, heightPx: 1000, approvalStatus: "approved" },
+    summary: { runId, productId: "product-1", productName: "Cat tee", productType: "tshirt", batchJobId, printify: null },
+    design: { id: "design-1", url: "https://img/d1.png", widthPx: 1000, heightPx: 1000, approvalStatus: designApproval },
     mockups,
     videos: [],
     mockupJobId,
@@ -142,5 +148,24 @@ describe("WorkflowProductImages", () => {
 
     renderImages(product([mockup({})], null, null));
     expect(screen.queryByRole("button", { name: /Move the design/ })).not.toBeInTheDocument();
+  });
+
+  it("does not store the mock-ups of a design never run: its job's composites are listed as they are made", async () => {
+    mocks.jobMockups = { images: [jobImage("mockup-1")] };
+    renderImages(product([mockup({ approvalStatus: "pending" })], "job-1", "job-1", null));
+    await userEvent.click(screen.getByRole("button", { name: /Move the design/ }));
+
+    act(() => mocks.dialog?.onSaved({ images: [jobImage("new-1")] }, 1));
+
+    expect(mocks.storeEdited).not.toHaveBeenCalled();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("says why a mock-up of a design its job no longer makes cannot be moved", () => {
+    mocks.jobMockups = { images: [{ ...jobImage("other"), designImageId: "design-2" }] };
+    renderImages(product([mockup({})], "job-1", "job-1", "run-1", "rejected"));
+
+    expect(screen.queryByRole("button", { name: /Move the design/ })).not.toBeInTheDocument();
+    expect(screen.getByText(/no longer one its batch job makes mock-ups for/)).toBeInTheDocument();
   });
 });

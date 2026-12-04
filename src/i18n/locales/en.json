@@ -23,7 +23,8 @@
         "completed": "Completed",
         "failed": "Failed",
         "cancelled": "Stopped",
-        "published": "On Etsy"
+        "published": "On Etsy",
+        "not_started": "Not started"
       },
       "statuses": {
         "queued": "Queued",
@@ -33,7 +34,8 @@
         "completed": "Completed",
         "failed": "Failed",
         "cancelled": "Stopped",
-        "published": "On Etsy"
+        "published": "On Etsy",
+        "not_started": "Not started"
       },
       "clearFilters": "Clear filters",
       "loading": "Loading products",
@@ -91,6 +93,9 @@
       "imagesHeading": "Design and mock-ups ({{count}})",
       "enlarge": "Enlarge {{name}}",
       "editImagesHint": "Mock-ups made from a template can have the design moved. The new picture replaces the old one, keeps its approval and goes to Printify the next time this product is pushed.",
+      "notStartedRun": "This design was made and approved by the workflow, but its run was never started. Open the workflow run above to go on with it.",
+      "notInJob": "This design is no longer one its batch job makes mock-ups for (another design was approved in its place), so these mock-ups cannot be moved.",
+      "notInJobOther": "These mock-ups are not among what the batch job makes now (its templates changed), so they cannot be moved.",
       "editPosition": "Move design",
       "editNamed": "Move the design on {{name}}",
       "storingEdited": "Adding the new mock-up…",

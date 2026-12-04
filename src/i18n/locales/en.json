@@ -8929,7 +8929,7 @@
           "filterRunning": "Running",
           "filterPassed": "Passed",
           "title": "End-to-end test reports",
-          "description": "Every run of the Playwright suite is kept on the machine that made it. Press “Run tests” to run the suite here; the running row counts up here and flips by itself the moment the suite lands.",
+          "description": "Review Playwright results from local and CI runs.",
           "runTests": "Run tests",
           "runsHeading": "Test runs",
           "runsDescription": "Newest first. Open a run to see every test it covered.",

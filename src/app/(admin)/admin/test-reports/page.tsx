@@ -5,8 +5,7 @@ import { getPageMetadata } from "@/data/metadata";
 
 export const metadata: Metadata = getPageMetadata({
   title: "Test Reports",
-  description:
-    "Run the end-to-end test suite and read every report it produced, day after day.",
+  description: "Review results from local and CI end-to-end test runs.",
   pathname: "/admin/test-reports",
   robots: { index: false, follow: false },
 });

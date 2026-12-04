@@ -118,22 +118,14 @@ test.describe("admin pages", () => {
     expect(consoleErrors, "console errors on /admin/users").toEqual([]);
   });
 
-  test("test reports dashboard renders heading, metrics and run tests dialog", async ({ page }) => {
+  test("test reports dashboard lists runs without a manual run action", async ({ page }) => {
     const consoleErrors = captureConsoleErrors(page);
     await openPrivateRoute(page, "/admin/test-reports");
     await expect(pageHeading(page, "End-to-end test reports")).toBeVisible();
 
-    const runTestsButton = page.getByRole("button", { name: "Run tests" });
-    await expect(runTestsButton).toBeVisible();
-    await runTestsButton.click();
-
-    const dialog = page.getByRole("dialog");
-    await expect(dialog.getByRole("heading", { name: "Run the end-to-end suite" })).toBeVisible();
-    await expect(dialog.getByRole("radio", { name: /headless/i })).toBeVisible();
-    await expect(dialog.getByRole("radio", { name: /headed/i })).toBeVisible();
-    await expect(dialog.getByRole("radio", { name: /debug/i })).toBeVisible();
-    await dialog.getByRole("button", { name: "Cancel" }).click();
-    await expect(dialog).toBeHidden();
+    await expect(page.getByRole("heading", { name: "Test runs" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Refresh the list of runs" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Run tests" })).toHaveCount(0);
 
     expect(consoleErrors, "console errors on /admin/test-reports").toEqual([]);
   });

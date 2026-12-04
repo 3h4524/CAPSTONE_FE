@@ -5,11 +5,11 @@ import {
   Film,
   ImageIcon,
   Layers3,
+  Send,
   Shirt,
   ShoppingBag,
   Store,
   TextCursorInput,
-  Send,
 } from "lucide-react";
 
 import type {
@@ -62,7 +62,6 @@ export const NODE_CARD_WIDTHS: Record<WorkflowNodeType, number> = {
   "export-zip": 240,
   "publish-etsy": 240,
   "publish-printify": 240,
-  "publish-instagram": 240,
   "publish-instagram": 240,
 };
 

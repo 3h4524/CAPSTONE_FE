@@ -1,4 +1,4 @@
-import { DEFAULT_WORKFLOW_DEFINITION } from "@/constants/workflow";
+import { LEGACY_EXPORT_WORKFLOW_DEFINITION } from "@/constants/workflow";
 import { PLAN_FEATURES } from "@/helpers/plan-features";
 import type { MockupAsset, VideoStoryboard, VideoTemplateCatalogItem, WorkflowCapabilities, WorkflowRun } from "@/types/video-workflow";
 import { expect, test } from "@playwright/test";
@@ -9,7 +9,7 @@ const productId = "8346cc30-bc31-49b0-8f56-759092539a0a";
 const videoId = "c3c7c3c3-d40c-42c9-962f-006805811cd6";
 const oldVideoId = "f3c7c3c3-d40c-42c9-962f-006805811cd6";
 const generatedFrameId = "e5e7f7d4-f08c-48f4-a4a1-a42d54d509c5";
-const definition = structuredClone(DEFAULT_WORKFLOW_DEFINITION);
+const definition = structuredClone(LEGACY_EXPORT_WORKFLOW_DEFINITION);
 definition.nodes.find(n => n.type === "product-input")!.config = { batchId: productId, productId };
 const workflow = { id: workflowId, name: "Standard video test", description: "One product", nodeCount: 6, revision: 4, createdAt: "2026-10-05T00:00:00Z", updatedAt: "2026-10-05T00:00:00Z", definition };
 const capabilities: WorkflowCapabilities = { definitionVersion: 2, nodes: definition.nodes.map(n => ({ type: n.type, enabled: true, description: "Available" })), videoModes: [

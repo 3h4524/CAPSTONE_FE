@@ -23,7 +23,7 @@ import { DEFAULT_WORKFLOW_DEFINITION, DEFAULT_WORKFLOW_NAME } from "@/constants/
 import { isDockedPanelOpen } from "@/helpers/assistant-display-mode";
 import { groupOfAnotherBatch, openRunOfAnotherBatch } from "@/helpers/open-run";
 import { showToast } from "@/helpers/toast";
-import { applyDefaultWorkflowLayout, resolveActiveWorkflowId } from "@/helpers/workflow-graph";
+import { resolveActiveWorkflowId, upgradeDefaultWorkflow } from "@/helpers/workflow-graph";
 import { runsPerDesign } from "@/helpers/workflow-run";
 import { useCreateWorkflow } from "@/hooks/mutations/use-create-workflow";
 import { useRunGroup } from "@/hooks/queries/use-run-group";
@@ -101,7 +101,7 @@ export const WorkflowWorkspace = () => {
   });
 
   useEffect(() => {
-    if (workflow && workflow.id !== loadedWorkflowId) loadWorkflow(applyDefaultWorkflowLayout(workflow));
+    if (workflow && workflow.id !== loadedWorkflowId) loadWorkflow(upgradeDefaultWorkflow(workflow));
   }, [workflow, loadedWorkflowId, loadWorkflow]);
 
   // A workflow opened without a run in the URL shows none: its steps start without a status and Generate Video

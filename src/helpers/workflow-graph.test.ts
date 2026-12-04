@@ -4,10 +4,10 @@ import {
   DEFAULT_WORKFLOW_DEFINITION,
   DEFAULT_WORKFLOW_NAME,
   DEFAULT_WORKFLOW_POSITIONS,
+  LEGACY_EXPORT_WORKFLOW_DEFINITION,
   WORKFLOW_NODE_DEFINITIONS,
 } from "@/constants/workflow";
 import {
-  applyDefaultWorkflowLayout,
   createWorkflowNode,
   effectiveMockupTarget,
   getConnectableNodeIds,
@@ -23,6 +23,7 @@ import {
   toWorkflowNodes,
   toWorkflowSummary,
   uniqueNodeLabel,
+  upgradeDefaultWorkflow,
   validateWorkflow,
   withUniqueLabels,
 } from "@/helpers/workflow-graph";
@@ -262,7 +263,7 @@ describe("isConnectionAllowed", () => {
 });
 
 describe("getConnectableNodeIds", () => {
-  const pipeline = toWorkflowNodes(DEFAULT_WORKFLOW_DEFINITION);
+  const pipeline = toWorkflowNodes(LEGACY_EXPORT_WORKFLOW_DEFINITION);
 
   it("lists the next step when dragging from an output", () => {
     expect(getConnectableNodeIds("input", "source", pipeline, [])).toEqual(["prompt"]);
@@ -922,14 +923,14 @@ describe("default workflow layout", () => {
   const compact = [[0, 0], [320, 0], [640, 0], [640, 320], [320, 320], [0, 320], [0, 640], [320, 640], [640, 640]];
 
   const withPositions = (positions: number[][]): WorkflowDefinition => ({
-    ...DEFAULT_WORKFLOW_DEFINITION,
-    nodes: DEFAULT_WORKFLOW_DEFINITION.nodes.map((node, index) => {
+    ...LEGACY_EXPORT_WORKFLOW_DEFINITION,
+    nodes: LEGACY_EXPORT_WORKFLOW_DEFINITION.nodes.map((node, index) => {
       const [x, y] = positions[index];
       return { ...node, position: { x, y } };
     }),
   });
 
-  it("uses the saved reference coordinates and keeps export below review", () => {
+  it("matches the reference node positions and connections", () => {
     expect(DEFAULT_WORKFLOW_POSITIONS).toEqual({
       input: { x: -237, y: 20 },
       prompt: { x: -235, y: 275 },
@@ -937,10 +938,20 @@ describe("default workflow layout", () => {
       "design-approval": { x: -237, y: 781 },
       mockup: { x: -261, y: 987 },
       approval: { x: -237, y: 1148 },
+      printify: { x: -565, y: 1332 },
+      listing: { x: 178, y: 1346 },
       video: { x: -261, y: 1485 },
       review: { x: -238, y: 1752 },
-      export: { x: -238, y: 2019 },
     });
+    expect(DEFAULT_WORKFLOW_DEFINITION.nodes.map(({ type }) => type)).toEqual([
+      "product-input", "prompt-synthesis", "design-image", "design-approval", "apply-mockup",
+      "approval-gate", "publish-printify", "generate-listing", "generate-video", "review-video",
+    ]);
+    expect(DEFAULT_WORKFLOW_DEFINITION.edges.map(({ source, target }) => [source, target])).toEqual([
+      ["input", "prompt"], ["prompt", "design"], ["design", "design-approval"],
+      ["design-approval", "mockup"], ["mockup", "approval"], ["approval", "printify"],
+      ["approval", "listing"], ["approval", "video"], ["video", "review"],
+    ]);
   });
 
   it.each([
@@ -949,11 +960,17 @@ describe("default workflow layout", () => {
   ])("updates an untouched $layout default layout", ({ positions }) => {
     const definition = withPositions(positions);
     const workflow = buildWorkflowDetail({ name: DEFAULT_WORKFLOW_NAME, definition });
-    const result = applyDefaultWorkflowLayout(workflow);
+    const result = upgradeDefaultWorkflow(workflow);
 
-    expect(result.definition.nodes).toEqual(DEFAULT_WORKFLOW_DEFINITION.nodes);
-    expect(result.definition.edges).toBe(definition.edges);
-    expect(applyDefaultWorkflowLayout(result)).toBe(result);
+    expect(result.definition).toEqual(DEFAULT_WORKFLOW_DEFINITION);
+    expect(result.nodeCount).toBe(10);
+    expect(upgradeDefaultWorkflow(result)).toBe(result);
+  });
+
+  it("updates the earlier vertical export preview", () => {
+    const workflow = buildWorkflowDetail({ name: DEFAULT_WORKFLOW_NAME, definition: LEGACY_EXPORT_WORKFLOW_DEFINITION });
+
+    expect(upgradeDefaultWorkflow(workflow).definition).toEqual(DEFAULT_WORKFLOW_DEFINITION);
   });
 
   it("keeps a manually positioned node in a default-named workflow", () => {
@@ -961,7 +978,7 @@ describe("default workflow layout", () => {
     definition.nodes[2].position = { x: 333, y: 481 };
     const workflow = buildWorkflowDetail({ name: DEFAULT_WORKFLOW_NAME, definition });
 
-    expect(applyDefaultWorkflowLayout(workflow)).toBe(workflow);
+    expect(upgradeDefaultWorkflow(workflow)).toBe(workflow);
   });
 
   it("keeps a layout with hand-routed edges", () => {
@@ -972,13 +989,21 @@ describe("default workflow layout", () => {
     ];
     const workflow = buildWorkflowDetail({ name: DEFAULT_WORKFLOW_NAME, definition });
 
-    expect(applyDefaultWorkflowLayout(workflow)).toBe(workflow);
+    expect(upgradeDefaultWorkflow(workflow)).toBe(workflow);
+  });
+
+  it("keeps an export workflow that has seller configuration", () => {
+    const definition = withPositions(compact);
+    definition.nodes[0].config = { ...definition.nodes[0].config, batchId: "seller-batch" };
+    const workflow = buildWorkflowDetail({ name: DEFAULT_WORKFLOW_NAME, definition });
+
+    expect(upgradeDefaultWorkflow(workflow)).toBe(workflow);
   });
 
   it("leaves a differently named workflow alone", () => {
     const workflow = buildWorkflowDetail({ definition: withPositions(compact) });
 
-    expect(applyDefaultWorkflowLayout(workflow)).toBe(workflow);
+    expect(upgradeDefaultWorkflow(workflow)).toBe(workflow);
   });
 });
 

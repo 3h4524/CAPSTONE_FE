@@ -1,8 +1,8 @@
 import {
   DEFAULT_WORKFLOW_DEFINITION,
   DEFAULT_WORKFLOW_NAME,
-  DEFAULT_WORKFLOW_POSITIONS,
   DUPLICATE_NODE_OFFSET,
+  LEGACY_EXPORT_WORKFLOW_DEFINITION,
   PRINTIFY_SOURCES,
   RUN_ORDER,
   WORKFLOW_NODE_DEFINITIONS,
@@ -24,6 +24,7 @@ import type {
   WorkflowEdge,
   WorkflowIssue,
   WorkflowNode,
+  WorkflowNodeConfig,
   WorkflowNodeType,
   WorkflowPosition,
   WorkflowSummary,
@@ -462,33 +463,42 @@ const PREVIOUS_DEFAULT_WORKFLOW_POSITIONS: ReadonlyArray<Record<string, Workflow
   },
 ];
 
-export const applyDefaultWorkflowLayout = (workflow: WorkflowDetail): WorkflowDetail => {
-  if (workflow.name !== DEFAULT_WORKFLOW_NAME) return workflow;
-  const defaultTypes = new Map(DEFAULT_WORKFLOW_DEFINITION.nodes.map((node) => [node.id, node.type]));
-  const { nodes, edges } = workflow.definition;
-  if (nodes.length !== defaultTypes.size) return workflow;
-  if (!nodes.every((node) => defaultTypes.get(node.id) === node.type)) return workflow;
+const serializeNodeConfig = (config: WorkflowNodeConfig) => JSON.stringify(config, (_, value: unknown) =>
+  value !== null && typeof value === "object" && !Array.isArray(value)
+    ? Object.fromEntries(Object.entries(value).sort(([first], [second]) => first.localeCompare(second)))
+    : value
+);
 
-  const defaultConnections = new Map(DEFAULT_WORKFLOW_DEFINITION.edges.map((edge) => [edge.source, edge.target]));
+export const upgradeDefaultWorkflow = (workflow: WorkflowDetail): WorkflowDetail => {
+  if (workflow.name !== DEFAULT_WORKFLOW_NAME) return workflow;
+  const previousDefaultNodes = new Map(LEGACY_EXPORT_WORKFLOW_DEFINITION.nodes.map((node) => [node.id, node]));
+  const { nodes, edges } = workflow.definition;
+  if (nodes.length !== previousDefaultNodes.size) return workflow;
+  if (!nodes.every((node) => {
+    const previous = previousDefaultNodes.get(node.id);
+    return previous?.type === node.type && previous.label === node.label &&
+      serializeNodeConfig(normalizeNodeConfig(node.type, node.config)) ===
+      serializeNodeConfig(normalizeNodeConfig(previous.type, previous.config));
+  })) return workflow;
+
+  const defaultConnections = new Map(LEGACY_EXPORT_WORKFLOW_DEFINITION.edges.map((edge) => [edge.source, edge.target]));
   if (edges.length !== defaultConnections.size) return workflow;
   if (!edges.every((edge) => defaultConnections.get(edge.source) === edge.target && readWaypoints(edge).length === 0)) {
     return workflow;
   }
 
-  const usesPreviousLayout = PREVIOUS_DEFAULT_WORKFLOW_POSITIONS.some((layout) =>
+  const usesPreviousLayout = nodes.every(({ id, position }) => {
+    const previous = previousDefaultNodes.get(id)?.position;
+    return previous?.x === position.x && previous.y === position.y;
+  }) || PREVIOUS_DEFAULT_WORKFLOW_POSITIONS.some((layout) =>
     nodes.every(({ id, position }) => layout[id]?.x === position.x && layout[id]?.y === position.y)
   );
   if (!usesPreviousLayout) return workflow;
 
   return {
     ...workflow,
-    definition: {
-      ...workflow.definition,
-      nodes: nodes.map((node) => ({
-        ...node,
-        position: DEFAULT_WORKFLOW_POSITIONS[node.id] ?? node.position,
-      })),
-    },
+    nodeCount: DEFAULT_WORKFLOW_DEFINITION.nodes.length,
+    definition: DEFAULT_WORKFLOW_DEFINITION,
   };
 };
 

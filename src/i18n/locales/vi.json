@@ -8928,7 +8928,7 @@
           "filterRunning": "Đang chạy",
           "filterPassed": "Đạt",
           "title": "Báo cáo kiểm thử E2E",
-          "description": "Mọi lượt chạy của bộ kiểm thử Playwright đều được lưu trên chính máy đã chạy. Nhấn “Chạy kiểm thử” để chạy bộ kiểm thử tại đây; hàng đang chạy sẽ tự đếm tăng và tự lật ngay khi bộ kiểm thử kết thúc.",
+          "description": "Xem kết quả kiểm thử Playwright từ môi trường local và CI.",
           "runTests": "Chạy kiểm thử",
           "runsHeading": "Lượt chạy kiểm thử",
           "runsDescription": "Mới nhất xếp trước. Mở một lượt chạy để xem mọi kiểm thử trong đó.",

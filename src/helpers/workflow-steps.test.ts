@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { DEFAULT_WORKFLOW_DEFINITION } from "@/constants/workflow";
+import { LEGACY_EXPORT_WORKFLOW_DEFINITION } from "@/constants/workflow";
 import { toWorkflowEdges, toWorkflowNodes, validateWorkflow } from "@/helpers/workflow-graph";
 import { getAddableStepTypes, insertStep, orderSteps, removeStep } from "@/helpers/workflow-steps";
 import type { WorkflowEdge, WorkflowNode } from "@/types/workflow";
 
-const nodes = toWorkflowNodes(DEFAULT_WORKFLOW_DEFINITION);
-const edges = toWorkflowEdges(DEFAULT_WORKFLOW_DEFINITION);
+const nodes = toWorkflowNodes(LEGACY_EXPORT_WORKFLOW_DEFINITION);
+const edges = toWorkflowEdges(LEGACY_EXPORT_WORKFLOW_DEFINITION);
 
 const typesOf = (list: WorkflowNode[]) => list.map((node) => node.data.type);
 const idOf = (list: WorkflowNode[], type: string) => list.find((node) => node.data.type === type)?.id;
@@ -16,7 +16,7 @@ const notConnectedIssues = (list: WorkflowNode[], graph: WorkflowEdge[]) =>
   validateWorkflow(list, graph).filter((issue) => issue.id.startsWith("unreachable-"));
 
 describe("orderSteps", () => {
-  it("lists the default workflow in run order", () => {
+  it("lists the export workflow in run order", () => {
     expect(typesOf(orderSteps(nodes, edges))).toEqual([
       "product-input",
       "prompt-synthesis",

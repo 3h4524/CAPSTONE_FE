@@ -13,7 +13,8 @@ const IMPORT_PAGE = 24;
 /** A bound on the follow-up imports for one product, in case the server keeps answering with a full page. */
 const MAXIMUM_PAGES = 5;
 
-const importAll = async (productId: string) => {
+/** Stores every composite of the product waiting to be stored, a page at a time. */
+export const importAllGeneratedMockups = async (productId: string) => {
   let imported = 0;
   let failed = 0;
   let mockups = null;
@@ -47,7 +48,7 @@ export const useSyncGeneratedMockups = (groupId: string, productIds: string[]) =
     setIsSyncing(true);
     void Promise.allSettled(
       key.split(",").map(async (productId) => {
-        const result = await importAll(productId);
+        const result = await importAllGeneratedMockups(productId);
         if (result.mockups) client.setQueryData(videoWorkflowKeys.assets(productId), result.mockups);
         return result;
       })

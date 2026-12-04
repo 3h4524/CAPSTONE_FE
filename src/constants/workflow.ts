@@ -533,15 +533,15 @@ export const WORKFLOW_NODE_DEFINITIONS: Record<WorkflowNodeType, WorkflowNodeDef
 };
 
 export const DEFAULT_WORKFLOW_POSITIONS: Record<string, WorkflowPosition> = {
-  input: { x: 0, y: 0 },
-  prompt: { x: 320, y: 0 },
-  design: { x: 640, y: 0 },
-  "design-approval": { x: 640, y: 320 },
-  mockup: { x: 320, y: 320 },
-  approval: { x: 0, y: 320 },
-  video: { x: 0, y: 640 },
-  review: { x: 320, y: 640 },
-  export: { x: 640, y: 640 },
+  input: { x: -237, y: 20 },
+  prompt: { x: -235, y: 275 },
+  design: { x: -259, y: 561 },
+  "design-approval": { x: -237, y: 781 },
+  mockup: { x: -261, y: 987 },
+  approval: { x: -237, y: 1148 },
+  video: { x: -261, y: 1485 },
+  review: { x: -238, y: 1752 },
+  export: { x: -238, y: 2019 },
 };
 
 const pipelineNode = (id: string, type: WorkflowNodeType, position: WorkflowPosition) => ({
@@ -584,7 +584,7 @@ export const DEFAULT_WORKFLOW_DEFINITION: WorkflowDefinition = {
 
 export const STARTER_WORKFLOW_DEFINITION: WorkflowDefinition = {
   version: 2,
-  nodes: [pipelineNode("input", "product-input", DEFAULT_WORKFLOW_POSITIONS.input)],
+  nodes: [pipelineNode("input", "product-input", { x: 0, y: 0 })],
   edges: [],
   viewport: { x: 0, y: 0, zoom: 1 },
 };

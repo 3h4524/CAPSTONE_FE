@@ -437,13 +437,49 @@ export const toWorkflowSummary = (workflow: WorkflowDetail): WorkflowSummary => 
   revision: workflow.revision,
 });
 
-export const applyCompactDefaultLayoutIfStillVertical = (workflow: WorkflowDetail): WorkflowDetail => {
+const PREVIOUS_DEFAULT_WORKFLOW_POSITIONS: ReadonlyArray<Record<string, WorkflowPosition>> = [
+  {
+    input: { x: 0, y: 0 },
+    prompt: { x: 320, y: 0 },
+    design: { x: 640, y: 0 },
+    "design-approval": { x: 640, y: 320 },
+    mockup: { x: 320, y: 320 },
+    approval: { x: 0, y: 320 },
+    video: { x: 0, y: 640 },
+    review: { x: 320, y: 640 },
+    export: { x: 640, y: 640 },
+  },
+  {
+    input: { x: 0, y: 0 },
+    prompt: { x: 0, y: 220 },
+    design: { x: 0, y: 420 },
+    "design-approval": { x: 0, y: 720 },
+    mockup: { x: 0, y: 930 },
+    approval: { x: 0, y: 1210 },
+    video: { x: 0, y: 1410 },
+    review: { x: 0, y: 1690 },
+    export: { x: 0, y: 1930 },
+  },
+];
+
+export const applyDefaultWorkflowLayout = (workflow: WorkflowDetail): WorkflowDetail => {
   if (workflow.name !== DEFAULT_WORKFLOW_NAME) return workflow;
   const defaultTypes = new Map(DEFAULT_WORKFLOW_DEFINITION.nodes.map((node) => [node.id, node.type]));
-  const nodes = workflow.definition.nodes;
+  const { nodes, edges } = workflow.definition;
   if (nodes.length !== defaultTypes.size) return workflow;
   if (!nodes.every((node) => defaultTypes.get(node.id) === node.type)) return workflow;
-  if (Math.max(...nodes.map((node) => node.position.x)) >= 400) return workflow;
+
+  const defaultConnections = new Map(DEFAULT_WORKFLOW_DEFINITION.edges.map((edge) => [edge.source, edge.target]));
+  if (edges.length !== defaultConnections.size) return workflow;
+  if (!edges.every((edge) => defaultConnections.get(edge.source) === edge.target && readWaypoints(edge).length === 0)) {
+    return workflow;
+  }
+
+  const usesPreviousLayout = PREVIOUS_DEFAULT_WORKFLOW_POSITIONS.some((layout) =>
+    nodes.every(({ id, position }) => layout[id]?.x === position.x && layout[id]?.y === position.y)
+  );
+  if (!usesPreviousLayout) return workflow;
+
   return {
     ...workflow,
     definition: {

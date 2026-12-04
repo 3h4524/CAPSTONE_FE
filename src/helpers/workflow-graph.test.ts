@@ -7,7 +7,7 @@ import {
   WORKFLOW_NODE_DEFINITIONS,
 } from "@/constants/workflow";
 import {
-  applyCompactDefaultLayoutIfStillVertical,
+  applyDefaultWorkflowLayout,
   createWorkflowNode,
   effectiveMockupTarget,
   getConnectableNodeIds,
@@ -917,43 +917,68 @@ describe("toWorkflowSummary", () => {
   });
 });
 
-describe("applyCompactDefaultLayoutIfStillVertical", () => {
-  it("moves the untouched default workflow onto the compact layout", () => {
-    const definition = {
-      ...DEFAULT_WORKFLOW_DEFINITION,
-      nodes: DEFAULT_WORKFLOW_DEFINITION.nodes.map((node, index) => ({
-        ...node,
-        position: node.id === "design" ? { x: 333, y: 481 } : { x: 0, y: index * 220 },
-      })),
-    };
-    const workflow = buildWorkflowDetail({ name: DEFAULT_WORKFLOW_NAME, definition });
-    const result = applyCompactDefaultLayoutIfStillVertical(workflow);
+describe("default workflow layout", () => {
+  const vertical = [0, 220, 420, 720, 930, 1210, 1410, 1690, 1930].map((y) => [0, y]);
+  const compact = [[0, 0], [320, 0], [640, 0], [640, 320], [320, 320], [0, 320], [0, 640], [320, 640], [640, 640]];
 
-    expect(result.definition.nodes.find((node) => node.id === "design")?.position).toEqual(
-      DEFAULT_WORKFLOW_POSITIONS.design
-    );
-    expect(result.definition.nodes.find((node) => node.id === "export")?.position).toEqual(
-      DEFAULT_WORKFLOW_POSITIONS.export
-    );
+  const withPositions = (positions: number[][]): WorkflowDefinition => ({
+    ...DEFAULT_WORKFLOW_DEFINITION,
+    nodes: DEFAULT_WORKFLOW_DEFINITION.nodes.map((node, index) => {
+      const [x, y] = positions[index];
+      return { ...node, position: { x, y } };
+    }),
   });
 
-  it("leaves a workflow that is already spread out alone", () => {
-    const definition = {
-      ...DEFAULT_WORKFLOW_DEFINITION,
-      nodes: DEFAULT_WORKFLOW_DEFINITION.nodes.map((node) => ({
-        ...node,
-        position: { x: 640, y: node.position.y },
-      })),
-    };
+  it("uses the saved reference coordinates and keeps export below review", () => {
+    expect(DEFAULT_WORKFLOW_POSITIONS).toEqual({
+      input: { x: -237, y: 20 },
+      prompt: { x: -235, y: 275 },
+      design: { x: -259, y: 561 },
+      "design-approval": { x: -237, y: 781 },
+      mockup: { x: -261, y: 987 },
+      approval: { x: -237, y: 1148 },
+      video: { x: -261, y: 1485 },
+      review: { x: -238, y: 1752 },
+      export: { x: -238, y: 2019 },
+    });
+  });
+
+  it.each([
+    { layout: "vertical", positions: vertical },
+    { layout: "compact", positions: compact },
+  ])("updates an untouched $layout default layout", ({ positions }) => {
+    const definition = withPositions(positions);
+    const workflow = buildWorkflowDetail({ name: DEFAULT_WORKFLOW_NAME, definition });
+    const result = applyDefaultWorkflowLayout(workflow);
+
+    expect(result.definition.nodes).toEqual(DEFAULT_WORKFLOW_DEFINITION.nodes);
+    expect(result.definition.edges).toBe(definition.edges);
+    expect(applyDefaultWorkflowLayout(result)).toBe(result);
+  });
+
+  it("keeps a manually positioned node in a default-named workflow", () => {
+    const definition = withPositions(vertical);
+    definition.nodes[2].position = { x: 333, y: 481 };
     const workflow = buildWorkflowDetail({ name: DEFAULT_WORKFLOW_NAME, definition });
 
-    expect(applyCompactDefaultLayoutIfStillVertical(workflow)).toBe(workflow);
+    expect(applyDefaultWorkflowLayout(workflow)).toBe(workflow);
+  });
+
+  it("keeps a layout with hand-routed edges", () => {
+    const definition = withPositions(compact);
+    definition.edges = [
+      { ...definition.edges[0], waypoints: [{ x: 120, y: 180 }] },
+      ...definition.edges.slice(1),
+    ];
+    const workflow = buildWorkflowDetail({ name: DEFAULT_WORKFLOW_NAME, definition });
+
+    expect(applyDefaultWorkflowLayout(workflow)).toBe(workflow);
   });
 
   it("leaves a differently named workflow alone", () => {
-    const workflow = buildWorkflowDetail({ definition: DEFAULT_WORKFLOW_DEFINITION });
+    const workflow = buildWorkflowDetail({ definition: withPositions(compact) });
 
-    expect(applyCompactDefaultLayoutIfStillVertical(workflow)).toBe(workflow);
+    expect(applyDefaultWorkflowLayout(workflow)).toBe(workflow);
   });
 });
 

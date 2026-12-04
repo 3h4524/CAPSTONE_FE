@@ -11,13 +11,10 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: "/",
     display: "standalone",
     background_color: "#ffffff",
-    theme_color: "#ffffff",
+    theme_color: SITE_CONFIG.themeColor,
     icons: [
-      {
-        src: "/icons/favicon.svg",
-        sizes: "any",
-        type: "image/svg+xml",
-      },
+      { src: "/branding/favicon-192x192.png", sizes: "192x192", type: "image/png" },
+      { src: "/branding/favicon-512x512.png", sizes: "512x512", type: "image/png" },
     ],
     lang: SITE_CONFIG.locale,
   };

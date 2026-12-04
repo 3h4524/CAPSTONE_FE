@@ -3,6 +3,7 @@
 import { type ComponentProps,useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import type { FieldError, UseFormRegisterReturn } from "react-hook-form";
+import { useTranslation } from "react-i18next";
 
 import { Badge } from "@/components/ui/badge";
 import { FormLabel } from "@/components/ui/form";
@@ -43,6 +44,7 @@ export const FormInputField = ({
   className,
   showToggle = false,
 }: FormInputFieldProps) => {
+  const { t } = useTranslation("common");
   const [isRevealed, setIsRevealed] = useState(false);
   const hintId = `${id}-hint`;
   const errorId = `${id}-error`;
@@ -56,7 +58,7 @@ export const FormInputField = ({
           {label}
         </FormLabel>
         {draft && (
-          <Badge variant="outline" className="border-amber-300 bg-amber-50 text-amber-700">
+          <Badge variant="outline" className="border-amber-300 bg-amber-50 text-amber-700 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-300">
             Draft
           </Badge>
         )}
@@ -79,7 +81,7 @@ export const FormInputField = ({
             type="button"
             onClick={() => setIsRevealed((previous) => !previous)}
             className="text-muted-foreground hover:text-foreground absolute top-1/2 right-3 -translate-y-1/2"
-            aria-label={isRevealed ? "Hide password" : "Show password"}
+            aria-label={isRevealed ? t("commons.forms.hidePassword") : t("commons.forms.showPassword")}
             tabIndex={-1}
           >
             {isRevealed ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
@@ -87,7 +89,7 @@ export const FormInputField = ({
         )}
       </div>
       {hint && (
-        <p id={hintId} className="text-xs text-gray-500">
+        <p id={hintId} className="text-ink-500 text-xs">
           {hint}
         </p>
       )}

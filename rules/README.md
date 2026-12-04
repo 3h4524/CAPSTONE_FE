@@ -25,6 +25,7 @@
 | 6 | Tooling, quality gates & testing | [`06-tooling-and-testing.md`](./06-tooling-and-testing.md) |
 | 7 | Git workflow, commit conventions & security | [`07-git-and-security.md`](./07-git-and-security.md) |
 | 8 | Cấm kỵ tổng hợp + post-implementation compliance check | [`08-forbidden-and-compliance.md`](./08-forbidden-and-compliance.md) |
+| 9 | Metadata: 1 loại duy nhất qua `getPageMetadata` | [`09-metadata.md`](./09-metadata.md) |
 
 ---
 
@@ -66,7 +67,7 @@ Folder `schemas/`, `stores/` sẽ được thêm khi có form/state thực tế.
 - **State management**: **thuần Zustand** — mọi client/UI state (cart, preferences, UI flags...) qua zustand stores (`stores/<domain>.ts`). Store là state-only: KHÔNG gọi API trực tiếp trong store; server state/cache do TanStack Query quản lý.
 - **Styling**: Tailwind CSS v4 + shadcn/ui primitives (bắt buộc dùng shadcn, cấm thư viện khác).
 - **Forms**: React Hook Form + Zod resolver + zod schema tách riêng `schemas/<domain>.ts`.
-- **Data fetching**: TanStack Query + axios (`api/client.ts`) — HTTP đi qua HttpClient duy nhất, tự động gắn access token từ localStorage và retry sau refresh 401.
+- **Data fetching**: TanStack Query + axios (`api/client.ts`) — HTTP đi qua HttpClient duy nhất (`withCredentials`, token nằm trong HttpOnly cookie, client không lưu token) và retry 1 lần sau refresh khi 401.
 - **Notify**: `showToast(type, message)` từ `helpers/toast.ts`.
 - **Icons**: Lucide React + custom SVG trong `commons/icons/`.
 - **Logging**: consola qua `helpers/log.ts` — cấm `console.log`.
@@ -86,6 +87,7 @@ Folder `schemas/`, `stores/` sẽ được thêm khi có form/state thực tế.
 9. Mọi form dùng **RHF + zod** ngay từ đầu. Nút pending chỉ `disabled`, text BẤT BIẾN.
 10. Component organization: **screen-based** — 1 màn hình = 1 folder; dùng chung → `commons/<sub>/`; folder đông file → chia sub-folder.
 11. Mutation: ưu tiên `mutate()` không async; `onSuccess`/`onError` truyền tại call-site.
-12. **Loading luôn skeleton** (shadcn `Skeleton`) cho list/table/card/detail.
+12. **Loading**: route-level dùng `PageLoading`; loading cục bộ trong trang dùng `SectionLoading` (circle). Spinner chỉ cho action nhỏ (nút pending, icon trong nút).
 13. **Không cần SEO → không SSR** — trang là client component.
 14. **Query/Mutation luôn là custom hook wrapper** — component CẤM gọi `useQuery`/`useMutation` trực tiếp.
+15. **Metadata 1 loại duy nhất**: `export const metadata = getPageMetadata({...})` trong `page.tsx`; title bare, route cần login thêm `robots` noindex.

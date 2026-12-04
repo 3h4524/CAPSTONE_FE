@@ -2,7 +2,9 @@
 
 import { useEffect, useRef } from "react";
 import { QRCodeSVG } from "qrcode.react";
+import { useTranslation } from "react-i18next";
 
+import { SectionLoading } from "@/components/commons/loading/section-loading";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { getErrorMessage } from "@/helpers/error-message";
@@ -10,10 +12,8 @@ import { showToast } from "@/helpers/toast";
 import { useCheckoutStatus } from "@/hooks/queries/use-checkout-status";
 import { SUBSCRIPTION_OVERVIEW_QUERY_KEY } from "@/hooks/queries/use-subscription-overview";
 import type { CheckoutStatus, PendingCheckout } from "@/types/subscription";
+import { formatVnd } from "@/utils/format-currency";
 import { useQueryClient } from "@tanstack/react-query";
-
-const formatVnd = (amount: number) =>
-  new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(amount);
 
 type CheckoutStepPaymentProps = {
   pendingCheckout: PendingCheckout | null;
@@ -38,6 +38,7 @@ export const CheckoutStepPayment = ({
   onCancelPayment,
   onSuccess,
 }: CheckoutStepPaymentProps) => {
+  const { t, i18n } = useTranslation("common");
   const queryClient = useQueryClient();
   const invoiceId = pendingCheckout?.invoiceId ?? null;
   const { data: status } = useCheckoutStatus(invoiceId);
@@ -51,21 +52,21 @@ export const CheckoutStepPayment = ({
 
     showToast(
       "success",
-      "Your subscription has been activated. The new plan limits take effect immediately."
+      t("subscription.paymentActivatedToast")
     );
     queryClient.invalidateQueries({ queryKey: SUBSCRIPTION_OVERVIEW_QUERY_KEY });
     onSuccess(status);
-  }, [status, onSuccess, queryClient]);
+  }, [status, onSuccess, queryClient, t]);
 
   if (isError) {
     return (
       <div className="space-y-4">
-        <p className="text-sm text-red-600" role="alert">
-          {getErrorMessage(error, "Could not start the payment. Please try again.")}
+        <p className="text-sm text-red-600 dark:text-red-400" role="alert">
+          {getErrorMessage(error, t("subscription.paymentError"))}
         </p>
         <div className="flex justify-end">
           <Button variant="ghost" onClick={onBack}>
-            Back
+            {t("subscription.back")}
           </Button>
         </div>
       </div>
@@ -73,22 +74,18 @@ export const CheckoutStepPayment = ({
   }
 
   if (isCreatingCheckout || !pendingCheckout) {
-    return (
-      <div className="flex justify-center py-12">
-        <Spinner className="size-6" />
-      </div>
-    );
+    return <SectionLoading label={t("subscription.preparingPayment")} className="py-12" />;
   }
 
   if (status && status.status === "failed") {
     return (
       <div className="space-y-4">
-        <p className="text-sm text-red-600" role="alert">
-          Payment could not be completed. Please check your payment method and try again.
+        <p className="text-sm text-red-600 dark:text-red-400" role="alert">
+          {t("subscription.paymentFailed")}
         </p>
         <div className="flex justify-end gap-2">
           <Button variant="ghost" onClick={onBack}>
-            Back
+            {t("subscription.back")}
           </Button>
         </div>
       </div>
@@ -97,21 +94,21 @@ export const CheckoutStepPayment = ({
 
   return (
     <div className="flex flex-col items-center gap-4 py-2 text-center">
-      <p className="text-sm font-medium">Scan with your banking app</p>
+      <p className="text-sm font-medium">{t("subscription.scanWithBankingApp")}</p>
       <div className="rounded-lg border p-4">
         <QRCodeSVG value={pendingCheckout.qrCode} size={220} />
       </div>
-      <p className="text-lg font-semibold">{formatVnd(pendingCheckout.amountVnd)}</p>
+      <p className="text-lg font-semibold">{formatVnd(pendingCheckout.amountVnd, i18n.language)}</p>
       <div className="text-muted-foreground flex items-center gap-2 text-sm">
         <Spinner className="size-4" />
-        Waiting for payment...
+        {t("subscription.waitingForPayment")}
       </div>
       <div className="flex gap-2">
         <Button variant="ghost" onClick={onBack}>
-          Back
+          {t("subscription.back")}
         </Button>
         <Button variant="destructive" onClick={onCancelPayment}>
-          Cancel payment
+          {t("subscription.cancelPayment")}
         </Button>
       </div>
     </div>

@@ -11,37 +11,39 @@ const buttonVariants = cva(
       variant: {
         none: "",
         default:
-          "bg-primary text-primary-foreground shadow-[0_4px_12px_rgba(22,28,34,0.2)] hover:bg-primary/90 hover:shadow-[0_8px_20px_rgba(22,28,34,0.3)]",
+          "bg-primary text-primary-foreground shadow-[0_4px_12px_rgba(22,28,34,0.2)] hover:bg-[#1f2d43] dark:hover:bg-primary/85 hover:shadow-[0_8px_20px_rgba(22,28,34,0.3)]",
         defaultWithTextWhite:
-          "bg-primary text-white shadow-[0_4px_12px_rgba(39,55,80,0.25)] hover:bg-primary/90 hover:shadow-[0_8px_20px_rgba(39,55,80,0.35)]",
+          "bg-primary text-primary-foreground shadow-[0_4px_12px_rgba(39,55,80,0.25)] hover:bg-[#1f2d43] dark:hover:bg-primary/85 hover:shadow-[0_8px_20px_rgba(39,55,80,0.35)]",
         primaryBlue:
-          "bg-primary-blue text-white shadow-[0_4px_12px_rgba(37,99,235,0.25)] hover:shadow-[0_6px_20px_rgba(37,99,235,0.35)]",
+          "bg-[#2563eb] text-white shadow-[0_4px_12px_rgba(37,99,235,0.25)] hover:bg-[#1d4ed8] hover:shadow-[0_6px_20px_rgba(37,99,235,0.35)] dark:bg-primary dark:text-primary-foreground dark:shadow-none dark:hover:bg-primary/85",
         secondary:
           "bg-secondary text-secondary-foreground shadow-[0_4px_12px_rgba(125,86,45,0.25)] hover:bg-secondary/90 hover:shadow-[0_6px_16px_rgba(125,86,45,0.35)]",
         accent:
           "bg-accent text-white shadow-[0_4px_12px_rgba(71,51,14,0.25)] hover:bg-accent/90 hover:shadow-[0_6px_20px_rgba(71,51,14,0.35)]",
         gradient:
-          "bg-gradient-to-br from-primary via-primary to-secondary text-white shadow-[0_4px_16px_rgba(39,55,80,0.35)] hover:shadow-[0_8px_24px_rgba(39,55,80,0.45)]",
+          "bg-gradient-to-br from-primary via-primary to-secondary text-primary-foreground shadow-[0_4px_16px_rgba(39,55,80,0.35)] hover:shadow-[0_8px_24px_rgba(39,55,80,0.45)]",
         outline:
-          "bg-transparent text-primary border-2 border-border shadow-none hover:border-accent hover:text-accent",
+          "bg-transparent text-primary border-2 border-border shadow-none hover:border-accent dark:hover:border-ink-400 hover:text-accent dark:hover:text-ink-900",
         ghost: "bg-transparent text-primary shadow-none hover:bg-muted",
         soft: "bg-muted text-primary shadow-none hover:bg-muted/80",
         link: "text-primary underline-offset-4 shadow-none hover:underline",
         success:
-          "bg-success text-success-foreground border border-[#86efac] shadow-sm hover:bg-success/80",
+          "bg-success text-success-foreground border border-[#86efac] dark:border-emerald-500/40 shadow-sm hover:bg-success/80",
         warning:
-          "bg-warning text-warning-foreground border border-[#fcd34d] shadow-sm hover:bg-warning/80",
+          "bg-warning text-warning-foreground border border-[#fcd34d] dark:border-amber-500/40 shadow-sm hover:bg-warning/80",
         destructive:
-          "bg-destructive text-white shadow-[0_4px_12px_rgba(220,38,38,0.25)] hover:bg-destructive/90 hover:shadow-[0_6px_16px_rgba(220,38,38,0.35)]",
+          "bg-destructive text-destructive-foreground shadow-[0_4px_12px_rgba(220,38,38,0.25)] hover:bg-destructive/90 hover:shadow-[0_6px_16px_rgba(220,38,38,0.35)]",
       },
 
       size: {
-        default: "h-9 px-7 py-3 text-[0.95rem]",
-        sm: "h-8 rounded-lg gap-1.5 px-5 py-2 text-sm",
+        default: "h-9 px-7 py-3 text-[0.95rem] [@media(pointer:coarse)]:min-h-11",
+        sm: "h-8 rounded-lg gap-1.5 px-5 py-2 text-sm [@media(pointer:coarse)]:min-h-10",
         lg: "h-11 rounded-lg px-7 py-3 text-base",
-        icon: "size-9",
-        "icon-sm": "size-8",
-        "icon-lg": "size-10",
+        icon: "size-9 [@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:min-w-11",
+        "icon-sm": "size-8 [@media(pointer:coarse)]:min-h-10 [@media(pointer:coarse)]:min-w-10",
+        // A page's main action: the usual button on a desktop, a small pill beside the title on a phone.
+        "page-action": "h-9 px-7 py-3 text-[0.95rem] max-md:h-10 max-md:rounded-full max-md:px-4 max-md:text-sm [@media(pointer:coarse)]:min-h-10",
+        "icon-lg": "size-10 [@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:min-w-11",
       },
     },
     defaultVariants: {

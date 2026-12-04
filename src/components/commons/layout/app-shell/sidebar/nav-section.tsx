@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslation } from "react-i18next";
+
 import type { AppNavSection } from "@/types/navigation";
 
 import { NavItem } from "./nav-item";
@@ -10,15 +12,26 @@ type NavSectionProps = {
 };
 
 export const NavSection = ({ section, collapsed }: NavSectionProps) => {
+  const { t } = useTranslation("common");
+  const translatedSection = {
+    ...section,
+    label: t(section.titleKey, { defaultValue: section.label }),
+    items: section.items.map((item) => ({
+      ...item,
+      // A page without a translation yet still shows its name, never the key.
+      label: t(item.titleKey, { defaultValue: item.label }),
+    })),
+  };
+
   return (
     <div className="flex flex-col gap-1">
       {!collapsed && (
         <p className="text-muted-foreground px-3 text-xs font-medium tracking-wider uppercase">
-          {section.label}
+          {translatedSection.label}
         </p>
       )}
       <ul className="flex flex-col gap-1">
-        {section.items.map((item) => (
+        {translatedSection.items.map((item) => (
           <li key={item.href}>
             <NavItem item={item} collapsed={collapsed} />
           </li>

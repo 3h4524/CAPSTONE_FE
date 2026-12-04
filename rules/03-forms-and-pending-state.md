@@ -61,17 +61,27 @@ const onSubmit = (values: ProductFormValues) => {
 ## 6. Loading list/data
 
 - Dùng loading state của query hook.
-- **Loading UI mặc định = skeleton** — dùng shadcn `Skeleton` cho list/table/card/detail/page.
+- Route-level (file `loading.tsx`, gate chờ session) dùng `PageLoading`.
+- Loading cục bộ trong trang (list/table/card/detail, dialog, dropdown) dùng `SectionLoading`
+  (`components/commons/loading/section-loading.tsx`, circle).
 - Spinner chỉ dùng cho action nhỏ gọn (nút, icon action).
 
 ```tsx
-// ✅ Đúng — skeleton theo layout data
-{isPending ? (
-  <div className="space-y-2">
-    <Skeleton className="h-4 w-2/3" />
-    <Skeleton className="h-4 w-1/2" />
-  </div>
-) : (
-  <ProductList items={data} />
-)}
+// ✅ Đúng — loading cục bộ bằng SectionLoading
+{isPending ? <SectionLoading label="Loading products" /> : <ProductList items={data} />}
+
+## 7. Nút save + validation
+
+- Nút save/submit chỉ enable khi form có thay đổi: `disabled={!isDirty || isPending}` (`isDirty` từ `form.formState`).
+- **CẤM** disable nút vì form chưa valid (`disabled={!isValid}`, `disabled={!!errors.x}`). Action luôn bấm được để user nhận feedback.
+- Bấm submit mà invalid: lỗi inline dưới từng field (RHF + `FormMessage`/`FieldError` tự render), toast tổng quát nếu cần, và focus vào field lỗi đầu tiên (`shouldFocusError` mặc định của `handleSubmit` — không tắt).
+
+```tsx
+// ✅ Đúng
+const { formState: { isDirty } } = form;
+<Button type="submit" disabled={!isDirty || isPending}>Lưu thay đổi</Button>
+
+// ❌ Sai — chặn user vì chưa valid
+<Button type="submit" disabled={!isValid || isPending}>Lưu thay đổi</Button>
+```
 ```

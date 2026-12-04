@@ -1,16 +1,25 @@
 "use client";
 
-import { usePathname } from "next/navigation";
+import { useTranslation } from "react-i18next";
 
-import { ROUTE_TITLES } from "@/constants/navigation";
-import { capitalize } from "@/helpers/text";
-
-const isTitleKey = (value: string): value is keyof typeof ROUTE_TITLES => value in ROUTE_TITLES;
+import { Logo } from "@/components/commons/icons/logo";
+import { AppLink as Link } from "@/components/commons/layout/app-link";
+import { useRouteTitle } from "@/hooks/use-route-title";
 
 export const HeaderTitle = () => {
-  const pathname = usePathname();
-  const segment = pathname.split("/").filter(Boolean)[0] ?? "";
-  const title = isTitleKey(segment) ? ROUTE_TITLES[segment] : capitalize(segment) || "Dashboard";
+  const { t } = useTranslation("common");
+  const { title } = useRouteTitle();
 
-  return <h1 className="min-w-0 truncate text-base font-semibold">{title}</h1>;
+  // On a phone the header is the brand and leads home; the page's name stays for screen readers.
+  return (
+    <>
+      <Link href="/dashboard" aria-label={t("commons.header.goToDashboard")} className="flex min-w-0 items-center gap-2 md:hidden">
+        <span aria-hidden="true" className="flex shrink-0">
+          <Logo height={36} width={36} />
+        </span>
+        <span className="font-display truncate text-base font-bold tracking-tight">Podivo</span>
+      </Link>
+      <p className="min-w-0 truncate text-base font-semibold max-md:hidden">{title}</p>
+    </>
+  );
 };

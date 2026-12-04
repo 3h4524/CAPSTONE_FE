@@ -1,8 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useTranslation } from "react-i18next";
 
+import { AppLink as Link } from "@/components/commons/layout/app-link";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import type { AppNavItem } from "@/types/navigation";
@@ -14,6 +15,7 @@ type NavItemProps = {
 };
 
 export const NavItem = ({ item, collapsed }: NavItemProps) => {
+  const { t } = useTranslation("common");
   const pathname = usePathname();
   const Icon = item.icon;
   const isActive =
@@ -39,7 +41,7 @@ export const NavItem = ({ item, collapsed }: NavItemProps) => {
             </Button>
           </span>
         </TooltipTrigger>
-        <TooltipContent side="right">Coming soon</TooltipContent>
+        <TooltipContent side="right">{t("commons.comingSoon")}</TooltipContent>
       </Tooltip>
     );
   }
@@ -49,9 +51,10 @@ export const NavItem = ({ item, collapsed }: NavItemProps) => {
       variant="ghost"
       asChild
       className={cn(
-        "w-full",
-        collapsed ? "justify-center px-0" : "justify-start",
-        isActive && "bg-muted text-primary font-semibold"
+        // Dark: neutral nav like the reference — grey labels, white on hover/active, no blue text.
+        "dark:text-ink-700 dark:hover:bg-ink-100 dark:hover:text-foreground h-auto min-h-9 w-full py-1.5 text-left whitespace-normal",
+        collapsed ? "justify-center px-0" : "justify-start px-3",
+        isActive && "bg-muted text-primary dark:bg-ink-100 dark:text-foreground font-semibold"
       )}
     >
       <Link href={item.href} aria-current={isActive ? "page" : undefined}>

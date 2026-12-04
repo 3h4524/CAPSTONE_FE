@@ -6,19 +6,19 @@ import { FormResetPassword } from "@/components/auth/form-reset-password";
 import { SITE_CONFIG } from "@/constants/site";
 import { getPageMetadata } from "@/data/metadata";
 
-export const generateMetadata = (): Metadata =>
-  getPageMetadata({
-    title: "Reset password",
-    description: SITE_CONFIG.description,
-    pathname: "/reset-password",
-  });
+export const metadata: Metadata = getPageMetadata({
+  title: "Reset password",
+  description: SITE_CONFIG.description,
+  pathname: "/reset-password",
+  robots: { index: false, follow: false },
+});
 
 const ResetPasswordPage = () => {
   return (
     <AuthSplitLayout
       title="Reset Password"
       description="Please enter your new password below."
-      imageSrc="/images/landing/auth.jpg"
+      imageSrc="/images/landing/auth.webp"
       imageAlt="Designer reviewing AI-generated product designs next to a laptop and printed t-shirts"
       imageCaption={{
         title: "Your creative studio, anywhere.",
@@ -26,7 +26,7 @@ const ResetPasswordPage = () => {
           "Manage your designs, product mockups, and production pipeline in one professional workspace.",
       }}
     >
-      <Suspense fallback={<p className="text-sm text-gray-600">Loading...</p>}>
+      <Suspense fallback={<p className="text-ink-600 text-sm">Loading...</p>}>
         <FormResetPassword />
       </Suspense>
     </AuthSplitLayout>

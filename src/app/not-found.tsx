@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 
+import { AppLink as Link } from "@/components/commons/layout/app-link";
 import { Container } from "@/components/commons/layout/container";
 import { Button } from "@/components/ui/button";
+import { getPageMetadata } from "@/data/metadata";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = getPageMetadata({
   title: "404",
   robots: { index: false, follow: false },
-};
+});
 
 export default function NotFound() {
   return (

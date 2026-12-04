@@ -24,8 +24,8 @@ export const AuthSplitLayout = ({
 }: AuthSplitLayoutProps) => {
   return (
     <main className="flex min-h-[75vh] items-center justify-center px-4 py-10 sm:py-16">
-      <div className="border-border bg-card grid w-full max-w-5xl overflow-hidden rounded-2xl border shadow-xl lg:grid-cols-2">
-        <div className="flex flex-col justify-center gap-6 p-8 sm:p-10">
+      <div className="border-border bg-card grid w-full max-w-5xl grid-cols-[minmax(0,1fr)] overflow-hidden rounded-2xl border shadow-xl lg:grid-cols-2">
+        <div className="flex min-w-0 flex-col justify-center gap-6 p-8 max-sm:p-6 sm:p-10">
           <div className="space-y-2">
             <h1 className="font-display text-2xl font-bold sm:text-3xl">{title}</h1>
             <p className="text-muted-foreground text-sm">{description}</p>
@@ -33,9 +33,9 @@ export const AuthSplitLayout = ({
           {children}
         </div>
         <div className="relative hidden lg:block">
-          <Image src={imageSrc} alt={imageAlt} fill className="object-cover" sizes="50vw" />
+          <Image src={imageSrc} alt={imageAlt} fill className="object-contain" sizes="50vw" />
           {imageCaption && (
-            <div className="absolute inset-x-0 bottom-0 bg-linear-to-t from-black/70 via-black/20 to-transparent p-8 pt-16">
+            <div className="absolute inset-x-0 bottom-0 bg-linear-to-t from-black/90 via-black/70 to-transparent p-8 pt-16">
               <p className="font-display text-lg font-semibold text-white">{imageCaption.title}</p>
               <p className="mt-1 text-sm text-white/85">{imageCaption.description}</p>
             </div>

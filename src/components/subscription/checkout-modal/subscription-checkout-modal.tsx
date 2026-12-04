@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import { cancelCheckoutRequest } from "@/api/subscription";
 import {
@@ -23,6 +24,8 @@ import { CheckoutStepReview } from "./checkout-step-review";
 
 type SubscriptionCheckoutModalProps = {
   plan: AvailablePlan | null;
+  // The cycle chosen on the page; the Seller can still change it in the review step.
+  initialCycle?: BillingCycle;
   onClose: () => void;
 };
 
@@ -34,12 +37,18 @@ type SubscriptionCheckoutModalProps = {
 // navigating Back to Review and forward again reuses the same QR instead of creating a new one on
 // every visit (BR105: Back must not discard what Review/Payment already produced) — only the
 // explicit "Cancel payment" button, or fully closing the modal, actually cancels it.
-export const SubscriptionCheckoutModal = ({ plan, onClose }: SubscriptionCheckoutModalProps) => {
+export const SubscriptionCheckoutModal = ({ plan, initialCycle = "monthly", onClose }: SubscriptionCheckoutModalProps) => {
+  const { t } = useTranslation("common");
   const [step, setStep] = useState<CheckoutStep>("review");
   const [billingCycle, setBillingCycle] = useState<BillingCycle>("monthly");
+
+  // Opening on a plan starts from the cycle chosen on the page, when the plan offers it.
+  useEffect(() => {
+    if (plan) setBillingCycle(initialCycle === "annual" && plan.annualPriceUsd !== null ? "annual" : "monthly");
+  }, [plan, initialCycle]);
   const [result, setResult] = useState<CheckoutStatus | null>(null);
   const [pendingCheckout, setPendingCheckout] = useState<PendingCheckout | null>(null);
-  const { mutate: checkout, isPending: isCreatingCheckout, isError, error } = useCheckout();
+  const { mutate: checkout, isPending: isCreatingCheckout, isError, error, reset: resetCheckout } = useCheckout();
   const hasRequestedRef = useRef(false);
   const queryClient = useQueryClient();
 
@@ -57,6 +66,7 @@ export const SubscriptionCheckoutModal = ({ plan, onClose }: SubscriptionCheckou
     setResult(null);
     setPendingCheckout(null);
     hasRequestedRef.current = false;
+    resetCheckout();
   };
 
   // Fully closing the modal (X icon, clicking outside, or the explicit Cancel payment button)
@@ -85,7 +95,7 @@ export const SubscriptionCheckoutModal = ({ plan, onClose }: SubscriptionCheckou
 
   const handleCancelPayment = () => {
     cancelOutstandingCheckout();
-    showToast("info", "Payment cancelled.");
+    showToast("info", t("subscription.paymentCancelled"));
     onClose();
     resetState();
   };
@@ -99,13 +109,13 @@ export const SubscriptionCheckoutModal = ({ plan, onClose }: SubscriptionCheckou
       <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
           <p className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">
-            Subscription Checkout
+            {t("subscription.checkoutEyebrow")}
           </p>
           <DialogTitle>
-            {step === "payment" ? "Scan to pay" : `Subscribe to ${plan.name}`}
+            {step === "payment" ? t("subscription.scanToPay") : t("subscription.subscribeTo", { name: plan.name })}
           </DialogTitle>
           <DialogDescription>
-            Your new capacity will be available immediately upon confirmation.
+            {t("subscription.checkoutDescription")}
           </DialogDescription>
           <CheckoutStepIndicator currentStep={step} />
         </DialogHeader>

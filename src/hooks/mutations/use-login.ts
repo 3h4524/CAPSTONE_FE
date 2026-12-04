@@ -4,12 +4,11 @@ import { useRouter } from "next/navigation";
 
 import type { LoginPayload } from "@/api/auth";
 import { loginRequest } from "@/api/auth";
-import { getSafeReturnUrl } from "@/helpers/auth-return-url";
+import { getReturnUrlParam, resolveSignedInLanding } from "@/helpers/auth-return-url";
 import { showToast } from "@/helpers/toast";
 import { useMutation } from "@/hooks/mutations/use-mutation";
 import { useAppQueryClient } from "@/hooks/use-query-client";
 import { useAuthStore } from "@/stores/auth";
-import { useUserStore } from "@/stores/user";
 import type { LoginResult } from "@/types/auth";
 
 export const useLogin = () => {
@@ -21,13 +20,18 @@ export const useLogin = () => {
     mutationFn: loginRequest,
     suppressErrorToast: true,
     onSuccess: (result) => {
-      queryClient.clear();
+      if (result.requiresTwoFactor) {
+        return;
+      }
+
+      if (!result.user) {
+        return;
+      }
+
       setAuthUser(result.user);
       showToast("success", `Welcome back, ${result.user.fullName}`);
-      useUserStore
-        .getState()
-        .setUser({ email: result.user.email, fullName: result.user.fullName, avatarUrl: null });
-      router.push(getSafeReturnUrl());
+      queryClient.clear();
+      router.push(resolveSignedInLanding(result.user, getReturnUrlParam()));
     },
   });
 };

@@ -69,6 +69,8 @@ export interface MockupTemplatePrintify {
   colors: PrintifyGarmentColor[];
   /** Printify's photo of the blank product. */
   blueprintImageUrl?: string | null;
+  /** Products made from this template have their design embroidered, not printed. */
+  embroidered?: boolean;
 }
 
 /** An admin's link of a system template to the Printify product its photo shows, as the admin templates page edits it. */
@@ -79,6 +81,8 @@ export interface MockupTemplatePrintifyLink {
   printProviderId: number | null;
   printProviderTitle: string | null;
   defaultSizes: string[];
+  /** Products made from the template are embroidered, not printed. */
+  embroidered?: boolean;
 }
 
 export interface BatchMockupSelection {

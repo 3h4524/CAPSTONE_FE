@@ -283,6 +283,7 @@ export const MockupTemplatePickerContent = ({
                               <p className="text-muted-foreground mt-1 truncate pl-1 text-xs">
                                 Printify · {template.printify.blueprintTitle}
                                 {template.printify.printProviderTitle ? ` · ${template.printify.printProviderTitle}` : ""}
+                                {template.printify.embroidered ? ` · ${t("mockups.embroideredTag")}` : ""}
                               </p>
                             )}
                             {isMoved(template) && wrapPhotos(template).length === 0 && (

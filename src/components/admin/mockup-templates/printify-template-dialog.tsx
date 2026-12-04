@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 
 import {
   adminPrintifyKeys,
+  baseColorsLightFirst,
   createPrintifyTemplate,
   getAdminPrintifyCatalog,
   getAdminPrintifyProviders,
@@ -367,9 +368,19 @@ const SetupStep = (props: SetupStepProps) => {
             <SelectValue placeholder={t("admin.mockups.createDialog.chooseBaseColor")} />
           </SelectTrigger>
           <SelectContent>
-            {props.baseColors.map((color) => (
-              <SelectItem key={color} value={color}>
-                {color}
+            {baseColorsLightFirst(props.baseColors).map((color) => (
+              <SelectItem key={color.name} value={color.name}>
+                <span
+                  aria-hidden="true"
+                  className="border-ink-300 size-3.5 shrink-0 rounded-full border"
+                  style={color.hex ? { backgroundColor: color.hex } : undefined}
+                />
+                {color.name}
+                {color.light !== null && (
+                  <span className="text-muted-foreground text-xs">
+                    {t(color.light ? "admin.mockups.createDialog.baseColorLight" : "admin.mockups.createDialog.baseColorDark")}
+                  </span>
+                )}
               </SelectItem>
             ))}
           </SelectContent>
@@ -476,12 +487,18 @@ const ReviewStep = ({ job, template, onDone }: { job: PrintifyTemplateJob; templ
     return madeInShirtSizes(job.sizes) ? "tshirt" : "";
   });
   const [sizes, setSizes] = useState<string[]>(() => defaultPrintifySizes(job.sizes));
+  // Whether its products are embroidered: asked only when the provider does the front both ways (a cap's printed and
+  // embroidered front); printed by default, or as a linked template already is.
+  const canPrint = job.canPrint ?? true;
+  const canEmbroider = job.canEmbroider ?? false;
+  const [embroidered, setEmbroidered] = useState<boolean>(() => (canPrint ? (canEmbroider && template?.printify?.embroidered) === true : canEmbroider));
   // The color of the photos is a new template's own when they are not white, so it is always kept.
   const baseColor = template === null && job.baseColor && job.baseColor.toLowerCase() !== "white" ? job.baseColor : null;
   const creating = template === null;
 
   const save = useMutation({
-    mutationFn: () => createPrintifyTemplate(job.jobId, { cameras, colors: kept, ...(creating ? { name, productType, defaultSizes: sizes } : {}) }),
+    mutationFn: () =>
+      createPrintifyTemplate(job.jobId, { cameras, colors: kept, ...(canEmbroider ? { embroidered } : {}), ...(creating ? { name, productType, defaultSizes: sizes } : {}) }),
     onSuccess: async (saved) => {
       await queryClient.invalidateQueries({ queryKey: mockupTemplateKeys.all });
       await queryClient.invalidateQueries({ queryKey: adminPrintifyKeys.colors(job.blueprintId) });
@@ -604,6 +621,29 @@ const ReviewStep = ({ job, template, onDone }: { job: PrintifyTemplateJob; templ
           <div className="sm:col-span-2">
             <ChipGroup label={t("admin.mockups.shared.defaultSizes")} options={job.sizes} selected={sizes} onToggle={(size) => setSizes((current) => (current.includes(size) ? current.filter((item) => item !== size) : [...current, size]))} />
           </div>
+        </section>
+      )}
+      {canEmbroider && (
+        <section className="space-y-1.5">
+          <Label htmlFor="printify-template-decoration">{t("admin.mockups.createDialog.decoration")}</Label>
+          {canPrint ? (
+            <Select value={embroidered ? "embroidery" : "print"} onValueChange={(value) => setEmbroidered(value === "embroidery")}>
+              <SelectTrigger id="printify-template-decoration" className="w-full sm:w-1/2">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="print">{t("admin.mockups.createDialog.decorationPrint")}</SelectItem>
+                <SelectItem value="embroidery">{t("admin.mockups.createDialog.decorationEmbroidery")}</SelectItem>
+              </SelectContent>
+            </Select>
+          ) : (
+            <p id="printify-template-decoration" className="text-ink-900 text-sm">
+              {t("admin.mockups.createDialog.decorationEmbroidery")}
+            </p>
+          )}
+          <p className="text-muted-foreground text-xs">
+            {t(canPrint ? "admin.mockups.createDialog.decorationBothHint" : "admin.mockups.createDialog.decorationEmbroideryOnlyHint", { provider: job.printProviderTitle })}
+          </p>
         </section>
       )}
       {save.isError && (

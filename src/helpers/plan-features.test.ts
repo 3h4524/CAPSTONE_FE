@@ -101,7 +101,7 @@ describe("planIssues", () => {
   it("locks Listing content on a plan without it, and Publish without publishing", () => {
     const starter = entitlements();
 
-    expect(planIssues(starter, "generate-listing", {})[0].message).toMatch(/Listing content is part of Pro/);
+    expect(planIssues(starter, "generate-listing", {})[0].message).toMatch(/Your current plan does not include listing creation/);
     expect(planIssues(starter, "publish-etsy", {})[0].message).toMatch(/Publishing is part of Pro/);
     expect(planIssues(starter, "product-input", {})).toEqual([]);
   });

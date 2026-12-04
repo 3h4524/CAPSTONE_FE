@@ -164,14 +164,17 @@ export const prepareRun = async (plan: RunPlan, queryClient: QueryClient, printi
     plan.mockup = usable;
   }
 
-  // Plans differ by feature, not by monthly quota: the run must fit what the plan includes.
+  // The run must fit the permissions and allowances of the current plan.
   const entitlements = await queryClient.fetchQuery({
     queryKey: [...ENTITLEMENTS_QUERY_KEY, getCurrentLocale()],
     queryFn: getEntitlementsRequest,
     ...fresh,
   });
 
-  if (needsOwnImageKey(entitlements, plan.imageProvider)) {
+  const systemOnly = entitlements.usesOnlySystemKeys ??
+    (!entitlements.isTrial && hasFeature(entitlements, "system_keys_only"));
+  if (systemOnly) plan.imageProvider = "ideogram";
+  if (!systemOnly && needsOwnImageKey(entitlements, plan.imageProvider)) {
     const keys = await queryClient.fetchQuery({ queryKey: apiKeyKeys.all, queryFn: () => listApiKeys(), ...fresh });
     // The list names each provider for display ("Google Gemini", "Ideogram"), which contains the name the run uses.
     if (!keys.items.some((key) => key.provider.toLowerCase().includes(plan.imageProvider) && key.status === "Connected")) {

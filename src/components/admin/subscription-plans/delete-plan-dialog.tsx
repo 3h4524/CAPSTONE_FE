@@ -27,7 +27,7 @@ type DeletePlanDialogProps = {
 };
 
 export function DeletePlanDialog({ open, plan, onClose }: DeletePlanDialogProps) {
-  const { t } = useTranslation("common");
+  const { t, i18n } = useTranslation("common");
   const mutation = useDeleteSubscriptionPlan(onClose);
   const {
     register,
@@ -54,7 +54,7 @@ export function DeletePlanDialog({ open, plan, onClose }: DeletePlanDialogProps)
     mutation.mutate({ id: plan.id, reason: values.reason });
   });
 
-  const priceLabel = t("admin.plans.shared.pricePerMonth", { amount: formatVnd(plan.monthlyPriceVnd) });
+  const priceLabel = t("admin.plans.shared.pricePerMonth", { amount: formatVnd(plan.monthlyPriceVnd, i18n.language) });
 
   if (!plan.canDelete) {
     return (

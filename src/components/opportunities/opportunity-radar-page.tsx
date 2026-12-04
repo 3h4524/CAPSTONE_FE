@@ -299,6 +299,8 @@ export function OpportunityRadarPage() {
     onError: (error) => {
       const code = planErrorCode(error);
       if (code === "Plan.FeatureLocked") setPaywall(paywallTopics.analysis);
+      // Show a clear message when a plan's included analysis allowance is exhausted.
+      else if (code === "Plan.AllowanceReached") toast.error(t("marketRadar.analysisAllowanceReached", { defaultValue: "You’ve used all AI opportunity analyses included in your plan. Upgrade your plan to continue." }));
       // Today's cap: the server says when it resets.
       else if (code === "Plan.DailyCapReached") toast.error(problemDetail(error) ?? t("marketRadar.analyzeError", { defaultValue: "Could not analyze this opportunity" }));
       else toast.error(t("marketRadar.analyzeError", { defaultValue: "Could not analyze this opportunity" }));

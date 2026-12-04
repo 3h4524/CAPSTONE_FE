@@ -5,6 +5,7 @@ import {
   DEFAULT_WORKFLOW_NAME,
   DEFAULT_WORKFLOW_POSITIONS,
   LEGACY_EXPORT_WORKFLOW_DEFINITION,
+  PREVIOUS_DEFAULT_REVIEW_POSITION,
   WORKFLOW_NODE_DEFINITIONS,
 } from "@/constants/workflow";
 import {
@@ -930,7 +931,7 @@ describe("default workflow layout", () => {
     }),
   });
 
-  it("matches the reference node positions and connections", () => {
+  it("uses the reference graph with more room below Generate Video", () => {
     expect(DEFAULT_WORKFLOW_POSITIONS).toEqual({
       input: { x: -237, y: 20 },
       prompt: { x: -235, y: 275 },
@@ -941,7 +942,7 @@ describe("default workflow layout", () => {
       printify: { x: -565, y: 1332 },
       listing: { x: 178, y: 1346 },
       video: { x: -261, y: 1485 },
-      review: { x: -238, y: 1752 },
+      review: { x: -238, y: 1852 },
     });
     expect(DEFAULT_WORKFLOW_DEFINITION.nodes.map(({ type }) => type)).toEqual([
       "product-input", "prompt-synthesis", "design-image", "design-approval", "apply-mockup",
@@ -969,6 +970,18 @@ describe("default workflow layout", () => {
 
   it("updates the earlier vertical export preview", () => {
     const workflow = buildWorkflowDetail({ name: DEFAULT_WORKFLOW_NAME, definition: LEGACY_EXPORT_WORKFLOW_DEFINITION });
+
+    expect(upgradeDefaultWorkflow(workflow).definition).toEqual(DEFAULT_WORKFLOW_DEFINITION);
+  });
+
+  it("opens the earlier branched default with more room below Generate Video", () => {
+    const definition = {
+      ...DEFAULT_WORKFLOW_DEFINITION,
+      nodes: DEFAULT_WORKFLOW_DEFINITION.nodes.map((node) =>
+        node.id === "review" ? { ...node, position: PREVIOUS_DEFAULT_REVIEW_POSITION } : node
+      ),
+    };
+    const workflow = buildWorkflowDetail({ name: DEFAULT_WORKFLOW_NAME, definition });
 
     expect(upgradeDefaultWorkflow(workflow).definition).toEqual(DEFAULT_WORKFLOW_DEFINITION);
   });

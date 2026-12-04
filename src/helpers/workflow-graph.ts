@@ -3,6 +3,7 @@ import {
   DEFAULT_WORKFLOW_NAME,
   DUPLICATE_NODE_OFFSET,
   LEGACY_EXPORT_WORKFLOW_DEFINITION,
+  PREVIOUS_DEFAULT_REVIEW_POSITION,
   PRINTIFY_SOURCES,
   RUN_ORDER,
   WORKFLOW_NODE_DEFINITIONS,
@@ -471,8 +472,10 @@ const serializeNodeConfig = (config: WorkflowNodeConfig) => JSON.stringify(confi
 
 export const upgradeDefaultWorkflow = (workflow: WorkflowDetail): WorkflowDetail => {
   if (workflow.name !== DEFAULT_WORKFLOW_NAME) return workflow;
-  const previousDefaultNodes = new Map(LEGACY_EXPORT_WORKFLOW_DEFINITION.nodes.map((node) => [node.id, node]));
   const { nodes, edges } = workflow.definition;
+  const usesVipTemplate = nodes.length === DEFAULT_WORKFLOW_DEFINITION.nodes.length;
+  const template = usesVipTemplate ? DEFAULT_WORKFLOW_DEFINITION : LEGACY_EXPORT_WORKFLOW_DEFINITION;
+  const previousDefaultNodes = new Map(template.nodes.map((node) => [node.id, node]));
   if (nodes.length !== previousDefaultNodes.size) return workflow;
   if (!nodes.every((node) => {
     const previous = previousDefaultNodes.get(node.id);
@@ -481,18 +484,22 @@ export const upgradeDefaultWorkflow = (workflow: WorkflowDetail): WorkflowDetail
       serializeNodeConfig(normalizeNodeConfig(previous.type, previous.config));
   })) return workflow;
 
-  const defaultConnections = new Map(LEGACY_EXPORT_WORKFLOW_DEFINITION.edges.map((edge) => [edge.source, edge.target]));
+  const defaultConnections = new Set(template.edges.map(({ source, target }) => `${source}:${target}`));
   if (edges.length !== defaultConnections.size) return workflow;
-  if (!edges.every((edge) => defaultConnections.get(edge.source) === edge.target && readWaypoints(edge).length === 0)) {
+  if (!edges.every((edge) =>
+    defaultConnections.delete(`${edge.source}:${edge.target}`) && readWaypoints(edge).length === 0
+  )) {
     return workflow;
   }
 
   const usesPreviousLayout = nodes.every(({ id, position }) => {
-    const previous = previousDefaultNodes.get(id)?.position;
+    const previous = usesVipTemplate && id === "review"
+      ? PREVIOUS_DEFAULT_REVIEW_POSITION
+      : previousDefaultNodes.get(id)?.position;
     return previous?.x === position.x && previous.y === position.y;
-  }) || PREVIOUS_DEFAULT_WORKFLOW_POSITIONS.some((layout) =>
+  }) || (!usesVipTemplate && PREVIOUS_DEFAULT_WORKFLOW_POSITIONS.some((layout) =>
     nodes.every(({ id, position }) => layout[id]?.x === position.x && layout[id]?.y === position.y)
-  );
+  ));
   if (!usesPreviousLayout) return workflow;
 
   return {

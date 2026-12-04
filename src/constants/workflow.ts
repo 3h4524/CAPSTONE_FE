@@ -542,8 +542,10 @@ export const DEFAULT_WORKFLOW_POSITIONS: Record<string, WorkflowPosition> = {
   printify: { x: -565, y: 1332 },
   listing: { x: 178, y: 1346 },
   video: { x: -261, y: 1485 },
-  review: { x: -238, y: 1752 },
+  review: { x: -238, y: 1852 },
 };
+
+export const PREVIOUS_DEFAULT_REVIEW_POSITION: WorkflowPosition = { x: -238, y: 1752 };
 
 const pipelineNode = (id: string, type: WorkflowNodeType, position: WorkflowPosition) => ({
   id,
@@ -588,7 +590,9 @@ export const DEFAULT_WORKFLOW_DEFINITION: WorkflowDefinition = {
 export const LEGACY_EXPORT_WORKFLOW_DEFINITION: WorkflowDefinition = {
   version: 2,
   nodes: [
-    ...DEFAULT_WORKFLOW_DEFINITION.nodes.filter(({ id }) => id !== "printify" && id !== "listing"),
+    ...DEFAULT_WORKFLOW_DEFINITION.nodes
+      .filter(({ id }) => id !== "printify" && id !== "listing")
+      .map((node) => node.id === "review" ? { ...node, position: PREVIOUS_DEFAULT_REVIEW_POSITION } : node),
     pipelineNode("export", "export-zip", { x: -238, y: 2019 }),
   ],
   edges: [

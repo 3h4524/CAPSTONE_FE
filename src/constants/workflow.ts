@@ -536,7 +536,7 @@ export const WORKFLOW_NODE_DEFINITIONS: Record<WorkflowNodeType, WorkflowNodeDef
   "publish-instagram": {
     type: "publish-instagram",
     label: "Push to Instagram",
-    description: "Push approved media to Instagram. Add the system-user token before running.",
+    description: "Push approved media to Instagram. Connect an Instagram account from API keys before running.",
     icon: Send,
     category: "output",
     hasInput: true,

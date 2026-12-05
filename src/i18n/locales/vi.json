@@ -9074,7 +9074,6 @@
         }
       },
       "testReports": {
-        "signIn": "Đăng nhập bằng tài khoản quản trị viên.",
         "knownGap": "Lỗi đã biết",
         "status": {
           "running": "Đang chạy",

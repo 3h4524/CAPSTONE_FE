@@ -6,7 +6,6 @@ import {
   TEST_REPORTS_HOST,
   TEST_REPORTS_ORIGIN,
   TEST_REPORTS_PATH,
-  TEST_REPORTS_SIGN_IN_PATH,
 } from "@/constants/test-reports";
 
 const REFRESH_COOKIE = "__Host-apcs_refresh";
@@ -53,19 +52,8 @@ export const proxy = (request: NextRequest) => {
     return NextResponse.redirect(new URL(`${TEST_REPORTS_PATH}${search}`, TEST_REPORTS_ORIGIN));
   }
 
-  if (isReport) {
-    if (!isTestReportsHost && !isLocalTestReportsHost(host)) {
-      return new NextResponse(null, { status: 404 });
-    }
-
-    if (!hasRefreshCookie && pathname !== TEST_REPORTS_SIGN_IN_PATH) {
-      const url = new URL(
-        TEST_REPORTS_SIGN_IN_PATH,
-        isTestReportsHost ? TEST_REPORTS_ORIGIN : request.nextUrl.origin
-      );
-      url.searchParams.set("returnUrl", `${pathname}${search}`);
-      return NextResponse.redirect(url);
-    }
+  if (isReport && !isTestReportsHost && !isLocalTestReportsHost(host)) {
+    return new NextResponse(null, { status: 404 });
   }
 
   if (isPrivatePath(pathname) && !hasRefreshCookie) {

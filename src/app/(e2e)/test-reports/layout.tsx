@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
-import { AuthProvider } from "@/providers/global/auth-provider";
+import { TestReportsShell } from "@/components/test-reports/reports-shell";
 
 export default function TestReportsLayout({ children }: { children: ReactNode }) {
-  return <AuthProvider>{children}</AuthProvider>;
+  return <TestReportsShell>{children}</TestReportsShell>;
 }

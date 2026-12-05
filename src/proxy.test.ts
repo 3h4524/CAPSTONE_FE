@@ -5,7 +5,6 @@ import {
   TEST_REPORTS_HOST,
   TEST_REPORTS_ORIGIN,
   TEST_REPORTS_PATH,
-  TEST_REPORTS_SIGN_IN_PATH,
 } from "@/constants/test-reports";
 import { proxy } from "@/proxy";
 
@@ -44,21 +43,12 @@ describe("proxy", () => {
     expect(response.headers.get("location")).toBe(`${TEST_REPORTS_ORIGIN}${TEST_REPORTS_PATH}`);
   });
 
-  it("keeps the report and its query string when sending a guest to sign in", () => {
-    const path = `${TEST_REPORTS_PATH}/run-1?tab=failures`;
-    const response = visit(path, { host: TEST_REPORTS_HOST });
-    const location = new URL(response.headers.get("location") ?? "");
-
-    expect(location.pathname).toBe(TEST_REPORTS_SIGN_IN_PATH);
-    expect(location.searchParams.get("returnUrl")).toBe(path);
-  });
-
-  it("serves report pages on the reports host with a refresh cookie", () => {
-    const response = visit(TEST_REPORTS_PATH, { ...WITH_REFRESH_COOKIE, host: TEST_REPORTS_HOST });
-
-    expect(passesThrough(response)).toBe(true);
-    expect(passesThrough(visit(TEST_REPORTS_SIGN_IN_PATH, { host: TEST_REPORTS_HOST }))).toBe(true);
-  });
+  it.each([TEST_REPORTS_PATH, `${TEST_REPORTS_PATH}/run-1?tab=failures`])(
+    "serves %s on the reports host without an application session",
+    (path) => {
+      expect(passesThrough(visit(path, { host: TEST_REPORTS_HOST }))).toBe(true);
+    }
+  );
 
   it("returns 404 for reports on another host", () => {
     expect(visit(TEST_REPORTS_PATH, { ...WITH_REFRESH_COOKIE, host: "main.example.test" }).status)

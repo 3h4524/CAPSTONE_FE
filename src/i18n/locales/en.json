@@ -9077,7 +9077,6 @@
         }
       },
       "testReports": {
-        "signIn": "Sign in with your administrator account.",
         "knownGap": "known gap",
         "status": {
           "running": "running",

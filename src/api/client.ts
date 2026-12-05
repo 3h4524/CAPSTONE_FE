@@ -12,8 +12,11 @@ const REFRESH_ENDPOINT = "/api/auth/refresh";
 
 type RetriableRequestConfig = InternalAxiosRequestConfig & { _retried?: boolean };
 
+const isTestReportsOrigin = () =>
+  typeof window !== "undefined" && window.location.hostname === TEST_REPORTS_HOST;
+
 export const getApiBaseUrl = () =>
-  typeof window !== "undefined" && window.location.hostname === TEST_REPORTS_HOST
+  isTestReportsOrigin()
     ? window.location.origin
     : process.env.NEXT_PUBLIC_API_BASE_URL;
 
@@ -57,7 +60,8 @@ api.interceptors.response.use(
     if (
       error.response?.status !== UNAUTHORIZED_STATUS ||
       !originalConfig ||
-      originalConfig._retried
+      originalConfig._retried ||
+      isTestReportsOrigin()
     ) {
       return Promise.reject(error);
     }

@@ -27,7 +27,7 @@ export function useTestReportEvents() {
     const connect = async () => {
       if (!sharedConnection) {
         sharedConnection = new HubConnectionBuilder()
-          .withUrl(`${getApiBaseUrl()}/hubs/notification`, {
+          .withUrl(`${getApiBaseUrl()}/hubs/test-reports`, {
             withCredentials: true,
           })
           .withAutomaticReconnect()

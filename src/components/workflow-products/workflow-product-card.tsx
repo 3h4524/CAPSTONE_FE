@@ -81,7 +81,7 @@ export const WorkflowProductCard = ({ product, selected, onOpen }: WorkflowProdu
           </div>
 
           {product.listingTitle && (
-            <p className="text-ink-600 line-clamp-2 text-xs" title={product.listingTitle}>
+            <p className="text-ink-600 line-clamp-2 text-xs max-sm:hidden" title={product.listingTitle}>
               {product.listingTitle}
             </p>
           )}

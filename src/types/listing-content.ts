@@ -13,6 +13,16 @@ export type ListingContentResult = {
   versionNumber: number;
   model: string;
   createdAt: string | null;
+  /** The seller changed the title, description or tags the AI wrote. */
+  isUserEdited?: boolean;
+};
+
+export type UpdateListingContentInput = {
+  title: string;
+  description: string;
+  tags: string[];
+  /** The version the seller edited, or 0 for a product without a listing yet. */
+  expectedVersion: number;
 };
 
 export type ListingSeoScoreResult = {

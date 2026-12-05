@@ -64,10 +64,14 @@ export const useCheckSystemApiKey = () =>
 export const useClearSystemApiKeyRefusal = () =>
   usePageMutation(clearSystemApiKeyRefusal, () => "The key is back in use for today.");
 
-export const useUpdateSystemApiKeyProvider = () =>
-  usePageMutation(updateSystemApiKeyProvider, (page, { provider }) => {
-    const name = page.providers.find((candidate) => candidate.provider === provider)?.name ?? provider;
-    return `${name} limits saved. Every server uses them within a minute.`;
-  });
+export const useUpdateSystemApiKeyProvider = (onDone?: () => void) =>
+  usePageMutation(
+    updateSystemApiKeyProvider,
+    (page, { provider }) => {
+      const name = page.providers.find((candidate) => candidate.provider === provider)?.name ?? provider;
+      return `${name} limits saved. Every server uses them within a minute.`;
+    },
+    onDone
+  );
 
 export const useReorderSystemApiKeys = () => usePageMutation(reorderSystemApiKeys, () => null);

@@ -19,6 +19,7 @@ const PREVIEW_NODE_TYPES: WorkflowNodeType[] = [
   "design-image",
   "generate-listing",
   "apply-mockup",
+  "approval-gate",
   "generate-video",
   "publish-etsy",
   "publish-printify",

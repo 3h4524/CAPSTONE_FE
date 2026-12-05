@@ -1,6 +1,7 @@
 import {
   Activity,
   BarChart3,
+  Boxes,
   Compass,
   CreditCard,
   Database,
@@ -37,6 +38,7 @@ export const NAV_SECTIONS: AppNavSection[] = [
       { label: "Shop", titleKey: "navigation.items.shop", href: "/shop", icon: Store },
       { label: "Workflows", titleKey: "navigation.items.workflows", href: "/workflows", icon: Workflow },
       { label: "Batches", titleKey: "navigation.items.batches", href: "/batches", icon: Layers3 },
+      { label: "My products", titleKey: "navigation.items.products", href: "/products", icon: Boxes },
       { label: "My Styles", titleKey: "navigation.items.styles", href: "/styles", icon: Palette },
       { label: "Design templates", titleKey: "navigation.items.templates", href: "/design-templates", icon: WandSparkles },
       { label: "Mock-up templates", titleKey: "navigation.items.mockups", href: "/mockups", icon: Shirt },
@@ -107,7 +109,6 @@ export const ADMIN_NAV_SECTIONS: AppNavSection[] = [
     items: [
       { label: "Content Safety", titleKey: "navigation.admin.items.contentSafety", href: "/admin/content-safety", icon: ShieldCheck },
       { label: "Support Tickets", titleKey: "navigation.admin.items.supportTickets", href: "/admin/support-tickets", icon: Headphones },
-      { label: "Test Reports", titleKey: "navigation.admin.items.testReports", href: "/admin/test-reports", icon: FlaskConical },
       { label: "Platform API Keys", titleKey: "navigation.admin.items.systemApiKeys", href: "/admin/system-api-keys", icon: KeyRound },
       { label: "Settings", titleKey: "navigation.admin.items.settings", href: "/admin/settings", icon: Settings },
     ],

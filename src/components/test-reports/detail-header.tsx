@@ -3,8 +3,8 @@
 import { GitBranch, Hash, User } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
-import { RunTook } from "@/components/admin/test-reports/run-took";
-import { TestReportStatusBadge } from "@/components/admin/test-reports/status-badge";
+import { RunTook } from "@/components/test-reports/run-took";
+import { TestReportStatusBadge } from "@/components/test-reports/status-badge";
 import type { TestReportRun } from "@/types/admin-test-reports";
 
 type TestReportDetailHeaderProps = {

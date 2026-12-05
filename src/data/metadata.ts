@@ -101,14 +101,16 @@ export const getPageMetadata = ({
   title,
   description = SITE_CONFIG.description,
   pathname,
+  origin,
   robots,
 }: {
   title: string;
   description?: string;
   pathname?: string;
+  origin?: string;
   robots?: Metadata["robots"];
 }): Metadata => {
-  const canonical = pathname ? getAbsoluteUrl(pathname) : undefined;
+  const canonical = pathname ? getAbsoluteUrl(pathname, origin) : undefined;
 
   return {
     title,

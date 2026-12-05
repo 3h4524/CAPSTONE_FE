@@ -4,7 +4,7 @@ import { useState } from "react";
 import { ChevronDown, RotateCcw } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
-import { TestReportStatusBadge } from "@/components/admin/test-reports/status-badge";
+import { TestReportStatusBadge } from "@/components/test-reports/status-badge";
 import { i18n } from "@/i18n/client";
 import type { TestReportSpec } from "@/types/admin-test-reports";
 import { cn } from "@/utils/cn";

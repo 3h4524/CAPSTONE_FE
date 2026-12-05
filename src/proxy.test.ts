@@ -1,6 +1,11 @@
 import { NextRequest } from "next/server";
 import { describe, expect, it } from "vitest";
 
+import {
+  TEST_REPORTS_HOST,
+  TEST_REPORTS_ORIGIN,
+  TEST_REPORTS_PATH,
+} from "@/constants/test-reports";
 import { proxy } from "@/proxy";
 
 const WITH_REFRESH_COOKIE = { cookie: "__Host-apcs_refresh=token" };
@@ -12,7 +17,7 @@ const passesThrough = (response: ReturnType<typeof proxy>) =>
   response.headers.get("x-middleware-next") === "1";
 
 describe("proxy", () => {
-  it.each(["/dashboard", "/batches", "/design-templates/new", "/admin/test-reports/run-1"])(
+  it.each(["/dashboard", "/batches", "/design-templates/new"])(
     "sends a guest on the private route %s to login",
     (path) => {
       const response = visit(path);
@@ -23,6 +28,32 @@ describe("proxy", () => {
       );
     }
   );
+
+  it.each(["/admin/test-reports", "/admin/test-reports/run-1"])(
+    "retired admin report route %s returns 404",
+    (path) => {
+      expect(visit(path).status).toBe(404);
+      expect(visit(path, WITH_REFRESH_COOKIE).status).toBe(404);
+    }
+  );
+
+  it("opens the reports at the root of the reports host", () => {
+    const response = visit("/", { host: TEST_REPORTS_HOST });
+
+    expect(response.headers.get("location")).toBe(`${TEST_REPORTS_ORIGIN}${TEST_REPORTS_PATH}`);
+  });
+
+  it.each([TEST_REPORTS_PATH, `${TEST_REPORTS_PATH}/run-1?tab=failures`])(
+    "serves %s on the reports host without an application session",
+    (path) => {
+      expect(passesThrough(visit(path, { host: TEST_REPORTS_HOST }))).toBe(true);
+    }
+  );
+
+  it("returns 404 for reports on another host", () => {
+    expect(visit(TEST_REPORTS_PATH, { ...WITH_REFRESH_COOKIE, host: "main.example.test" }).status)
+      .toBe(404);
+  });
 
   it("keeps the query string in the return url", () => {
     const response = visit("/workflows?tab=runs");

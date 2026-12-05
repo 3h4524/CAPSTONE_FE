@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { RunTook } from "@/components/admin/test-reports/run-took";
+import { RunTook } from "@/components/test-reports/run-took";
 import type { TestReportRun } from "@/types/admin-test-reports";
 import { cleanup, render, screen } from "@testing-library/react";
 

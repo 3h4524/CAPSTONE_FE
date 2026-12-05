@@ -4,9 +4,9 @@ import { useRouter } from "next/navigation";
 import { ArrowRight } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
-import { RunTook } from "@/components/admin/test-reports/run-took";
-import { TestReportStatusBadge } from "@/components/admin/test-reports/status-badge";
 import { AppLink as Link } from "@/components/commons/layout/app-link";
+import { RunTook } from "@/components/test-reports/run-took";
+import { TestReportStatusBadge } from "@/components/test-reports/status-badge";
 import {
   Table,
   TableBody,
@@ -15,6 +15,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { TEST_REPORTS_PATH } from "@/constants/test-reports";
 import { useIsPhone } from "@/hooks/use-is-phone";
 import type { TestReportRun } from "@/types/admin-test-reports";
 
@@ -22,6 +23,8 @@ type TestReportRunTableProps = {
   runs: TestReportRun[];
   isLoading: boolean;
 };
+
+const getRunPath = (runId: string) => `${TEST_REPORTS_PATH}/${encodeURIComponent(runId)}`;
 
 const formatStartedAt = (startedAtUtc: string) =>
   new Date(startedAtUtc).toLocaleString("en-GB", {
@@ -65,7 +68,7 @@ export const TestReportRunTable = ({ runs, isLoading }: TestReportRunTableProps)
         {runs.map((run) => (
           <li key={run.runId}>
             <Link
-              href={`/admin/test-reports/${run.runId}`}
+              href={getRunPath(run.runId)}
               className="flex items-center gap-3 px-1 py-3"
               aria-label={t("admin.testReports.runTable.openReportAriaLabel", {
                 runId: run.runId,
@@ -155,11 +158,11 @@ export const TestReportRunTable = ({ runs, isLoading }: TestReportRunTableProps)
           <TableRow
             key={run.runId}
             className="hover:bg-ink-50/70 cursor-pointer"
-            onClick={() => router.push(`/admin/test-reports/${run.runId}`)}
+            onClick={() => router.push(getRunPath(run.runId))}
           >
             <TableCell className="text-ink-600 font-mono text-xs whitespace-nowrap">
               <Link
-                href={`/admin/test-reports/${run.runId}`}
+                href={getRunPath(run.runId)}
                 className="hover:text-ink-900 hover:underline"
                 onClick={(event) => event.stopPropagation()}
               >
@@ -190,7 +193,7 @@ export const TestReportRunTable = ({ runs, isLoading }: TestReportRunTableProps)
             </TableCell>
             <TableCell>
               <Link
-                href={`/admin/test-reports/${run.runId}`}
+                href={getRunPath(run.runId)}
                 className="text-ink-400 hover:bg-ink-100 hover:text-ink-700 inline-flex size-7 items-center justify-center rounded transition-colors"
                 aria-label={t("admin.testReports.runTable.openReportAriaLabel", {
                   runId: run.runId,

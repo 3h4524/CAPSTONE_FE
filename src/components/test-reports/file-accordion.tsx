@@ -4,8 +4,8 @@ import { useState } from "react";
 import { ChevronDown, FileCode2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
-import { TestReportSpecRow } from "@/components/admin/test-reports/spec-row";
-import { TestReportStatusBadge } from "@/components/admin/test-reports/status-badge";
+import { TestReportSpecRow } from "@/components/test-reports/spec-row";
+import { TestReportStatusBadge } from "@/components/test-reports/status-badge";
 import type { TestReportFile } from "@/types/admin-test-reports";
 import { cn } from "@/utils/cn";
 

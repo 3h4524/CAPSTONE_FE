@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { ChevronDown, Layers } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
-import { TestReportStatusBadge } from "@/components/admin/test-reports/status-badge";
+import { TestReportStatusBadge } from "@/components/test-reports/status-badge";
 import { i18n } from "@/i18n/client";
 import type { TestReportFile, TestReportSpec } from "@/types/admin-test-reports";
 import { cn } from "@/utils/cn";

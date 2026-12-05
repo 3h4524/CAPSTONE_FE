@@ -4,10 +4,10 @@ import { useMemo, useState } from "react";
 import { PlayCircle, RefreshCw } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
-import { TestReportMetricCards } from "@/components/admin/test-reports/metric-cards";
-import { TestReportRunDialog } from "@/components/admin/test-reports/run-dialog";
-import { TestReportRunTable } from "@/components/admin/test-reports/run-table";
 import { PageHeader } from "@/components/commons/layout/page-header";
+import { TestReportMetricCards } from "@/components/test-reports/metric-cards";
+import { TestReportRunDialog } from "@/components/test-reports/run-dialog";
+import { TestReportRunTable } from "@/components/test-reports/run-table";
 import { Button } from "@/components/ui/button";
 import {
   Select,

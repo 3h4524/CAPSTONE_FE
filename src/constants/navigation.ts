@@ -122,6 +122,8 @@ const EXTRA_ROUTE_TITLES: RouteTitle[] = [
   { path: "/market-insights", titleKey: "navigation.items.marketInsights", defaultTitle: "Market Insights" },
   { path: "/batch-jobs", titleKey: "navigation.items.batches", defaultTitle: "Batches" },
   { path: "/admin/profile", titleKey: "navigation.admin.items.profile", defaultTitle: "Profile" },
+  // Left off the sidebar: the page now sends Admins to the RAG Knowledge Base.
+  { path: "/admin/market-insights", titleKey: "navigation.admin.items.marketInsights", defaultTitle: "Market Insights" },
   { path: "/admin/printify-template-links", titleKey: "navigation.admin.items.printifyTemplateLinks", defaultTitle: "Printify Template Links" },
 ];
 

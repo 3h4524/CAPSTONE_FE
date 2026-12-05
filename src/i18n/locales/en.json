@@ -3754,6 +3754,7 @@
         "sceneWarnings_other": "{{count}} scenes could not use the image you chose and will use another one.",
         "preparingVideo": "Getting the videos ready: approving the mock-ups and making the model photos of scenes with a person. The videos start by themselves.",
         "preparing": "Approving the mock-ups. The run goes on by itself.",
+        "storingMockups": "Getting the mock-ups ready for review. They appear here in a moment.",
         "preparingManual": "Making the model photos of the scenes with a person. Review the mock-ups meanwhile: each photo appears in its design when it is ready.",
         "modelPhotoMissing": "The model photo of this design was not made. Continue tries again.",
         "autoNotStartedVideo": "Mockup Approval is on Approve automatically, but the videos did not start.",
@@ -4152,6 +4153,10 @@
         "previewDescription": "Description",
         "previewProduct": "Product {{current}}",
         "previewMockups": "Mock-ups",
+        "previewPreparing": "Preparing",
+        "previewApproving": "Approving",
+        "previewPreparingHint": "Getting the mock-ups ready for review and making the model photos. They appear at Mockup Approval as they are ready.",
+        "previewApprovingHint": "Approving the mock-ups automatically. The run goes on by itself.",
         "previewVideo": "Video",
         "previewRendering": "Rendering",
         "previewPublishing": "Publishing",
@@ -4217,7 +4222,11 @@
         "printifyMakes": "Printify makes: {{madeAs}}",
         "mediaAttached": "{{attached}} Podivo image(s), video or file(s) added to the listing.",
         "openEtsyDraft": "Open the Etsy draft",
-        "openEtsyListing": "Open the Etsy listing"
+        "openEtsyListing": "Open the Etsy listing",
+        "pushToInstagram": "Push to Instagram",
+        "onInstagram": "On Instagram",
+        "mediaPosted": "{{attached}} photo(s) and video in the Instagram post.",
+        "openInstagramPost": "Open the Instagram post"
       },
       "preloadedVideo": {
         "preparingPlayback": "Preparing smooth playback",

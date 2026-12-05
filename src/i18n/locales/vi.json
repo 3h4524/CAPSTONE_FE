@@ -3751,6 +3751,7 @@
         "sceneWarnings_other": "{{count}} cảnh không dùng được ảnh bạn chọn và sẽ dùng ảnh khác.",
         "preparingVideo": "Đang chuẩn bị video: duyệt mock-up và tạo ảnh người mẫu cho các cảnh có người. Video sẽ tự bắt đầu.",
         "preparing": "Đang duyệt mock-up. Lượt chạy sẽ tự tiếp tục.",
+        "storingMockups": "Đang chuẩn bị mock-up để duyệt. Mock-up sẽ hiện ở đây trong giây lát.",
         "preparingManual": "Đang tạo ảnh người mẫu cho các cảnh có người. Bạn có thể duyệt mock-up trong lúc chờ: mỗi ảnh sẽ hiện trong thiết kế của nó khi tạo xong.",
         "modelPhotoMissing": "Chưa tạo được ảnh người mẫu của thiết kế này. Nhấn Tiếp tục để thử lại.",
         "autoNotStartedVideo": "Bước Duyệt mock-up đang ở chế độ Tự động duyệt, nhưng video chưa bắt đầu.",
@@ -4149,6 +4150,10 @@
         "previewDescription": "Mô tả",
         "previewProduct": "Sản phẩm {{current}}",
         "previewMockups": "Mockup",
+        "previewPreparing": "Đang chuẩn bị",
+        "previewApproving": "Đang duyệt",
+        "previewPreparingHint": "Hệ thống đang chuẩn bị mockup để duyệt và tạo ảnh người mẫu. Mockup sẽ hiện ở Mockup Approval khi sẵn sàng.",
+        "previewApprovingHint": "Hệ thống đang tự động duyệt mockup. Quy trình sẽ tự chạy tiếp.",
         "previewVideo": "Video",
         "previewRendering": "Đang dựng",
         "previewPublishing": "Đang đăng",
@@ -4214,7 +4219,11 @@
         "printifyMakes": "Printify sản xuất: {{madeAs}}",
         "mediaAttached": "Đã thêm {{attached}} ảnh, video hoặc tệp Podivo vào listing.",
         "openEtsyDraft": "Mở bản nháp Etsy",
-        "openEtsyListing": "Mở listing Etsy"
+        "openEtsyListing": "Mở listing Etsy",
+        "pushToInstagram": "Đẩy lên Instagram",
+        "onInstagram": "Đã lên Instagram",
+        "mediaPosted": "Bài đăng Instagram có {{attached}} ảnh và video.",
+        "openInstagramPost": "Mở bài đăng Instagram"
       },
       "preloadedVideo": {
         "preparingPlayback": "Đang chuẩn bị phát mượt",

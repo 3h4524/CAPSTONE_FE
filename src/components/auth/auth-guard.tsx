@@ -11,6 +11,8 @@ type AuthGuardProps = {
   children: React.ReactNode;
   requireSeller?: boolean;
   requireAdmin?: boolean;
+  signInPath?: string;
+  unauthorizedPath?: string;
 };
 
 const SELLER_ROLE = "seller";
@@ -22,6 +24,8 @@ export const AuthGuard = ({
   children,
   requireSeller = false,
   requireAdmin = false,
+  signInPath = "/login",
+  unauthorizedPath = "/unauthorized",
 }: AuthGuardProps) => {
   const { t } = useTranslation("common");
   const router = useRouter();
@@ -38,13 +42,13 @@ export const AuthGuard = ({
     if (!isHydrated || isAllowed) return;
 
     if (user) {
-      router.replace("/unauthorized");
+      router.replace(unauthorizedPath);
       return;
     }
 
     const returnUrl = `${pathname}${window.location.search}`;
-    router.replace(`/login?returnUrl=${encodeURIComponent(returnUrl)}`);
-  }, [isAllowed, isHydrated, pathname, router, user]);
+    router.replace(`${signInPath}?returnUrl=${encodeURIComponent(returnUrl)}`);
+  }, [isAllowed, isHydrated, pathname, router, signInPath, unauthorizedPath, user]);
 
   if (!isHydrated) {
     return (

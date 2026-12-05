@@ -16,7 +16,7 @@ import { useResendAdminTwoFactor } from "@/hooks/mutations/use-resend-admin-two-
 import { type LoginFormValues, loginSchema } from "@/schemas/auth";
 import { zodResolver } from "@hookform/resolvers/zod";
 
-export const FormLogin = () => {
+export const FormLogin = ({ emailOnly = false }: { emailOnly?: boolean }) => {
   const { t } = useTranslation("common");
   const { mutate: login, isPending, isError, error } = useLogin();
   const { mutate: verifyTwoFactor, isPending: isVerifying } = useAdminTwoFactor();
@@ -190,20 +190,24 @@ export const FormLogin = () => {
         </Button>
       </form>
 
-      <AuthSocialDivider
-        mode="signin"
-        onTwoFactorRequired={(tempToken, expiresAtUtc) => {
-          setChallenge({ tempToken, expiresAtUtc });
-          setOtpCode("");
-        }}
-      />
+      {!emailOnly && (
+        <>
+          <AuthSocialDivider
+            mode="signin"
+            onTwoFactorRequired={(tempToken, expiresAtUtc) => {
+              setChallenge({ tempToken, expiresAtUtc });
+              setOtpCode("");
+            }}
+          />
 
-      <p className="text-muted-foreground text-center text-sm">
-        {t("auth.login.noAccount")}{" "}
-        <Link href="/register" className="text-primary font-medium hover:underline">
-          {t("auth.login.signUp")}
-        </Link>
-      </p>
+          <p className="text-muted-foreground text-center text-sm">
+            {t("auth.login.noAccount")}{" "}
+            <Link href="/register" className="text-primary font-medium hover:underline">
+              {t("auth.login.signUp")}
+            </Link>
+          </p>
+        </>
+      )}
     </div>
   );
 };

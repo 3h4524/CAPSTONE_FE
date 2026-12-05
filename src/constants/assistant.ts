@@ -84,7 +84,7 @@ export const ASSISTANT_STARTER_CHIPS: { match: (pathname: string) => boolean; ch
 export const ASSISTANT_NAVIGATION_PATTERNS: RegExp[] = [
   /^\/(dashboard|workflows|batches|styles|design-templates|api-keys|usage|market-opportunities|support|subscription|profile)$/,
   /^\/workflows\?id=[0-9a-fA-F-]{36}(&run=[0-9a-fA-F-]{36})?$/,
-  /^\/admin\/(dashboard|revenue|analytics|support-tickets|subscription-plans|rag-ingest|users|test-reports)$/,
+  /^\/admin\/(dashboard|revenue|analytics|support-tickets|subscription-plans|rag-ingest|users)$/,
 ];
 
 export const ASSISTANT_LAUNCHER_SIZE_PX = 48;

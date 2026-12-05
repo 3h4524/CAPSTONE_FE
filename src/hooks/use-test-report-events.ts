@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 
+import { getApiBaseUrl } from "@/api/client";
 import { Log } from "@/helpers/log";
 import { signalrLogger } from "@/helpers/signalr-logger";
 import { adminTestReportKeys } from "@/hooks/queries/use-admin-test-reports";
@@ -26,7 +27,7 @@ export function useTestReportEvents() {
     const connect = async () => {
       if (!sharedConnection) {
         sharedConnection = new HubConnectionBuilder()
-          .withUrl(`${process.env.NEXT_PUBLIC_API_BASE_URL}/hubs/notification`, {
+          .withUrl(`${getApiBaseUrl()}/hubs/notification`, {
             withCredentials: true,
           })
           .withAutomaticReconnect()

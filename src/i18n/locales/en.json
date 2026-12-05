@@ -305,7 +305,6 @@
           "imageQuality": "Image Quality",
           "contentSafety": "Content Safety",
           "supportTickets": "Support Tickets",
-          "testReports": "Test Reports",
           "settings": "Settings",
           "profile": "Profile",
           "printifyTemplateLinks": "Printify Template Links",
@@ -9078,6 +9077,7 @@
         }
       },
       "testReports": {
+        "signIn": "Sign in with your administrator account.",
         "knownGap": "known gap",
         "status": {
           "running": "running",

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { TestReportVerdict } from "@/components/admin/test-reports/verdict";
+import { TestReportVerdict } from "@/components/test-reports/verdict";
 import type { TestReportRun } from "@/types/admin-test-reports";
 import { render, screen } from "@testing-library/react";
 

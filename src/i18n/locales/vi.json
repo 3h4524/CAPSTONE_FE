@@ -303,7 +303,6 @@
           "imageQuality": "Chất lượng ảnh",
           "contentSafety": "An toàn nội dung",
           "supportTickets": "Phiếu hỗ trợ",
-          "testReports": "Báo cáo kiểm thử",
           "settings": "Cài đặt",
           "profile": "Hồ sơ",
           "printifyTemplateLinks": "Liên kết mẫu Printify",
@@ -9075,6 +9074,7 @@
         }
       },
       "testReports": {
+        "signIn": "Đăng nhập bằng tài khoản quản trị viên.",
         "knownGap": "Lỗi đã biết",
         "status": {
           "running": "Đang chạy",

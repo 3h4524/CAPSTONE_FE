@@ -29,7 +29,6 @@ describe("findRouteTitle", () => {
 
   it("falls back to the parent of a nested route", () => {
     expect(findRouteTitle("/design-templates/new")?.path).toBe("/design-templates");
-    expect(findRouteTitle("/admin/test-reports/abc")?.path).toBe("/admin/test-reports");
   });
 
   it("prefers the longest matching path", () => {

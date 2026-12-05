@@ -1,5 +1,6 @@
 import axios, { type AxiosError, type AxiosInstance, type InternalAxiosRequestConfig } from "axios";
 
+import { TEST_REPORTS_HOST } from "@/constants/test-reports";
 import { getCurrentLocale } from "@/i18n/client";
 import { useAuthStore } from "@/stores/auth";
 
@@ -11,8 +12,13 @@ const REFRESH_ENDPOINT = "/api/auth/refresh";
 
 type RetriableRequestConfig = InternalAxiosRequestConfig & { _retried?: boolean };
 
+export const getApiBaseUrl = () =>
+  typeof window !== "undefined" && window.location.hostname === TEST_REPORTS_HOST
+    ? window.location.origin
+    : process.env.NEXT_PUBLIC_API_BASE_URL;
+
 export const api: AxiosInstance = axios.create({
-  baseURL: process.env.NEXT_PUBLIC_API_BASE_URL,
+  baseURL: getApiBaseUrl(),
   // Required so the browser attaches/accepts the HttpOnly token cookies cross-origin.
   withCredentials: true,
 });
@@ -24,7 +30,7 @@ const requestNewAccessToken = async (): Promise<void> => {
   // 401-retry interceptor below and deadlocks waiting on itself. The response carries no
   // token (it arrives as a Set-Cookie header instead) — success alone means the cookie renewed.
   await axios.post(REFRESH_ENDPOINT, undefined, {
-    baseURL: process.env.NEXT_PUBLIC_API_BASE_URL,
+    baseURL: getApiBaseUrl(),
     withCredentials: true,
   });
 };

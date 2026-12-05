@@ -4,15 +4,15 @@ import { useMemo } from "react";
 import { RefreshCw } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
-import { TestReportComparison } from "@/components/admin/test-reports/comparison";
-import { TestReportFailureGroups } from "@/components/admin/test-reports/failure-groups";
-import { TestReportFileAccordion } from "@/components/admin/test-reports/file-accordion";
-import { TestReportFileFailures } from "@/components/admin/test-reports/file-failures";
-import { TestReportRunTrend } from "@/components/admin/test-reports/run-trend";
-import { TestReportSlowestSpecs } from "@/components/admin/test-reports/slowest-specs";
-import { TestReportVerdict } from "@/components/admin/test-reports/verdict";
 import { AppLink as Link } from "@/components/commons/layout/app-link";
 import { PageHeader } from "@/components/commons/layout/page-header";
+import { TestReportComparison } from "@/components/test-reports/comparison";
+import { TestReportFailureGroups } from "@/components/test-reports/failure-groups";
+import { TestReportFileAccordion } from "@/components/test-reports/file-accordion";
+import { TestReportFileFailures } from "@/components/test-reports/file-failures";
+import { TestReportRunTrend } from "@/components/test-reports/run-trend";
+import { TestReportSlowestSpecs } from "@/components/test-reports/slowest-specs";
+import { TestReportVerdict } from "@/components/test-reports/verdict";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -22,6 +22,7 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
 import { Button } from "@/components/ui/button";
+import { TEST_REPORTS_PATH } from "@/constants/test-reports";
 import { useAdminTestReport } from "@/hooks/queries/use-admin-test-report";
 import { useAdminTestReports } from "@/hooks/queries/use-admin-test-reports";
 import { useTestReportEvents } from "@/hooks/use-test-report-events";
@@ -56,7 +57,7 @@ export const TestReportDetail = ({ runId }: TestReportDetailProps) => {
           <BreadcrumbList>
             <BreadcrumbItem>
               <BreadcrumbLink asChild>
-                <Link href="/admin/test-reports">
+                <Link href={TEST_REPORTS_PATH}>
                   {t("admin.testReports.detail.breadcrumbAll")}
                 </Link>
               </BreadcrumbLink>

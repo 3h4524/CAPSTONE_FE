@@ -37,7 +37,7 @@ export function RevenueForecastCard({
   isLoading,
 }: RevenueForecastCardProps) {
   const [timeHorizon, setTimeHorizon] = useState<TimeHorizon>(3);
-  const { t } = useTranslation("common");
+  const { t, i18n } = useTranslation("common");
 
   const status = data?.status ?? "insufficient";
   const sampleWeeks = data?.sampleWeeks ?? 0;
@@ -61,11 +61,11 @@ export function RevenueForecastCard({
     };
   });
 
-  const formatYAxis = (val: number) => formatCompactVndAmount(val);
+  const formatYAxis = (val: number) => formatCompactVndAmount(val, i18n.language);
 
   const weeklyTrend = data?.weeklyTrend ?? 0;
   const trendLabel = t("admin.revenue.forecast.trendPerWeek", {
-    value: `${weeklyTrend >= 0 ? "+" : ""}${formatVnd(weeklyTrend)}`,
+    value: `${weeklyTrend >= 0 ? "+" : ""}${formatVnd(weeklyTrend, i18n.language)}`,
   });
 
   const warning =
@@ -163,15 +163,15 @@ export function RevenueForecastCard({
                       </p>
                       <div className="mt-1 flex items-baseline gap-2">
                         <span className="text-ink-900 text-base font-bold dark:text-slate-100">
-                          {formatVnd(val)}
+                          {formatVnd(val, i18n.language)}
                         </span>
                       </div>
                       {isF && (
                         <>
                           <p className="text-ink-500 mt-1 text-[11px] dark:text-slate-400">
                             {t("admin.revenue.forecast.confidenceRange", {
-                              conservative: formatVnd(item?.conservative ?? 0),
-                              optimistic: formatVnd(item?.optimistic ?? 0),
+                              conservative: formatVnd(item?.conservative ?? 0, i18n.language),
+                              optimistic: formatVnd(item?.optimistic ?? 0, i18n.language),
                             })}
                           </p>
                           <p className="text-ink-600 mt-0.5 text-[11px] font-semibold dark:text-slate-300">

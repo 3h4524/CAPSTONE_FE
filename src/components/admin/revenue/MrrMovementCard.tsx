@@ -47,7 +47,7 @@ const BRIDGE_ROW_LABEL_KEYS: Record<string, string> = {
 };
 
 export function MrrMovementCard({ data, isLoading, startDate, endDate, aiReview }: MrrMovementCardProps) {
-  const { t } = useTranslation("common");
+  const { t, i18n } = useTranslation("common");
   const isPhone = useIsPhone();
   const shortDate = (iso: string) => {
     const [, month, day] = iso.split("-").map(Number);
@@ -128,7 +128,7 @@ export function MrrMovementCard({ data, isLoading, startDate, endDate, aiReview 
                   tickLine={false}
                   width={64}
                   tick={{ fontSize: 10, fill: "var(--ink-400)" }}
-                  tickFormatter={(value: number) => formatCompactVndAmount(value)}
+                  tickFormatter={(value: number) => formatCompactVndAmount(value, i18n.language)}
                 />
                 <ReferenceLine y={0} stroke="var(--ink-400)" />
                 <Tooltip
@@ -142,13 +142,13 @@ export function MrrMovementCard({ data, isLoading, startDate, endDate, aiReview 
                         {CAUSE_KEYS.map((key) => (
                           <p key={key} className="text-ink-600 flex justify-between gap-4 dark:text-slate-300">
                             <span>{t(`admin.revenue.mrrMovement.causes.${key}`)}</span>
-                            <span className="tabular-nums">{signedVnd(point[key])}</span>
+                            <span className="tabular-nums">{signedVnd(point[key], i18n.language)}</span>
                           </p>
                         ))}
                         <p className="border-ink-100 mt-1 flex justify-between gap-4 border-t pt-1 font-bold dark:border-slate-800">
                           <span>{t("admin.revenue.mrrMovement.net")}</span>
                           <span className={`tabular-nums ${point.net >= 0 ? "text-emerald-600" : "text-rose-600"}`}>
-                            {signedVnd(point.net)}
+                            {signedVnd(point.net, i18n.language)}
                           </span>
                         </p>
                       </div>
@@ -166,7 +166,7 @@ export function MrrMovementCard({ data, isLoading, startDate, endDate, aiReview 
             {months.map((month) => (
               <span key={month.label} className={month.net >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}>
                 {month.net >= 0 ? "+" : ""}
-                {formatCompactVndAmount(month.net)}
+                {formatCompactVndAmount(month.net, i18n.language)}
               </span>
             ))}
           </div>
@@ -206,7 +206,7 @@ export function MrrMovementCard({ data, isLoading, startDate, endDate, aiReview 
             </div>
 
             <div className="flex flex-col gap-1.5 text-xs tabular-nums">
-              <BridgeLine label={t("admin.revenue.mrrMovement.mrrOn", { date: shortDate(previousDay(startDate)) })} value={formatVnd(bridge.start)} strong />
+              <BridgeLine label={t("admin.revenue.mrrMovement.mrrOn", { date: shortDate(previousDay(startDate)) })} value={formatVnd(bridge.start, i18n.language)} strong />
               {rows.map((row) => (
                 <div key={row.label} className="grid grid-cols-[104px_minmax(0,1fr)_128px] items-center gap-2 max-md:grid-cols-[84px_minmax(0,1fr)_auto]">
                   <span className="text-ink-600 dark:text-slate-300">{BRIDGE_ROW_LABEL_KEYS[row.label] ? t(BRIDGE_ROW_LABEL_KEYS[row.label]) : row.label}</span>
@@ -217,14 +217,14 @@ export function MrrMovementCard({ data, isLoading, startDate, endDate, aiReview 
                     />
                   </span>
                   <span className={`text-right font-medium ${row.value >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>
-                    {signedVnd(row.value)}
+                    {signedVnd(row.value, i18n.language)}
                   </span>
                 </div>
               ))}
-              <BridgeLine label={t("admin.revenue.mrrMovement.mrrOn", { date: shortDate(endDate) })} value={formatVnd(bridge.end)} strong />
+              <BridgeLine label={t("admin.revenue.mrrMovement.mrrOn", { date: shortDate(endDate) })} value={formatVnd(bridge.end, i18n.language)} strong />
               <BridgeLine
                 label={t("admin.revenue.mrrMovement.netChange")}
-                value={`${signedVnd(net)}${bridge.start > 0 ? ` (${net >= 0 ? "+" : "−"}${Math.abs((net / bridge.start) * 100).toFixed(1)}%)` : ""}`}
+                value={`${signedVnd(net, i18n.language)}${bridge.start > 0 ? ` (${net >= 0 ? "+" : "−"}${Math.abs((net / bridge.start) * 100).toFixed(1)}%)` : ""}`}
                 strong
                 tone={net > 0 ? "good" : net < 0 ? "bad" : undefined}
               />
@@ -237,7 +237,7 @@ export function MrrMovementCard({ data, isLoading, startDate, endDate, aiReview 
                   : "bg-card text-ink-700 dark:bg-slate-900 dark:text-slate-300"
               }`}
             >
-              {bridgeSummary(bridge)}
+              {bridgeSummary(bridge, i18n.language)}
             </p>
 
           </div>

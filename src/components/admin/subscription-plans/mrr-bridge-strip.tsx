@@ -63,9 +63,9 @@ export function MrrBridgeStrip({
   return (
     <div aria-label={t("admin.plans.mrr.aria")} className={cn("text-xs tabular-nums", className)}>
       <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-4">
-        <Total label={t("admin.plans.mrr.totalAt", { date: formatDay(dayBefore(periodStart)) })} value={bridge.start} muted />
+        <Total label={t("admin.plans.mrr.totalAt", { date: formatDay(dayBefore(periodStart)) })} value={bridge.start} language={i18n.language} muted />
         <ArrowRight className="text-ink-300 size-4" aria-hidden="true" />
-        <Total label={t("admin.plans.mrr.totalAt", { date: formatDay(periodEnd) })} value={bridge.end} />
+        <Total label={t("admin.plans.mrr.totalAt", { date: formatDay(periodEnd) })} value={bridge.end} language={i18n.language} />
       </div>
 
       <p
@@ -122,14 +122,14 @@ export function MrrBridgeStrip({
   );
 }
 
-function Total({ label, value, muted = false }: { label: string; value: number; muted?: boolean }) {
+function Total({ label, value, language, muted = false }: { label: string; value: number; language: string; muted?: boolean }) {
   return (
     <div className="min-w-0">
       <p className="text-ink-500">{label}</p>
       <p className={cn("mt-1 text-2xl font-semibold tracking-tight", muted ? "text-ink-500" : "text-ink-900")}>
-        {formatCompactVndAmount(value)}
+        {formatCompactVndAmount(value, language)}
       </p>
-      <p className="text-ink-400 text-[11px]">{formatVnd(value)}</p>
+      <p className="text-ink-400 text-[11px]">{formatVnd(value, language)}</p>
     </div>
   );
 }

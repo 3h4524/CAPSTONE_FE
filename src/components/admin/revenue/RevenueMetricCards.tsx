@@ -33,7 +33,7 @@ export function RevenueMetricCards({
   isLoading,
 }: RevenueMetricCardsProps) {
   const isPhone = useIsPhone();
-  const { t } = useTranslation("common");
+  const { t, i18n } = useTranslation("common");
   const cards = [
     {
       title: t("admin.revenue.metricCards.totalRevenue"),
@@ -107,13 +107,13 @@ export function RevenueMetricCards({
           const metric: MetricDetail | undefined = config.metric;
           const valueDisplay = metric
             ? config.isCurrency
-              ? formatVnd(metric.value)
+              ? formatVnd(metric.value, i18n.language)
               : metric.value.toLocaleString()
             : "-";
 
           const exactDisplay = metric
             ? config.isCurrency
-              ? formatVnd(metric.value)
+              ? formatVnd(metric.value, i18n.language)
               : metric.value.toLocaleString()
             : undefined;
 

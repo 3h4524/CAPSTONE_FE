@@ -33,7 +33,7 @@ interface RevenueByPlanCardProps {
 
 export function RevenueByPlanCard({ plans: plansProp, isLoading = false }: RevenueByPlanCardProps) {
   const isPhone = useIsPhone();
-  const { t } = useTranslation("common");
+  const { t, i18n } = useTranslation("common");
   const changeLabel = (raw: string) => (raw === "New" ? t("admin.revenue.common.new") : raw);
   // Shared by the donut and the table so hovering either highlights the same plan in both.
   const [activePlan, setActivePlan] = useState<string | null>(null);
@@ -119,7 +119,7 @@ export function RevenueByPlanCard({ plans: plansProp, isLoading = false }: Reven
                         return (
                           <div className="border-ink-200/80 bg-card rounded-xl border px-2.5 py-1.5 text-center shadow-lg dark:border-slate-800 dark:bg-slate-900">
                             <p className="text-ink-800 text-xs font-bold dark:text-slate-200">{data.planName}</p>
-                            <p className="text-ink-900 text-xs font-extrabold dark:text-slate-100">{formatVnd(data.amount)}</p>
+                            <p className="text-ink-900 text-xs font-extrabold dark:text-slate-100">{formatVnd(data.amount, i18n.language)}</p>
                             <p className="text-ink-400 text-[10px]">{t("admin.revenue.byPlan.percentOfRevenue", { percent: data.percentage })}</p>
                           </div>
                         );
@@ -166,7 +166,7 @@ export function RevenueByPlanCard({ plans: plansProp, isLoading = false }: Reven
               </div>
               {/* The three headline figures side by side under the donut, split by faint rules. */}
               <div className="divide-ink-200/80 flex w-full justify-between divide-x dark:divide-slate-700/60">
-                <Stat label={t("admin.revenue.byPlan.statTotalRevenue")} value={formatVnd(totalPlanRevenue)} emphasis />
+                <Stat label={t("admin.revenue.byPlan.statTotalRevenue")} value={formatVnd(totalPlanRevenue, i18n.language)} emphasis />
                 <Stat label={t("admin.revenue.byPlan.statPlansPurchases")} value={`${plans.length} · ${totalPurchases}`} />
                 {topPlan && totalPlanRevenue > 0 && <Stat label={t("admin.revenue.byPlan.statTopPlan")} value={`${topPlan.planName} · ${topPlan.percentage}%`} />}
               </div>
@@ -199,7 +199,7 @@ export function RevenueByPlanCard({ plans: plansProp, isLoading = false }: Reven
                           <tr key={plan.planName} {...rowProps(plan.planName)}>
                             <PlanCell plan={plan} index={idx} badge={plan.planName === leaders.mostPurchased ? t("admin.revenue.byPlan.mostSuccessfulPayments", { count: plan.purchaseCount }) : null} />
                             <td className="px-2 py-3 text-center whitespace-nowrap">
-                              <div className="text-ink-900 font-semibold dark:text-slate-100">{formatVnd(plan.amount)}</div>
+                              <div className="text-ink-900 font-semibold dark:text-slate-100">{formatVnd(plan.amount, i18n.language)}</div>
                               <div className="text-ink-400 text-[10px]">{t("admin.revenue.byPlan.percentOfTotal", { percent: plan.percentage })}</div>
                             </td>
                             <td className="px-2 py-3 text-center whitespace-nowrap">
@@ -226,7 +226,7 @@ export function RevenueByPlanCard({ plans: plansProp, isLoading = false }: Reven
                             <td className="text-ink-900 px-2 py-3 text-center font-semibold whitespace-nowrap dark:text-slate-100">
                               <span className="inline-flex items-center gap-1">
                                 {plan.planName === leaders.topArpu && <LeaderStar label={t("admin.revenue.byPlan.highestArpu")} />}
-                                {plan.arpu != null ? formatVnd(plan.arpu) : "—"}
+                                {plan.arpu != null ? formatVnd(plan.arpu, i18n.language) : "—"}
                               </span>
                             </td>
                           </tr>
@@ -253,10 +253,10 @@ export function RevenueByPlanCard({ plans: plansProp, isLoading = false }: Reven
                               <PlanCell plan={plan} index={idx} badge={null} />
                               <td className="px-2 py-3 text-center whitespace-nowrap">
                                 <div className={`font-semibold ${CHANGE_TONE_CLASS[changeTone(plan.mrrChangePercent)]}`}>
-                                  {mrrDelta === 0 ? "0 ₫" : `${mrrDelta > 0 ? "+" : "−"}${formatVnd(Math.abs(mrrDelta))}`}
+                                  {mrrDelta === 0 ? formatVnd(0, i18n.language) : `${mrrDelta > 0 ? "+" : "−"}${formatVnd(Math.abs(mrrDelta), i18n.language)}`}
                                   {plan.mrrChangePercent != null && ` (${changeLabel(formatChange(plan.mrrChangePercent, plan.mrrEnd))})`}
                                 </div>
-                                <div className="text-ink-400 text-[10px]">{t("admin.revenue.byPlan.mrrAtEnd", { value: formatVnd(plan.mrrEnd) })}</div>
+                                <div className="text-ink-400 text-[10px]">{t("admin.revenue.byPlan.mrrAtEnd", { value: formatVnd(plan.mrrEnd, i18n.language) })}</div>
                               </td>
                               <td className="px-2 py-3 text-center whitespace-nowrap">
                                 {/* Start to end at a glance; who stopped, switched and joined on hover. */}
@@ -316,24 +316,24 @@ export function RevenueByPlanCard({ plans: plansProp, isLoading = false }: Reven
 
 /** A plan on a phone: its main figure on the first line and the rest in one short line under it. */
 function PlanSummary({ plan, index, view, isMostPurchased }: { plan: RevenueByPlanDto; index: number; view: View; isMostPurchased: boolean }) {
-  const { t } = useTranslation("common");
+  const { t, i18n } = useTranslation("common");
   const changeLabel = (raw: string) => (raw === "New" ? t("admin.revenue.common.new") : raw);
   const mrrDelta = plan.mrrEnd - plan.mrrStart;
   const isRevenue = view === "revenue";
   const main = isRevenue
-    ? formatVnd(plan.amount)
+    ? formatVnd(plan.amount, i18n.language)
     : mrrDelta === 0
-      ? "0 ₫"
-      : `${mrrDelta > 0 ? "+" : "−"}${formatVnd(Math.abs(mrrDelta))}`;
+      ? formatVnd(0, i18n.language)
+      : `${mrrDelta > 0 ? "+" : "−"}${formatVnd(Math.abs(mrrDelta), i18n.language)}`;
   const details = isRevenue
     ? [
         `${plan.percentage}%`,
         t("admin.revenue.byPlan.purchaseCount", { count: plan.purchaseCount }),
-        plan.arpu == null ? null : `ARPU ${formatVnd(plan.arpu)}`,
+        plan.arpu == null ? null : `ARPU ${formatVnd(plan.arpu, i18n.language)}`,
         changeLabel(formatChange(plan.percentageChange, plan.amount)),
       ]
     : [
-        t("admin.revenue.byPlan.mrrAtEnd", { value: formatVnd(plan.mrrEnd) }),
+        t("admin.revenue.byPlan.mrrAtEnd", { value: formatVnd(plan.mrrEnd, i18n.language) }),
         t("admin.revenue.byPlan.customersArrow", { start: plan.customers.start, end: plan.customers.end }),
         plan.retentionRate == null ? null : t("admin.revenue.byPlan.percentRetained", { percent: plan.retentionRate }),
       ];

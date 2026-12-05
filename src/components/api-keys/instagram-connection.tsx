@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Instagram, Loader2, LogIn, RefreshCw, Trash2 } from "lucide-react";
+import { ArrowRight, Instagram, Loader2, LogIn, RefreshCw, ShieldCheck, Sparkles, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import {
@@ -15,6 +15,7 @@ import {
   instagramIntegrationKeys,
 } from "@/api/instagram";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { showToast } from "@/helpers/toast";
 import { useMutation } from "@/hooks/mutations/use-mutation";
 import { useInstagramIntegrations } from "@/hooks/queries/use-instagram-integrations";
@@ -107,6 +108,8 @@ const outcomeMessage = (outcome: InstagramConnectionOutcome, t: (key: string) =>
 
 export function InstagramConnectionPanel({ userId }: { userId: string }) {
   const { t } = useTranslation("common");
+  const [connectDialogOpen, setConnectDialogOpen] = useState(false);
+  const [disconnectTarget, setDisconnectTarget] = useState<InstagramIntegration | null>(null);
   const router = useRouter();
   const searchParams = useSearchParams();
   const queryClient = useAppQueryClient();
@@ -122,6 +125,7 @@ export function InstagramConnectionPanel({ userId }: { userId: string }) {
   const remove = useMutation({
     mutationFn: disconnectInstagramIntegration,
     onSuccess: () => {
+      setDisconnectTarget(null);
       showToast("success", t("apiKeys.instagramDisconnected"));
       void queryClient.invalidateQueries({ queryKey: instagramIntegrationKeys.all });
     },
@@ -163,11 +167,105 @@ export function InstagramConnectionPanel({ userId }: { userId: string }) {
             <p className="text-muted-foreground mt-0.5 text-xs">{t("apiKeys.instagramDescription")}</p>
           </div>
         </div>
-        <Button type="button" size="sm" onClick={() => void connect.connect()} disabled={connect.connecting}>
+        <Button type="button" size="sm" onClick={() => setConnectDialogOpen(true)} disabled={connect.connecting}>
           {connect.connecting ? <Loader2 className="size-4 animate-spin" /> : <LogIn className="size-4" />}
           {connect.connecting ? t("apiKeys.instagramConnecting") : t("apiKeys.instagramConnect")}
         </Button>
       </div>
+      <Dialog open={connectDialogOpen} onOpenChange={setConnectDialogOpen}>
+        <DialogContent className="w-[calc(100%-2rem)] max-w-md overflow-hidden p-0">
+          <div className="relative overflow-hidden bg-gradient-to-br from-fuchsia-600 via-pink-500 to-orange-400 px-6 pb-8 pt-7 text-white">
+            <div className="absolute -right-12 -top-16 size-44 rounded-full bg-white/15 blur-2xl" />
+            <div className="absolute -bottom-20 -left-10 size-40 rounded-full bg-violet-900/20 blur-2xl" />
+            <div className="relative flex items-center justify-between gap-4">
+              <div className="flex size-14 items-center justify-center rounded-2xl bg-white/20 shadow-lg ring-1 ring-white/30 backdrop-blur">
+                <Instagram className="size-8" />
+              </div>
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1.5 text-xs font-medium ring-1 ring-white/25 backdrop-blur">
+                <Sparkles className="size-3.5" />
+                {t("apiKeys.instagramDialogEyebrow")}
+              </span>
+            </div>
+            <div className="relative mt-6">
+              <h2 className="text-2xl font-semibold tracking-tight">{t("apiKeys.instagramDialogTitle")}</h2>
+              <p className="mt-2 max-w-sm text-sm leading-6 text-white/85">{t("apiKeys.instagramDialogDescription")}</p>
+            </div>
+          </div>
+          <div className="space-y-3 px-6 py-5">
+            <div className="flex gap-3 rounded-2xl border bg-muted/35 p-3.5">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600">
+                <ShieldCheck className="size-5" />
+              </span>
+              <div>
+                <p className="text-sm font-medium">{t("apiKeys.instagramDialogSecure")}</p>
+                <p className="text-muted-foreground mt-0.5 text-xs leading-5">{t("apiKeys.instagramDialogSecureDescription")}</p>
+              </div>
+            </div>
+            <div className="flex gap-3 rounded-2xl border bg-muted/35 p-3.5">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-pink-500/10 text-pink-600">
+                <Instagram className="size-5" />
+              </span>
+              <div>
+                <p className="text-sm font-medium">{t("apiKeys.instagramDialogPermissions")}</p>
+                <p className="text-muted-foreground mt-0.5 text-xs leading-5">{t("apiKeys.instagramDialogPermissionsDescription")}</p>
+              </div>
+            </div>
+            <p className="text-muted-foreground px-1 text-xs leading-5">{t("apiKeys.instagramDialogNoToken")}</p>
+          </div>
+          <DialogFooter className="border-t bg-muted/20 px-6 py-4 sm:flex-row">
+            <Button type="button" variant="outline" onClick={() => setConnectDialogOpen(false)}>
+              {t("apiKeys.instagramDialogCancel")}
+            </Button>
+            <Button
+              type="button"
+              className="bg-gradient-to-r from-fuchsia-600 via-pink-500 to-orange-400 text-white shadow-md hover:from-fuchsia-700 hover:via-pink-600 hover:to-orange-500"
+              onClick={() => {
+                setConnectDialogOpen(false);
+                connect.connect();
+              }}
+            >
+              {t("apiKeys.instagramDialogContinue")}
+              <ArrowRight className="size-4" />
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      <Dialog
+        open={Boolean(disconnectTarget)}
+        onOpenChange={(open) => {
+          if (!open && !remove.isPending) setDisconnectTarget(null);
+        }}
+      >
+        <DialogContent className="w-[calc(100%-2rem)] max-w-md">
+          <DialogHeader>
+            <div className="mb-2 flex size-11 items-center justify-center rounded-full bg-destructive/10 text-destructive">
+              <Trash2 className="size-5" />
+            </div>
+            <DialogTitle>{t("apiKeys.instagramDisconnectTitle")}</DialogTitle>
+            <DialogDescription>
+              {t("apiKeys.instagramDisconnectDescription", {
+                account: disconnectTarget?.instagramUsername ? `@${disconnectTarget.instagramUsername}` : disconnectTarget?.instagramAccountId ?? "",
+              })}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setDisconnectTarget(null)} disabled={remove.isPending}>
+              {t("apiKeys.instagramDisconnectCancel")}
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              disabled={remove.isPending}
+              onClick={() => {
+                if (disconnectTarget) remove.mutate(disconnectTarget.id);
+              }}
+            >
+              <Trash2 className="size-4" />
+              {remove.isPending ? t("apiKeys.instagramDisconnectWorking") : t("apiKeys.instagramDisconnectConfirmAction")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
       {instagramOutcome === "select" && selectionId && (
         <div className="border-t px-5 py-4" role="dialog" aria-labelledby="instagram-selection-title">
           <h3 id="instagram-selection-title" className="text-sm font-semibold">{t("apiKeys.instagramChooseAccount")}</h3>
@@ -216,9 +314,7 @@ export function InstagramConnectionPanel({ userId }: { userId: string }) {
                 <p className="text-muted-foreground text-xs">ID: {integration.instagramAccountId} · {integration.isOwner ? t("apiKeys.instagramOwner") : t("apiKeys.instagramShared")}</p>
               </div>
               {integration.isOwner && (
-                <Button type="button" variant="ghost" size="sm" className="text-destructive hover:text-destructive" disabled={remove.isPending} onClick={() => {
-                  if (window.confirm(t("apiKeys.instagramDisconnectConfirm"))) remove.mutate(integration.id);
-                }}>
+                <Button type="button" variant="ghost" size="sm" className="text-destructive hover:text-destructive" disabled={remove.isPending} onClick={() => setDisconnectTarget(integration)}>
                   <Trash2 className="size-3.5" />{t("apiKeys.instagramDisconnect")}
                 </Button>
               )}

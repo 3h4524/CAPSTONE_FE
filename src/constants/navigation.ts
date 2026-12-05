@@ -85,7 +85,6 @@ export const ADMIN_NAV_SECTIONS: AppNavSection[] = [
     items: [
       { label: "Dashboard", titleKey: "navigation.admin.items.dashboard", href: "/admin/dashboard", icon: LayoutDashboard },
       { label: "RAG Knowledge Base", titleKey: "navigation.admin.items.ragKnowledgeBase", href: "/admin/rag-ingest", icon: Database },
-      { label: "Market Insights", titleKey: "navigation.admin.items.marketInsights", href: "/admin/market-insights", icon: BarChart3 },
       { label: "RAG Evaluation", titleKey: "navigation.admin.items.ragEvaluation", href: "/admin/rag-evaluation", icon: FlaskConical },
       { label: "Users", titleKey: "navigation.admin.items.users", href: "/admin/users", icon: Users },
       { label: "Subscriptions", titleKey: "navigation.admin.items.subscriptions", href: "/admin/subscription-plans", icon: CreditCard },
@@ -123,6 +122,8 @@ const EXTRA_ROUTE_TITLES: RouteTitle[] = [
   { path: "/market-insights", titleKey: "navigation.items.marketInsights", defaultTitle: "Market Insights" },
   { path: "/batch-jobs", titleKey: "navigation.items.batches", defaultTitle: "Batches" },
   { path: "/admin/profile", titleKey: "navigation.admin.items.profile", defaultTitle: "Profile" },
+  // Left off the sidebar: the page now sends Admins to the RAG Knowledge Base.
+  { path: "/admin/market-insights", titleKey: "navigation.admin.items.marketInsights", defaultTitle: "Market Insights" },
   { path: "/admin/printify-template-links", titleKey: "navigation.admin.items.printifyTemplateLinks", defaultTitle: "Printify Template Links" },
 ];
 

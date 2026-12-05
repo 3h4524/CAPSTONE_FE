@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { planFinishedRuns } from "@/helpers/workflow-run-finished";
+import { followUpConfirmRequest, listSteps, planFinishedRuns } from "@/helpers/workflow-run-finished";
 import type { WorkflowRun } from "@/types/video-workflow";
 
 const run = (id: string, status: string, steps: Record<string, string>): WorkflowRun => ({
@@ -55,5 +55,50 @@ describe("planFinishedRuns", () => {
       run("b", "cancelled", { ...done, "publish-etsy": "failed" }),
     ]);
     expect(plan).toEqual({ retries: [], videoFailed: 1 });
+  });
+});
+
+describe("listSteps", () => {
+  it("names one, two and more steps as a sentence", () => {
+    expect(listSteps(["Push to Instagram"])).toBe("Push to Instagram");
+    expect(listSteps(["Export ZIP", "Publish to Etsy"])).toBe("Export ZIP and Publish to Etsy");
+    expect(listSteps(["Listing content", "Export ZIP", "Publish to Etsy"])).toBe("Listing content, Export ZIP and Publish to Etsy");
+  });
+});
+
+describe("followUpConfirmRequest", () => {
+  const label = (type: string) => ({ "publish-instagram": "Push to Instagram", "publish-etsy": "Publish to Etsy" })[type] ?? type;
+
+  it("lists each new step for the designs the run finished, at no cost", () => {
+    const request = followUpConfirmRequest(
+      { newSteps: ["publish-instagram"], newStepLabels: ["publish-instagram"], runs: 2, leftOut: [], workflowRevision: 5 },
+      label
+    );
+
+    expect(request.title).toBe("Run the new step");
+    expect(request.description).toContain("Push to Instagram was added after this run finished");
+    expect(request.description).toContain("2 designs");
+    expect(request.lines).toEqual([{ label: "Push to Instagram", detail: "2 designs", amountUsd: 0 }]);
+    expect(request.totalUsd).toBe(0);
+    expect(request.note).toBeUndefined();
+    expect(request.confirmLabel).toBe("Run new step");
+  });
+
+  it("says which designs are left out", () => {
+    const request = followUpConfirmRequest(
+      {
+        newSteps: ["publish-instagram", "publish-etsy"],
+        newStepLabels: [],
+        runs: 1,
+        leftOut: ["Second Tee: its run failed, so retry its failed step first."],
+        workflowRevision: 5,
+      },
+      label
+    );
+
+    expect(request.title).toBe("Run the new steps");
+    expect(request.description).toContain("Push to Instagram and Publish to Etsy were added");
+    expect(request.description).toContain("the 1 design the run finished");
+    expect(request.note).toBe("Left out: Second Tee: its run failed, so retry its failed step first.");
   });
 });

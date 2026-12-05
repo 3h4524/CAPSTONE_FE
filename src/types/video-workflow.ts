@@ -625,6 +625,9 @@ export interface RunGroupTarget {
   exportZip?: RunGroupStep | null;
   /** The design's Listing Content step, written beside its video once its run starts. Absent from an older API. */
   listing?: RunGroupStep | null;
+  /** The design's Publish to Etsy and Push to Instagram steps; null before it has a run or without that step. */
+  etsy?: RunGroupStep | null;
+  instagram?: RunGroupStep | null;
   currentStep: string | null;
   stage: string | null;
   progress: number;
@@ -659,6 +662,20 @@ export interface RunGroup {
   notice?: string | null;
   /** The run is being made ready in the background (model photos, then the automatic start): nothing to do yet. */
   preparing?: boolean;
+}
+/**
+ * What a follow-up of a finished batch run would do: the steps added to the saved workflow since it ran, for the designs
+ * it finished. The follow-up keeps everything the run made and runs only those steps.
+ */
+export interface RunGroupFollowUp {
+  /** The step types the finished runs do not have, in run order; empty when nothing is new. */
+  newSteps: string[];
+  newStepLabels: string[];
+  /** The designs that would run them. */
+  runs: number;
+  /** The designs that would not, each with why (its run failed or was stopped). */
+  leftOut: string[];
+  workflowRevision: number;
 }
 export interface RunGroupSummary {
   id: string;

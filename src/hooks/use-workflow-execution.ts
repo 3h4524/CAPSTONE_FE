@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 
 import { batchJobKeys, listBatchJobs } from "@/api/batch-jobs";
 import { importGeneratedMockups } from "@/api/generated-mockups";
-import { getRunGroup, listRunGroups, runGroupKeys } from "@/api/run-groups";
+import { getRunGroup, getRunGroupFollowUp, listRunGroups, runGroupKeys, startRunGroupFollowUp } from "@/api/run-groups";
 import { actOnWorkflowRun, videoWorkflowKeys } from "@/api/video-workflow";
 import { RUN_GROUP_PARAM } from "@/constants/run-group";
 import { WORKFLOW_NODE_DEFINITIONS } from "@/constants/workflow";
@@ -24,13 +24,20 @@ import {
   hasVideoSteps,
   runsPerDesign,
 } from "@/helpers/workflow-run";
-import { batchHasNewWork, planFinishedRuns, readFinishedRuns } from "@/helpers/workflow-run-finished";
+import {
+  batchHasNewWork,
+  followUpConfirmRequest,
+  listSteps,
+  planFinishedRuns,
+  readFinishedRuns,
+} from "@/helpers/workflow-run-finished";
 import { useCancelRunGroup, useStartRunGroup } from "@/hooks/mutations/use-run-group-actions";
 import { ACTIVE_RUN_GROUP_STATUSES, useRunGroup } from "@/hooks/queries/use-run-group";
 import { useShopConnections } from "@/hooks/queries/use-shop-connections";
 import { applySelectionAndGenerateMockups, BATCH_JOB_PARAM, NEXT_PART_PARAM, useBatchRun } from "@/hooks/use-batch-run";
 import { useRunGroupSync } from "@/hooks/use-run-group-sync";
 import { type MockupApprovalPhase, useVideoRunSync, useWorkflowRuntime, VIDEO_RUN_PARAM } from "@/hooks/use-workflow-runtime";
+import { askCostConfirm } from "@/stores/cost-confirm";
 import { useRunSimulationStore } from "@/stores/run-simulation";
 import { useWorkflowStore } from "@/stores/workflow";
 import { useWorkflowCommandStore,type WorkflowCommand } from "@/stores/workflow-command";
@@ -401,9 +408,34 @@ export const useWorkflowExecution = (activeWorkflowId: string | null, isEditorRe
     );
   }, [videoStatus, selectNode]);
 
+  // A finished batch run keeps the workflow it was made with. Steps the seller added since (Push to Instagram, Publish to
+  // Etsy, Export ZIP, Listing content) run in a follow-up run: it keeps everything the finished run made and runs only
+  // them, once the seller confirms. False when nothing was added, so the Run says the run is finished.
+  const runNewSteps = async (groupId: string): Promise<boolean> => {
+    try {
+      const followUp = await getRunGroupFollowUp(groupId);
+      if (followUp.newSteps.length === 0 || followUp.runs === 0) return false;
+      if (!(await askCostConfirm(followUpConfirmRequest(followUp, stepLabel)))) return true;
+      const { revision } = useWorkflowStore.getState();
+      const started = await startRunGroupFollowUp({ groupId, revision, key: uuid() });
+      queryClient.setQueryData(runGroupKeys.detail(started.id), started);
+      const query = new URLSearchParams(window.location.search);
+      query.set(RUN_GROUP_PARAM, started.id);
+      query.delete(NEXT_PART_PARAM);
+      query.delete(VIDEO_RUN_PARAM);
+      router.replace(`/workflows?${query.toString()}`, { scroll: false });
+      showWorkflowActionToast("info", `Running ${listSteps(followUp.newSteps.map(stepLabel))}. What the run made before stays as it is.`);
+    } catch (error) {
+      // A step that cannot be added (one that makes a video), a shop that is not connected...: the server says why.
+      showWorkflowActionToast("error", getErrorMessage(error));
+    }
+    return true;
+  };
+
   // With the batch video run (or the single run) open on the canvas finished, a Run goes on with it instead of starting
   // a new one from Mockup Approval: each failed step after it (Push to Instagram, Export ZIP, Listing content...) runs
-  // again on its own, and a run whose steps all succeeded is left as it is. True when the Run was handled here.
+  // again on its own, and a batch run whose steps all succeeded goes on only with the steps added since (runNewSteps).
+  // True when the Run was handled here.
   // A batch with something new to make (products added since, a job still working) runs as before, as does a single
   // run made for another product than the one chosen now.
   const goOnWithFinishedRun = async (batchVideos: boolean): Promise<boolean> => {
@@ -419,6 +451,8 @@ export const useWorkflowExecution = (activeWorkflowId: string | null, isEditorRe
       if (!runs) return false;
       const { retries, videoFailed } = planFinishedRuns(runs);
       if (retries.length === 0 && videoFailed === 0) {
+        // Steps added to the workflow since the run finished run on their own, in a run that keeps what it made.
+        if (ownGroupId && (await runNewSteps(ownGroupId))) return true;
         showWorkflowActionToast("info", "This run is already finished: every step is done. Add new products to the batch to run again.");
         return true;
       }

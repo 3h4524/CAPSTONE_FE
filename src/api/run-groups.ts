@@ -1,5 +1,12 @@
 import { api } from "@/api/client";
-import type { GenerateVideoConfig, RunCostEstimate, RunGroup, RunGroupSummary, SceneMockupOverride } from "@/types/video-workflow";
+import type {
+  GenerateVideoConfig,
+  RunCostEstimate,
+  RunGroup,
+  RunGroupFollowUp,
+  RunGroupSummary,
+  SceneMockupOverride,
+} from "@/types/video-workflow";
 
 /** Batch video runs: one video per design confirmed at Mockup Approval. */
 export const runGroupKeys = {
@@ -109,6 +116,19 @@ export const downloadRunGroupExport = async (groupId: string) =>
 
 export const cancelRunGroup = async ({ groupId, expectedRevision }: { groupId: string; expectedRevision: number }) =>
   (await api.post<RunGroup>(`/api/run-groups/${groupId}/cancel`, { expectedRevision })).data;
+
+/** The steps added to the saved workflow since this finished run was made, and the designs that would run them. */
+export const getRunGroupFollowUp = async (groupId: string) =>
+  (await api.get<RunGroupFollowUp>(`/api/run-groups/${groupId}/follow-up`)).data;
+
+/** Runs only the steps added since, in a new run that keeps everything the finished run made. */
+export const startRunGroupFollowUp = async ({ groupId, revision, key }: { groupId: string; revision: number; key: string }) =>
+  (
+    await api.post<RunGroup>(`/api/run-groups/${groupId}/follow-up`, {
+      expectedWorkflowRevision: revision,
+      idempotencyKey: key,
+    })
+  ).data;
 
 /** Goes on with a stopped run from where each design stopped, keeping what was already made. */
 export const resumeRunGroup = async ({ groupId, expectedRevision }: { groupId: string; expectedRevision: number }) =>

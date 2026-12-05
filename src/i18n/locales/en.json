@@ -9090,7 +9090,7 @@
         },
         "comparison": {
           "heading": "Compared with the run before",
-          "firstRun": "This is the first run kept on this machine, so there is nothing to compare it with yet.",
+          "firstRun": "There is no earlier report to compare with this run.",
           "newFailures": "New failures",
           "fixedSinceLastRun": "Fixed since last run",
           "stillFailing": "Still failing",
@@ -9153,7 +9153,7 @@
         },
         "metricCards": {
           "testRuns": "Test runs",
-          "testRunsNote": "Runs kept on this machine",
+          "testRunsNote": "Saved local and CI runs",
           "passRate": "Pass rate",
           "passRateNote": "Of every test of the latest runs",
           "failingTests": "Failing tests",
@@ -9195,7 +9195,7 @@
           "skipped": "Skipped",
           "took": "Took",
           "emptyTitle": "No test run yet",
-          "emptyDescription": "Press “Run tests” to run the suite on this machine. The report is kept here.",
+          "emptyDescription": "Reports appear here after a local or CI run is recorded.",
           "openReportAriaLabel": "Open the report of {{runId}}"
         },
         "runTook": {
@@ -9205,7 +9205,7 @@
         },
         "runTrend": {
           "heading": "Pass rate over the runs",
-          "description": "Every run kept on this machine, oldest first. The big dot is this run.",
+          "description": "Saved runs, oldest first. The larger dot marks this run.",
           "passRateValue": "{{value}}%",
           "passRateName": "pass rate",
           "failedName": "failed"
@@ -9225,7 +9225,7 @@
           "failedTitle_one": "{{unexpected}} of {{count}} failed test need a look",
           "failedTitle_other": "{{unexpected}} of {{count}} failed tests need a look",
           "passedTitle": "Every test passed",
-          "runningDescriptionBefore": "The Playwright suite is going on this machine — took",
+          "runningDescriptionBefore": "The Playwright suite is running. Time elapsed",
           "runningDescriptionAfter": "so far. This page follows the live state and flips as soon as the run lands.",
           "errorDescription": "The command behind this run failed without a report — its log tail is pinned at the top of this page.",
           "failedDescription": "The report below lists every test that went red, the file it lives in and the error the runner captured.",

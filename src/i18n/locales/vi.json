@@ -9087,7 +9087,7 @@
         },
         "comparison": {
           "heading": "So với lượt chạy trước",
-          "firstRun": "Đây là lượt chạy đầu tiên được lưu trên máy này, nên chưa có gì để so sánh.",
+          "firstRun": "Chưa có báo cáo trước đó để so sánh với lượt chạy này.",
           "newFailures": "Thất bại mới",
           "fixedSinceLastRun": "Đã sửa từ lượt chạy trước",
           "stillFailing": "Vẫn thất bại",
@@ -9150,7 +9150,7 @@
         },
         "metricCards": {
           "testRuns": "Lượt chạy kiểm thử",
-          "testRunsNote": "Các lượt chạy được lưu trên máy này",
+          "testRunsNote": "Các lượt chạy cục bộ và CI đã lưu",
           "passRate": "Tỉ lệ đạt",
           "passRateNote": "Trên mọi kiểm thử của các lượt chạy gần nhất",
           "failingTests": "Kiểm thử thất bại",
@@ -9192,7 +9192,7 @@
           "skipped": "Bỏ qua",
           "took": "Thời lượng",
           "emptyTitle": "Chưa có lượt chạy nào",
-          "emptyDescription": "Nhấn “Chạy kiểm thử” để chạy bộ kiểm thử trên máy này. Báo cáo sẽ được lưu tại đây.",
+          "emptyDescription": "Báo cáo sẽ xuất hiện sau khi lượt chạy cục bộ hoặc CI được ghi nhận.",
           "openReportAriaLabel": "Mở báo cáo của {{runId}}"
         },
         "runTook": {
@@ -9202,7 +9202,7 @@
         },
         "runTrend": {
           "heading": "Tỉ lệ đạt qua các lượt chạy",
-          "description": "Mọi lượt chạy được lưu trên máy này, cũ nhất xếp trước. Chấm lớn là lượt chạy này.",
+          "description": "Các lượt đã lưu được xếp từ cũ đến mới. Dấu chấm lớn đánh dấu lượt chạy này.",
           "passRateValue": "{{value}}%",
           "passRateName": "Tỉ lệ đạt",
           "failedName": "Thất bại"
@@ -9222,7 +9222,7 @@
           "failedTitle_one": "{{unexpected}} trong {{count}} kiểm thử thất bại cần xem lại",
           "failedTitle_other": "{{unexpected}} trong {{count}} kiểm thử thất bại cần xem lại",
           "passedTitle": "Mọi kiểm thử đều đạt",
-          "runningDescriptionBefore": "Bộ kiểm thử Playwright đang chạy trên máy này — mất",
+          "runningDescriptionBefore": "Bộ kiểm thử Playwright đã chạy được",
           "runningDescriptionAfter": "cho đến nay. Trang này theo dõi trạng thái trực tiếp và sẽ tự lật ngay khi lượt chạy kết thúc.",
           "errorDescription": "Lệnh đứng sau lượt chạy này thất bại mà không có báo cáo — phần cuối nhật ký của nó được ghim ở đầu trang này.",
           "failedDescription": "Báo cáo bên dưới liệt kê mọi kiểm thử đã đỏ, tệp chứa nó và lỗi mà bộ chạy ghi nhận được.",

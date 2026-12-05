@@ -55,7 +55,7 @@ const PHONE_PAGE_SIZE = 5;
 export default function AdminUsersPage() {
   const queryClient = useQueryClient();
   const isPhone = useIsPhone();
-  const { t } = useTranslation("common");
+  const { t, i18n } = useTranslation("common");
 
   const [request, setRequest] = useState<GetUsersRequest>({
     pageIndex: 1,
@@ -244,7 +244,7 @@ export default function AdminUsersPage() {
             </div>
             <div className="mt-2">
               <p className="text-ink-900 text-2xl font-bold">
-                {formatVnd(metrics?.totalRevenue || 0)}
+                {formatVnd(metrics?.totalRevenue || 0, i18n.language)}
               </p>
               <p className="text-ink-400 mt-1 text-xs">{t("admin.pages.users.stats.collectedThisYear")}</p>
             </div>
@@ -478,7 +478,7 @@ export default function AdminUsersPage() {
                       <div className="mb-1 flex items-center justify-end gap-2">
                         <span className="text-ink-400 text-[10px] font-bold tracking-wider uppercase">{t("admin.pages.users.viewModal.planPrice")}</span>
                       </div>
-                      <span className="text-ink-900 text-xl font-bold">{formatVnd(selectedUser.monthlyApiCost)}</span>
+                      <span className="text-ink-900 text-xl font-bold">{formatVnd(selectedUser.monthlyApiCost, i18n.language)}</span>
                     </div>
                   </div>
                 </div>

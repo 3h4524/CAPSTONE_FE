@@ -41,7 +41,7 @@ const ROLES = [
 
 export const EditUserModal = ({ user, isOpen, onClose }: EditUserModalProps) => {
   const queryClient = useQueryClient();
-  const { t } = useTranslation("common");
+  const { t, i18n } = useTranslation("common");
 
   const [formData, setFormData] = useState<UpdateAdminUserRequest>({
     fullName: "",
@@ -295,7 +295,7 @@ export const EditUserModal = ({ user, isOpen, onClose }: EditUserModalProps) => 
                   <div className="mb-1 flex items-center justify-end gap-2">
                     <span className="text-[10px] font-bold tracking-wider text-indigo-400 uppercase">{t("admin.users.editModal.planPricePerMo")}</span>
                   </div>
-                  <span className="text-lg font-bold text-indigo-900 dark:text-indigo-300">{formatVnd(user.monthlyApiCost)}</span>
+                  <span className="text-lg font-bold text-indigo-900 dark:text-indigo-300">{formatVnd(user.monthlyApiCost, i18n.language)}</span>
                 </div>
               </div>
             )}

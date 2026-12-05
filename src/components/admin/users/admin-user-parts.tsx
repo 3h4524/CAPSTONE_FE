@@ -174,7 +174,7 @@ export const UserIdentity = ({ user }: { user: AdminUserDto }) => (
 
 /** A user on the phone, where eight columns have no room. */
 export const AdminUserCard = ({ user, actions }: { user: AdminUserDto; actions: AdminUserActions }) => {
-  const { t } = useTranslation("common");
+  const { t, i18n } = useTranslation("common");
 
   return (
   <li className="border-ink-200/80 bg-card space-y-2.5 rounded-xl border p-3.5 shadow-2xs">
@@ -197,7 +197,7 @@ export const AdminUserCard = ({ user, actions }: { user: AdminUserDto; actions: 
     <p className="text-ink-500 text-xs">
       <span className="text-ink-700 font-medium tabular-nums">{user.totalJobs.toLocaleString()}</span>{" "}
       {user.totalJobs === 1 ? t("admin.users.jobsSingular") : t("admin.users.jobsPlural")} ·{" "}
-      <span className="text-ink-700 font-medium tabular-nums">{formatVnd(user.monthlyApiCost)}</span>{t("admin.users.perMonth")}
+      <span className="text-ink-700 font-medium tabular-nums">{formatVnd(user.monthlyApiCost, i18n.language)}</span>{t("admin.users.perMonth")}
     </p>
   </li>
   );

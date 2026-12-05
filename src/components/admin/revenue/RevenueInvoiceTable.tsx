@@ -73,7 +73,7 @@ export function RevenueInvoiceTable({
   onPageChange,
 }: RevenueInvoiceTableProps) {
   const isPhone = useIsPhone();
-  const { t } = useTranslation("common");
+  const { t, i18n } = useTranslation("common");
   const statusLabel = (status: string) => STATUS_I18N_KEYS[status as TransactionStatus] ? t(STATUS_I18N_KEYS[status as TransactionStatus]) : getTransactionStatusStyle(status).label;
   const [searchInput, setSearchInput] = useState(tableFilter.search);
   const [selected, setSelected] = useState<RevenueInvoiceDto | null>(null);
@@ -181,7 +181,7 @@ export function RevenueInvoiceTable({
                     <span className="inline-flex rounded-md px-2 py-0.5 text-[11px] font-semibold" style={{ backgroundColor: `${planColor}1a`, color: planColor }}>
                       {invoice.planName}
                     </span>
-                    <span className="text-ink-900 font-semibold dark:text-slate-100">{formatVnd(invoice.amount)}</span>
+                    <span className="text-ink-900 font-semibold dark:text-slate-100">{formatVnd(invoice.amount, i18n.language)}</span>
                   </p>
                   <p className="text-ink-500 flex items-center justify-between gap-2 dark:text-slate-400">
                     <span>{invoice.paymentMethod ?? "—"}</span>
@@ -262,7 +262,7 @@ export function RevenueInvoiceTable({
                       </span>
                     </td>
                     <td className="text-ink-900 px-3 py-3 text-right font-semibold whitespace-nowrap dark:text-slate-100">
-                      {formatVnd(invoice.amount)}
+                      {formatVnd(invoice.amount, i18n.language)}
                     </td>
                     <td className="text-ink-600 px-3 py-3 whitespace-nowrap dark:text-slate-300">
                       {invoice.paymentMethod ?? <span className="text-ink-400">—</span>}
@@ -379,7 +379,7 @@ function TransactionDetailDialog({
   invoice: RevenueInvoiceDto | null;
   onClose: () => void;
 }) {
-  const { t } = useTranslation("common");
+  const { t, i18n } = useTranslation("common");
   const statusLabel = (status: string) => STATUS_I18N_KEYS[status as TransactionStatus] ? t(STATUS_I18N_KEYS[status as TransactionStatus]) : getTransactionStatusStyle(status).label;
   const status = invoice ? getTransactionStatusStyle(invoice.status) : null;
 
@@ -404,7 +404,7 @@ function TransactionDetailDialog({
               <dt className="text-ink-500">{t("admin.revenue.invoiceTable.columns.plan")}</dt>
               <dd className="text-right font-medium">{invoice.planName}</dd>
               <dt className="text-ink-500">{t("admin.revenue.invoiceTable.columns.amount")}</dt>
-              <dd className="text-right font-semibold">{formatVnd(invoice.amount)}</dd>
+              <dd className="text-right font-semibold">{formatVnd(invoice.amount, i18n.language)}</dd>
               <dt className="text-ink-500">{t("admin.revenue.invoiceTable.paymentMethodDialog")}</dt>
               <dd className="text-right">{invoice.paymentMethod ?? "—"}</dd>
               <dt className="text-ink-500">{t("admin.revenue.invoiceTable.columns.status")}</dt>

@@ -5,6 +5,7 @@ import { type ReactNode, useMemo } from "react";
 import { NodeControl } from "@/components/workflows/nodes/node-control";
 import { DesignPreview } from "@/components/workflows/nodes/preview/design-preview";
 import { ListingPreview } from "@/components/workflows/nodes/preview/listing-preview";
+import { MockupApprovalPreview } from "@/components/workflows/nodes/preview/mockup-approval-preview";
 import { MockupPreview } from "@/components/workflows/nodes/preview/mockup-preview";
 import { PublishPreview } from "@/components/workflows/nodes/preview/publish-preview";
 import { VideoPreview } from "@/components/workflows/nodes/preview/video-preview";
@@ -49,6 +50,8 @@ const previewContent = ({ nodeId, data, status, progress }: RunPreviewCalloutPro
       return <ListingPreview />;
     case "apply-mockup":
       return <MockupPreview status={status} />;
+    case "approval-gate":
+      return <MockupApprovalPreview data={data} status={status} />;
     case "generate-video":
       return <VideoPreview data={data} status={status} progress={progress} />;
     case "publish-etsy":

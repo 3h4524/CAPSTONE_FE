@@ -8881,7 +8881,9 @@
           "fill": "Fill: dùng key đầu tiên cho đến khi key đó hết lượt hoặc bị từ chối trong ngày, rồi chuyển sang key tiếp theo. Yêu cầu nào thấy mọi suất của key đều bận sẽ chuyển sang key khác thay vì chờ.",
           "rotate": "Rotate: mỗi yêu cầu bắt đầu ở key kế tiếp, nên số lượt dùng được phân bổ đều.",
           "fillOption": "Fill, từng key một",
-          "rotateOption": "Rotate, xoay vòng các key"
+          "rotateOption": "Rotate, xoay vòng các key",
+          "fillShort": "Fill",
+          "rotateShort": "Rotate"
         },
         "inUseBadge": "{{inUse}}/{{total}} đang dùng",
         "emptyState": "Chưa có key {{provider}} nào. Cho đến khi thêm một key, các yêu cầu sẽ dùng key của Seller hoặc dừng kèm thông báo.",
@@ -8901,7 +8903,16 @@
           "orderLabel": "Thứ tự",
           "saving": "Đang lưu…",
           "save": "Lưu giới hạn",
-          "noLimitPlaceholder": "Không giới hạn"
+          "noLimitPlaceholder": "Không giới hạn",
+          "edit": "Sửa",
+          "editAria": "Sửa giới hạn cho {{provider}}",
+          "dialogEyebrow": "GIỚI HẠN NHÀ CUNG CẤP",
+          "dialogTitle": "Giới hạn cho {{provider}}",
+          "dialogDescription": "Mọi key {{provider}} đều theo các giới hạn này. Thay đổi có hiệu lực ngay trên server này và trên các server khác trong vòng một phút.",
+          "summaryDaily": "{{count}} lượt mỗi key mỗi ngày",
+          "summaryDailyNone": "Không giới hạn mỗi ngày",
+          "summaryConcurrent": "{{count}} yêu cầu mỗi key cùng lúc",
+          "summaryConcurrentNone": "Không giới hạn cùng lúc"
         }
       },
       "statistics": {

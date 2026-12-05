@@ -4,20 +4,21 @@ import { useState } from "react";
 import { DatabaseZap, Lock, Plus } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
-import { AddKeyDialog, DeleteKeyDialog } from "@/components/admin/system-api-keys/key-dialogs";
-import { ProviderSection } from "@/components/admin/system-api-keys/provider-section";
+import { AddKeyDialog, DeleteKeyDialog, ProviderLimitsDialog } from "@/components/admin/system-api-keys/key-dialogs";
+import { KeysTable } from "@/components/admin/system-api-keys/keys-table";
 import { PageHeader } from "@/components/commons/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getErrorMessage } from "@/helpers/error-message";
 import { useAdminSystemApiKeys } from "@/hooks/queries/use-admin-system-api-keys";
-import type { AdminSystemApiKey } from "@/types/admin-system-api-keys";
+import type { AdminSystemApiKey, AdminSystemApiKeyProvider } from "@/types/admin-system-api-keys";
 
 export const SystemApiKeysShell = () => {
   const { t } = useTranslation("common");
   const { data, isPending, isError, error } = useAdminSystemApiKeys();
   const [adding, setAdding] = useState(false);
   const [deleting, setDeleting] = useState<AdminSystemApiKey | null>(null);
+  const [editing, setEditing] = useState<AdminSystemApiKeyProvider | null>(null);
   const providers = data?.providers ?? [];
 
   return (
@@ -57,11 +58,12 @@ export const SystemApiKeysShell = () => {
           </p>
         </div>
       ) : (
-        providers.map((provider) => <ProviderSection key={provider.provider} provider={provider} onDelete={setDeleting} />)
+        <KeysTable providers={providers} onEditLimits={setEditing} onDelete={setDeleting} />
       )}
 
       <AddKeyDialog open={adding} providers={providers} onClose={() => setAdding(false)} />
       <DeleteKeyDialog apiKey={deleting} onClose={() => setDeleting(null)} />
+      <ProviderLimitsDialog provider={editing} onClose={() => setEditing(null)} />
     </div>
   );
 };

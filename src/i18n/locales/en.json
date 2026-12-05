@@ -8884,7 +8884,9 @@
           "fill": "Fill: the first key until it is used up or refused for the day, then the next. A request that finds every slot of a key taken moves on rather than waiting.",
           "rotate": "Rotate: each request starts at the next key, so the uses spread evenly.",
           "fillOption": "Fill, one key at a time",
-          "rotateOption": "Rotate, keys in turn"
+          "rotateOption": "Rotate, keys in turn",
+          "fillShort": "Fill",
+          "rotateShort": "Rotate"
         },
         "inUseBadge": "{{inUse}} of {{total}} in use",
         "emptyState": "No {{provider}} keys yet. Until one is added, requests use the Seller's own key, or stop with a message.",
@@ -8904,7 +8906,16 @@
           "orderLabel": "Order",
           "saving": "Saving…",
           "save": "Save limits",
-          "noLimitPlaceholder": "No limit"
+          "noLimitPlaceholder": "No limit",
+          "edit": "Edit",
+          "editAria": "Edit {{provider}} limits",
+          "dialogEyebrow": "PROVIDER LIMITS",
+          "dialogTitle": "{{provider}} limits",
+          "dialogDescription": "Every {{provider}} key follows these limits. A change applies on this server at once and on the others within a minute.",
+          "summaryDaily": "{{count}} per key per day",
+          "summaryDailyNone": "No daily limit",
+          "summaryConcurrent": "{{count}} per key at once",
+          "summaryConcurrentNone": "No limit at once"
         }
       },
       "statistics": {

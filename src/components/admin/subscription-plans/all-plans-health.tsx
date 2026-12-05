@@ -28,7 +28,7 @@ export function AllPlansTile({
   selected: boolean;
   onSelect: () => void;
 }) {
-  const { t } = useTranslation("common");
+  const { t, i18n } = useTranslation("common");
   const net = bridge ? bridge.end - bridge.start : null;
   const pct = bridge && net !== null && bridge.start > 0 ? (net / bridge.start) * 100 : null;
   const Trend = net !== null && net < 0 ? ArrowDownRight : ArrowUpRight;
@@ -72,7 +72,7 @@ export function AllPlansTile({
         >
           <Trend className="size-3.5" />
           MRR {net >= 0 ? "+" : "−"}
-          {formatCompactVndAmount(Math.abs(net))}
+          {formatCompactVndAmount(Math.abs(net), i18n.language)}
           {pct !== null && ` · ${pct >= 0 ? "+" : "−"}${Math.abs(pct).toFixed(1)}%`}
         </p>
       )}

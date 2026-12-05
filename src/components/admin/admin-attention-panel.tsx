@@ -88,7 +88,7 @@ export const healthChecks = ({
         : atRisk > 0
           ? t("admin.dashboard.attention.risksWithAmount", {
               risks: t("admin.dashboard.attention.risksCount", { count: risks.length }),
-              amount: formatVnd(atRisk),
+              amount: formatVnd(atRisk, i18n.language),
             })
           : t("admin.dashboard.attention.risksCount", { count: risks.length }),
     details: risks.map((alert) => ({
@@ -102,7 +102,7 @@ export const healthChecks = ({
           : alert.title,
       figure:
         alert.amount != null
-          ? `${formatVnd(alert.amount)}${alert.amountLabel ? ` ${alert.amountLabel}` : ""}`
+          ? `${formatVnd(alert.amount, i18n.language)}${alert.amountLabel ? ` ${alert.amountLabel}` : ""}`
           : undefined,
     })),
     href: "/admin/revenue",

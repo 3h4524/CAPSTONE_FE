@@ -16,7 +16,7 @@ interface AdminUsersTableProps extends AdminUserActions {
 
 export const AdminUsersTable = ({ users, ...actions }: AdminUsersTableProps) => {
   const isPhone = useIsPhone();
-  const { t } = useTranslation("common");
+  const { t, i18n } = useTranslation("common");
 
   if (isPhone) {
     return (
@@ -94,7 +94,7 @@ export const AdminUsersTable = ({ users, ...actions }: AdminUsersTableProps) => 
                   {user.totalJobs}
                 </TableCell>
                 <TableCell className="text-ink-600 text-center font-medium">
-                  {formatVnd(user.monthlyApiCost)}
+                  {formatVnd(user.monthlyApiCost, i18n.language)}
                 </TableCell>
                 <TableCell className="text-center">
                   <UserActions user={user} {...actions} />

@@ -191,7 +191,7 @@ function AlertItem({
   isNew?: boolean;
   onReview: (status: TransactionStatus) => void;
 }) {
-  const { t } = useTranslation("common");
+  const { t, i18n } = useTranslation("common");
   const style = ALERT_STYLE[alert.type] ?? ALERT_STYLE.info;
   const Icon = style.icon;
 
@@ -214,7 +214,7 @@ function AlertItem({
             {alert.amount != null ? (
               <span className="text-ink-500 text-[11px] dark:text-slate-400">
                 <span className="text-ink-800 font-semibold tabular-nums dark:text-slate-200">
-                  {formatVnd(alert.amount)}
+                  {formatVnd(alert.amount, i18n.language)}
                 </span>{" "}
                 {alert.amountLabel}
               </span>

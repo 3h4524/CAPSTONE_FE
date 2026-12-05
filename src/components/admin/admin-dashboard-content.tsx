@@ -67,7 +67,7 @@ export const AdminDashboardContent = ({
   isExporting,
   onExport,
 }: AdminDashboardContentProps) => {
-  const { t } = useTranslation("common");
+  const { t, i18n } = useTranslation("common");
   const [isHealthCheckOpen, setIsHealthCheckOpen] = useState(false);
 
   const paidShare =
@@ -173,8 +173,8 @@ export const AdminDashboardContent = ({
           />
           <AdminMetricCard
             label={t("admin.dashboard.kpi.revenue")}
-            value={formatVnd(revenueValue)}
-            exactValue={formatVnd(revenueValue)}
+            value={formatVnd(revenueValue, i18n.language)}
+            exactValue={formatVnd(revenueValue, i18n.language)}
             context={
               <Delta
                 percent={revenue?.totalRevenue.percentageChange}
@@ -186,8 +186,8 @@ export const AdminDashboardContent = ({
           />
           <AdminMetricCard
             label={<>{t("admin.dashboard.kpi.mrrLabel")}<span className="max-md:hidden">{t("admin.dashboard.kpi.mrrLabelSuffix")}</span></>}
-            value={formatVnd(mrrValue)}
-            exactValue={formatVnd(mrrValue)}
+            value={formatVnd(mrrValue, i18n.language)}
+            exactValue={formatVnd(mrrValue, i18n.language)}
             context={
               <Delta
                 percent={revenue?.subscriptionMrr.percentageChange}

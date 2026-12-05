@@ -49,7 +49,7 @@ const BRIDGE_SUMMARY_LABEL_KEYS: Record<string, string> = {
 };
 
 /** One sentence on how the bridge's MRR changed and what moved it most each way. */
-export function bridgeSummary(bridge: MrrBridgeDto): string {
+export function bridgeSummary(bridge: MrrBridgeDto, language?: string): string {
   const t = i18n.t.bind(i18n);
   const summaryLabel = (label: string) => {
     const key = BRIDGE_SUMMARY_LABEL_KEYS[label];
@@ -65,21 +65,21 @@ export function bridgeSummary(bridge: MrrBridgeDto): string {
     : net < 0
       ? t("admin.revenue.mrrMovement.summary.fell")
       : t("admin.revenue.mrrMovement.summary.heldSteady");
-  const head = `${subject} ${direction}${net === 0 ? "" : ` ${formatVnd(Math.abs(net))}`}${pct}.`;
+  const head = `${subject} ${direction}${net === 0 ? "" : ` ${formatVnd(Math.abs(net), language)}`}${pct}.`;
 
   const rows = bridgeRows(bridge);
   const biggestLoss = rows.filter((row) => row.value < 0).sort((a, b) => a.value - b.value)[0];
   const biggestGain = rows.filter((row) => row.value > 0).sort((a, b) => b.value - a.value)[0];
   if (!biggestLoss && !biggestGain) return `${head} ${t("admin.revenue.mrrMovement.summary.nothingChanged")}`;
   if (!biggestLoss)
-    return `${head} ${t("admin.revenue.mrrMovement.summary.gainOnly", { label: summaryLabel(biggestGain.label), amount: formatVnd(biggestGain.value) })}`;
+    return `${head} ${t("admin.revenue.mrrMovement.summary.gainOnly", { label: summaryLabel(biggestGain.label), amount: formatVnd(biggestGain.value, language) })}`;
   if (!biggestGain)
-    return `${head} ${t("admin.revenue.mrrMovement.summary.lossOnly", { label: summaryLabel(biggestLoss.label), amount: formatVnd(-biggestLoss.value) })}`;
+    return `${head} ${t("admin.revenue.mrrMovement.summary.lossOnly", { label: summaryLabel(biggestLoss.label), amount: formatVnd(-biggestLoss.value, language) })}`;
   const gainLabel = getCurrentLocale() === "vi" ? summaryLabel(biggestGain.label) : summaryLabel(biggestGain.label).toLowerCase();
   return `${head} ${t("admin.revenue.mrrMovement.summary.bothJoined", {
     lossLabel: summaryLabel(biggestLoss.label),
-    lossAmount: formatVnd(-biggestLoss.value),
+    lossAmount: formatVnd(-biggestLoss.value, language),
     gainLabel,
-    gainAmount: formatVnd(biggestGain.value),
+    gainAmount: formatVnd(biggestGain.value, language),
   })}`;
 }

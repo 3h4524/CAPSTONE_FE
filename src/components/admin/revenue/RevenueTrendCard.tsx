@@ -191,7 +191,7 @@ function buildTrendSeries(
 
 /** Collected revenue over the period against the equally long period before it. */
 export function RevenueTrendCard({ trend, isLoading, filter, actions }: RevenueTrendCardProps) {
-  const { t } = useTranslation("common");
+  const { t, i18n } = useTranslation("common");
   const trendData = useMemo(() => buildTrendSeries(trend ?? [], filter, t), [trend, filter, t]);
 
   return (
@@ -250,7 +250,7 @@ export function RevenueTrendCard({ trend, isLoading, filter, actions }: RevenueT
                   return (
                     <div className="border-ink-200/90 bg-card relative -translate-y-2 rounded-xl border px-3.5 py-2 text-center shadow-xl dark:border-slate-800 dark:bg-slate-900">
                       <p className="text-ink-400 text-[11px] font-medium">{label}</p>
-                      <p className="text-ink-900 mt-0.5 text-sm font-bold dark:text-slate-100">{formatVnd(currentVal)}</p>
+                      <p className="text-ink-900 mt-0.5 text-sm font-bold dark:text-slate-100">{formatVnd(currentVal, i18n.language)}</p>
                       {/* Pointer caret arrow pointing down to active dot */}
                       <div className="border-ink-200/90 bg-card absolute -bottom-1.5 left-1/2 h-2.5 w-2.5 -translate-x-1/2 rotate-45 border-r border-b dark:border-slate-800 dark:bg-slate-900" />
                     </div>

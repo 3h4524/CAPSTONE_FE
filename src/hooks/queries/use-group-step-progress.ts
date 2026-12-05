@@ -11,6 +11,9 @@ const STEP_FIELDS = {
   "export-zip": "exportZip",
   // Written beside each design's video once Mockup Approval lets its run start.
   "generate-listing": "listing",
+  // The publish steps after the video, or right after Mockup Approval without one.
+  "publish-etsy": "etsy",
+  "publish-instagram": "instagram",
 } as const;
 
 export const groupStepProgress = (targets: RunGroupTarget[], type: string) => {

@@ -41,4 +41,17 @@ describe("groupStepProgress", () => {
   it("says nothing of Listing Content for an older API without the step", () => {
     expect(groupStepProgress(targets(), "generate-listing")).toBeNull();
   });
+
+  it("shows Push to Instagram and Publish to Etsy across every design's run", () => {
+    const batch = targets("succeeded");
+    batch[0].instagram = step("running", 5);
+    batch[1].instagram = step("running", 5);
+    expect(groupStepProgress(batch, "publish-instagram")).toEqual({ status: "running", progress: 5 });
+    batch[0].instagram = step("succeeded", 100);
+    batch[1].instagram = step("failed");
+    expect(groupStepProgress(batch, "publish-instagram")?.status).toBe("failed");
+    batch[0].etsy = step("succeeded", 100);
+    batch[1].etsy = step("succeeded", 100);
+    expect(groupStepProgress(batch, "publish-etsy")).toEqual({ status: "success", progress: 100 });
+  });
 });

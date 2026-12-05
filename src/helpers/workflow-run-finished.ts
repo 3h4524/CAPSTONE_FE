@@ -3,7 +3,8 @@ import { batchKeys, listBatchProducts } from "@/api/batches";
 import { getRunGroup, runGroupKeys } from "@/api/run-groups";
 import { getWorkflowRun, videoWorkflowKeys } from "@/api/video-workflow";
 import { ACTIVE_JOB_STATUSES } from "@/helpers/workflow-run";
-import type { WorkflowRun } from "@/types/video-workflow";
+import type { CostConfirmRequest } from "@/stores/cost-confirm";
+import type { RunGroupFollowUp, WorkflowRun } from "@/types/video-workflow";
 import type { QueryClient } from "@tanstack/react-query";
 
 /** Steps after the video that run again from the approved package, with nothing to change or confirm. */
@@ -55,6 +56,30 @@ export const planFinishedRuns = (runs: WorkflowRun[]): FinishedRunPlan => {
     if (run.status === "failed") videoFailed += 1;
   }
   return { retries, videoFailed };
+};
+
+const designs = (count: number) => (count === 1 ? "1 design" : `${count} designs`);
+
+/** The new steps by name, as a sentence: "Push to Instagram", "Export ZIP and Publish to Etsy". */
+export const listSteps = (labels: string[]) =>
+  labels.length <= 1 ? (labels[0] ?? "") : `${labels.slice(0, -1).join(", ")} and ${labels[labels.length - 1]}`;
+
+/**
+ * What the seller confirms before the steps added since a finished run run for its designs: each new step, for how
+ * many designs. Nothing the run made is made again, so nothing is billed.
+ */
+export const followUpConfirmRequest = (followUp: RunGroupFollowUp, label: (type: string) => string): CostConfirmRequest => {
+  const labels = followUp.newSteps.map(label);
+  return {
+    title: labels.length === 1 ? "Run the new step" : "Run the new steps",
+    description: `${listSteps(labels)} ${labels.length === 1 ? "was" : "were"} added after this run finished. ${
+      labels.length === 1 ? "It runs" : "They run"
+    } for the ${designs(followUp.runs)} the run finished; everything else it made stays as it is.`,
+    lines: labels.map((step) => ({ label: step, detail: designs(followUp.runs), amountUsd: 0 })),
+    totalUsd: 0,
+    note: followUp.leftOut.length > 0 ? `Left out: ${followUp.leftOut.join(" ")}` : undefined,
+    confirmLabel: labels.length === 1 ? "Run new step" : "Run new steps",
+  };
 };
 
 /**

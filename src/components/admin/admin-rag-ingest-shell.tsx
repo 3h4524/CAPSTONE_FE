@@ -4,7 +4,6 @@ import { useRef, useState } from "react";
 import { ArrowRight, CheckCircle2, ChevronDown, FileText, Info, Loader2, RotateCcw, Upload } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
-import { AdminMarketResearchPanel } from "@/components/admin/admin-market-research-panel";
 import { AdminRagDocumentsPanel } from "@/components/admin/admin-rag-documents-panel";
 import { RagSearchPlayground } from "@/components/admin/rag-search-playground";
 import { PageHeader } from "@/components/commons/layout/page-header";
@@ -27,24 +26,19 @@ import { cn } from "@/utils/cn";
 
 const ACCEPTED_FILES = ".txt,.md,.csv,.json,.html,.htm";
 
-type AdminRagTab = "ingest" | "research" | "documents" | "search";
+type AdminRagTab = "ingest" | "documents" | "search";
 type ManualRagContentType = (typeof RAG_MANUAL_CONTENT_TYPE_OPTIONS)[number][0];
 
 const RAG_TABS: { value: AdminRagTab; labelKey: string; shortLabelKey: string }[] = [
   { value: "ingest", labelKey: "admin.dashboard.ragIngest.tabs.ingest", shortLabelKey: "admin.dashboard.ragIngest.tabs.ingestShort" },
-  { value: "research", labelKey: "admin.dashboard.ragIngest.tabs.research", shortLabelKey: "admin.dashboard.ragIngest.tabs.researchShort" },
   { value: "documents", labelKey: "admin.dashboard.ragIngest.tabs.documents", shortLabelKey: "admin.dashboard.ragIngest.tabs.documentsShort" },
   { value: "search", labelKey: "admin.dashboard.ragIngest.tabs.search", shortLabelKey: "admin.dashboard.ragIngest.tabs.searchShort" },
 ];
 
-type AdminRagIngestShellProps = {
-  initialTab?: AdminRagTab;
-};
-
-const AdminRagIngestShell = ({ initialTab = "ingest" }: AdminRagIngestShellProps) => {
+const AdminRagIngestShell = () => {
   const { t } = useTranslation("common");
   const inputRef = useRef<HTMLInputElement>(null);
-  const [activeTab, setActiveTab] = useState<AdminRagTab>(initialTab);
+  const [activeTab, setActiveTab] = useState<AdminRagTab>("ingest");
   const [selectedDocumentId, setSelectedDocumentId] = useState<string | null>(null);
   const [submittedDocumentId, setSubmittedDocumentId] = useState<string | null>(null);
   const [isDraggingFile, setIsDraggingFile] = useState(false);
@@ -62,7 +56,7 @@ const AdminRagIngestShell = ({ initialTab = "ingest" }: AdminRagIngestShellProps
   const [isMoreOpen, setIsMoreOpen] = useState(false);
 
   useAdminShellOptions({
-    title: t(activeTab === "research" ? "navigation.admin.items.marketInsights" : "navigation.admin.items.ragKnowledgeBase"),
+    title: t("navigation.admin.items.ragKnowledgeBase"),
   });
 
   const { mutate: ingestDocument, isPending: isIngesting } = useIngestRagDocument();
@@ -130,18 +124,10 @@ const AdminRagIngestShell = ({ initialTab = "ingest" }: AdminRagIngestShellProps
         <PageHeader
           className={cn("min-w-0", (activeTab === "documents" || activeTab === "search") && "max-md:hidden")}
           eyebrow={t("admin.dashboard.ragIngest.eyebrow")}
-          title={
-            activeTab === "research"
-              ? t("admin.dashboard.ragIngest.titleInsights")
-              : t("admin.dashboard.ragIngest.titleRag")
-          }
-          description={
-            activeTab === "research"
-              ? t("admin.dashboard.ragIngest.descriptionInsights")
-              : t("admin.dashboard.ragIngest.descriptionRag")
-          }
+          title={t("admin.dashboard.ragIngest.titleRag")}
+          description={t("admin.dashboard.ragIngest.descriptionRag")}
         />
-        <div className="border-ink-200 bg-card flex shrink-0 self-start overflow-x-auto rounded-lg border p-1 shadow-sm max-md:grid max-md:grid-cols-4 max-md:gap-1 max-md:self-stretch xl:self-auto">
+        <div className="border-ink-200 bg-card flex shrink-0 self-start overflow-x-auto rounded-lg border p-1 shadow-sm max-md:grid max-md:grid-cols-3 max-md:gap-1 max-md:self-stretch xl:self-auto">
           {RAG_TABS.map((tab) => (
             <Button
               key={tab.value}
@@ -161,9 +147,6 @@ const AdminRagIngestShell = ({ initialTab = "ingest" }: AdminRagIngestShellProps
       <>
         {/* The guide only concerns adding knowledge, and folds away once read. */}
         {activeTab === "ingest" && <RagUsageGuide />}
-        <div className={activeTab === "research" ? "mt-6 max-md:mt-3" : "hidden"}>
-          <AdminMarketResearchPanel />
-        </div>
         <div
           className={
             activeTab === "ingest"

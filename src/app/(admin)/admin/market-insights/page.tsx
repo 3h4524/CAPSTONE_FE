@@ -1,5 +1,7 @@
-import { AdminRagIngestShell } from "@/components/admin/admin-rag-ingest-shell";
+import { redirect } from "next/navigation";
 
-const AdminMarketInsightsPage = () => <AdminRagIngestShell initialTab="research" />;
+const AdminMarketInsightsPage = () => {
+  redirect("/admin/rag-ingest");
+};
 
 export default AdminMarketInsightsPage;

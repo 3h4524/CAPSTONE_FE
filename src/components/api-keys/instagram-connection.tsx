@@ -9,10 +9,10 @@ import {
   disconnectInstagramIntegration,
   getInstagramConnectUrl,
   getInstagramPendingSelection,
-  selectInstagramAccount,
   type InstagramConnectionOutcome,
   type InstagramIntegration,
   instagramIntegrationKeys,
+  selectInstagramAccount,
 } from "@/api/instagram";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -137,7 +137,7 @@ export function InstagramConnectionPanel({ userId }: { userId: string }) {
     }
     showToast(outcome === "connected" ? "success" : "error", outcomeMessage(outcome, t));
     void queryClient.invalidateQueries({ queryKey: instagramIntegrationKeys.all });
-  }, [queryClient, t]);
+  }, [queryClient, router, t]);
   const select = useMutation({
     mutationFn: ({ pendingSelectionId, instagramAccountId }: { pendingSelectionId: string; instagramAccountId: string }) =>
       selectInstagramAccount(pendingSelectionId, instagramAccountId),
@@ -174,8 +174,8 @@ export function InstagramConnectionPanel({ userId }: { userId: string }) {
       </div>
       <Dialog open={connectDialogOpen} onOpenChange={setConnectDialogOpen}>
         <DialogContent className="w-[calc(100%-2rem)] max-w-md overflow-hidden p-0">
-          <div className="relative overflow-hidden bg-gradient-to-br from-fuchsia-600 via-pink-500 to-orange-400 px-6 pb-8 pt-7 text-white">
-            <div className="absolute -right-12 -top-16 size-44 rounded-full bg-white/15 blur-2xl" />
+          <div className="relative overflow-hidden bg-gradient-to-br from-fuchsia-600 via-pink-500 to-orange-400 px-6 pt-7 pb-8 text-white">
+            <div className="absolute -top-16 -right-12 size-44 rounded-full bg-white/15 blur-2xl" />
             <div className="absolute -bottom-20 -left-10 size-40 rounded-full bg-violet-900/20 blur-2xl" />
             <div className="relative flex items-center justify-between gap-4">
               <div className="flex size-14 items-center justify-center rounded-2xl bg-white/20 shadow-lg ring-1 ring-white/30 backdrop-blur">
@@ -192,7 +192,7 @@ export function InstagramConnectionPanel({ userId }: { userId: string }) {
             </div>
           </div>
           <div className="space-y-3 px-6 py-5">
-            <div className="flex gap-3 rounded-2xl border bg-muted/35 p-3.5">
+            <div className="bg-muted/35 flex gap-3 rounded-2xl border p-3.5">
               <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600">
                 <ShieldCheck className="size-5" />
               </span>
@@ -201,7 +201,7 @@ export function InstagramConnectionPanel({ userId }: { userId: string }) {
                 <p className="text-muted-foreground mt-0.5 text-xs leading-5">{t("apiKeys.instagramDialogSecureDescription")}</p>
               </div>
             </div>
-            <div className="flex gap-3 rounded-2xl border bg-muted/35 p-3.5">
+            <div className="bg-muted/35 flex gap-3 rounded-2xl border p-3.5">
               <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-pink-500/10 text-pink-600">
                 <Instagram className="size-5" />
               </span>
@@ -212,7 +212,7 @@ export function InstagramConnectionPanel({ userId }: { userId: string }) {
             </div>
             <p className="text-muted-foreground px-1 text-xs leading-5">{t("apiKeys.instagramDialogNoToken")}</p>
           </div>
-          <DialogFooter className="border-t bg-muted/20 px-6 py-4 sm:flex-row">
+          <DialogFooter className="bg-muted/20 border-t px-6 py-4 sm:flex-row">
             <Button type="button" variant="outline" onClick={() => setConnectDialogOpen(false)}>
               {t("apiKeys.instagramDialogCancel")}
             </Button>
@@ -238,7 +238,7 @@ export function InstagramConnectionPanel({ userId }: { userId: string }) {
       >
         <DialogContent className="w-[calc(100%-2rem)] max-w-md">
           <DialogHeader>
-            <div className="mb-2 flex size-11 items-center justify-center rounded-full bg-destructive/10 text-destructive">
+            <div className="bg-destructive/10 text-destructive mb-2 flex size-11 items-center justify-center rounded-full">
               <Trash2 className="size-5" />
             </div>
             <DialogTitle>{t("apiKeys.instagramDisconnectTitle")}</DialogTitle>

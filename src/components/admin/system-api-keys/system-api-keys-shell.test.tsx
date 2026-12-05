@@ -60,12 +60,12 @@ describe("SystemApiKeysShell", () => {
     );
     renderWithQuery(<SystemApiKeysShell />);
 
-    const ideogram = await screen.findByRole("region", { name: "Ideogram" });
+    const ideogram = await screen.findByRole("rowgroup", { name: "Ideogram" });
     expect(within(ideogram).getAllByText("****9876")).toHaveLength(2);
     expect(within(ideogram).getByRole("meter", { name: "Team account used today" })).toHaveAttribute("aria-valuenow", "42");
     expect(within(ideogram).getByText("Refused today")).toBeInTheDocument();
     expect(within(ideogram).getByRole("button", { name: "Use Spare account again today" })).toBeInTheDocument();
-    expect(within(screen.getByRole("region", { name: "MiniMax" })).getByText(/No MiniMax keys yet/)).toBeInTheDocument();
+    expect(within(screen.getByRole("rowgroup", { name: "MiniMax" })).getByText(/No MiniMax keys yet/)).toBeInTheDocument();
   });
 
   it("adds a key with the provider, name and key typed, and shows the page the server answers with", async () => {
@@ -78,7 +78,7 @@ describe("SystemApiKeysShell", () => {
       })
     );
     renderWithQuery(<SystemApiKeysShell />);
-    await screen.findByRole("region", { name: "Ideogram" });
+    await screen.findByRole("rowgroup", { name: "Ideogram" });
 
     await userEvent.click(screen.getByRole("button", { name: "Add key" }));
     await userEvent.click(screen.getByLabelText("Name"));
@@ -102,7 +102,7 @@ describe("SystemApiKeysShell", () => {
       })
     );
     renderWithQuery(<SystemApiKeysShell />);
-    await screen.findByRole("region", { name: "Ideogram" });
+    await screen.findByRole("rowgroup", { name: "Ideogram" });
 
     await userEvent.click(screen.getByRole("button", { name: "Add key" }));
     await userEvent.click(screen.getByLabelText("Name"));
@@ -115,7 +115,20 @@ describe("SystemApiKeysShell", () => {
     expect(posted).toBe(false);
   });
 
-  it("saves a provider's limits with the time it read them, an empty box meaning no limit", async () => {
+  it("shows every provider in one table, each with its limits at a glance", async () => {
+    server.use(http.get(resolveApiUrl("/api/admin/system-api-keys"), () => HttpResponse.json(page())));
+    renderWithQuery(<SystemApiKeysShell />);
+
+    const ideogram = await screen.findByRole("rowgroup", { name: "Ideogram" });
+    expect(screen.getAllByRole("table")).toHaveLength(1);
+    const limits = within(ideogram).getByRole("list", { name: "Ideogram limits" });
+    expect(within(limits).getByText("500 per key per day")).toBeInTheDocument();
+    expect(within(limits).getByText("8 per key at once")).toBeInTheDocument();
+    expect(within(limits).getByText("Fill")).toBeInTheDocument();
+    expect(within(screen.getByRole("rowgroup", { name: "MiniMax" })).getByText("No limit at once")).toBeInTheDocument();
+  });
+
+  it("edits a provider's limits in a dialog and saves them with the time it read them, an empty box meaning no limit", async () => {
     let saved: unknown = null;
     server.use(
       http.get(resolveApiUrl("/api/admin/system-api-keys"), () => HttpResponse.json(page())),
@@ -125,11 +138,13 @@ describe("SystemApiKeysShell", () => {
       })
     );
     renderWithQuery(<SystemApiKeysShell />);
-    const limits = await screen.findByRole("form", { name: "Ideogram limits" });
 
-    expect(within(limits).getByRole("button", { name: "Save limits" })).toBeDisabled();
-    await userEvent.clear(within(limits).getByLabelText("Requests per key per day"));
-    await userEvent.click(within(limits).getByRole("button", { name: "Save limits" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Edit Ideogram limits" }));
+    const dialog = await screen.findByRole("dialog", { name: "Ideogram limits" });
+    expect(within(dialog).getByLabelText("Requests per key at once")).toHaveValue("8");
+    expect(within(dialog).getByRole("button", { name: "Save limits" })).toBeDisabled();
+    await userEvent.clear(within(dialog).getByLabelText("Requests per key per day"));
+    await userEvent.click(within(dialog).getByRole("button", { name: "Save limits" }));
 
     await expect.poll(() => saved).toEqual({
       dailyLimitPerKey: null,
@@ -137,6 +152,7 @@ describe("SystemApiKeysShell", () => {
       strategy: "fill",
       updatedAt: "2026-11-16T04:00:00Z",
     });
+    await expect.poll(() => screen.queryByRole("dialog", { name: "Ideogram limits" })).toBeNull();
   });
 
   it("switches a key off with the time it was read, and deletes one only after asking", async () => {

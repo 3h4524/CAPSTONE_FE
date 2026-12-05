@@ -138,6 +138,7 @@ describe("choosePreviewSide", () => {
 describe("hasRunPreview", () => {
   it("gives the steps that make something to look at a preview", () => {
     expect(hasRunPreview("apply-mockup")).toBe(true);
+    expect(hasRunPreview("approval-gate")).toBe(true);
     expect(hasRunPreview("generate-video")).toBe(true);
     expect(hasRunPreview("publish-printify")).toBe(true);
     expect(hasRunPreview("design-approval")).toBe(false);

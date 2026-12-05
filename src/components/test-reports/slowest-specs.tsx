@@ -4,7 +4,7 @@ import { useMemo } from "react";
 import { Timer } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
-import { TestReportStatusBadge } from "@/components/admin/test-reports/status-badge";
+import { TestReportStatusBadge } from "@/components/test-reports/status-badge";
 import type { TestReportFile } from "@/types/admin-test-reports";
 
 type TestReportSlowestSpecsProps = {

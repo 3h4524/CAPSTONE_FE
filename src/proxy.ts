@@ -1,6 +1,15 @@
 import { type NextRequest, NextResponse } from "next/server";
 
+import {
+  isLocalTestReportsHost,
+  isTestReportsPath,
+  TEST_REPORTS_HOST,
+  TEST_REPORTS_ORIGIN,
+  TEST_REPORTS_PATH,
+} from "@/constants/test-reports";
+
 const REFRESH_COOKIE = "__Host-apcs_refresh";
+const OLD_TEST_REPORTS_PATH = "/admin/test-reports";
 
 const PRIVATE_SECTIONS = [
   "/admin",
@@ -30,7 +39,22 @@ const isPrivatePath = (pathname: string) =>
 
 export const proxy = (request: NextRequest) => {
   const { pathname, search } = request.nextUrl;
+  const host = request.headers.get("host")?.replace(/:\d+$/, "") ?? request.nextUrl.hostname;
+  const isTestReportsHost = host === TEST_REPORTS_HOST;
+  const isReport = isTestReportsPath(pathname);
   const hasRefreshCookie = request.cookies.has(REFRESH_COOKIE);
+
+  if (pathname === OLD_TEST_REPORTS_PATH || pathname.startsWith(`${OLD_TEST_REPORTS_PATH}/`)) {
+    return new NextResponse(null, { status: 404 });
+  }
+
+  if (isTestReportsHost && pathname === "/") {
+    return NextResponse.redirect(new URL(`${TEST_REPORTS_PATH}${search}`, TEST_REPORTS_ORIGIN));
+  }
+
+  if (isReport && !isTestReportsHost && !isLocalTestReportsHost(host)) {
+    return new NextResponse(null, { status: 404 });
+  }
 
   if (isPrivatePath(pathname) && !hasRefreshCookie) {
     const url = request.nextUrl.clone();
@@ -43,5 +67,5 @@ export const proxy = (request: NextRequest) => {
 };
 
 export const config = {
-  matcher: ["/((?!_next/|.*\\..*).*)"],
+  matcher: ["/((?!_next/|.*\\..*).*)", "/test-reports/:path*", "/admin/test-reports/:path*"],
 };

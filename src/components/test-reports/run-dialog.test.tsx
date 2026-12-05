@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { TestReportRunDialog } from "@/components/admin/test-reports/run-dialog";
+import { TestReportRunDialog } from "@/components/test-reports/run-dialog";
 import { fireEvent, render, screen } from "@testing-library/react";
 
 describe("TestReportRunDialog", () => {

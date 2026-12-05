@@ -120,22 +120,22 @@ test.describe("admin pages", () => {
 
   test("test reports dashboard lists runs without a manual run action", async ({ page }) => {
     const consoleErrors = captureConsoleErrors(page);
-    await openPrivateRoute(page, "/admin/test-reports");
+    await openPrivateRoute(page, "/test-reports");
     await expect(pageHeading(page, "End-to-end test reports")).toBeVisible();
 
     await expect(page.getByRole("heading", { name: "Test runs" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Refresh the list of runs" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Run tests" })).toHaveCount(0);
 
-    expect(consoleErrors, "console errors on /admin/test-reports").toEqual([]);
+    expect(consoleErrors, "console errors on /test-reports").toEqual([]);
   });
 
   test("test reports detail renders breadcrumbs and navigation", async ({ page }) => {
     const consoleErrors = captureConsoleErrors(page);
-    await openPrivateRoute(page, "/admin/test-reports/non-existent-run");
+    await openPrivateRoute(page, "/test-reports/non-existent-run");
     await expect(page.getByRole("link", { name: "All test reports" })).toBeVisible();
     const relevantErrors = consoleErrors.filter((entry) => !entry.includes("Failed to load resource"));
-    expect(relevantErrors, "console errors on /admin/test-reports/[runId]").toEqual([]);
+    expect(relevantErrors, "console errors on /test-reports/[runId]").toEqual([]);
   });
 
   test("mockup templates library renders heading and printify actions", async ({ page }) => {

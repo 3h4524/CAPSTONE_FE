@@ -36,7 +36,7 @@ export const RunStatusPanel = () => {
     const scenes = Array.isArray(config.aiScenes) ? config.aiScenes : [];
     return scenes.length === 0 || scenes.some(scene => typeof scene !== "object" || scene === null || !("mode" in scene) || scene.mode !== "standard");
   });
-  const publishSteps = run?.nodes.filter(n => n.nodeType === "publish-printify" || n.nodeType === "publish-etsy") ?? [];
+  const publishSteps = run?.nodes.filter(n => n.nodeType === "publish-printify" || n.nodeType === "publish-etsy" || n.nodeType === "publish-instagram") ?? [];
   const videoFailed = run?.nodes.some(n => n.nodeType === "generate-video" && n.status === "failed") ?? false;
   // Push to Printify runs beside the video: when it is the only step that failed, it is retried on its own, while the
   // video goes on or after it is done. The video is not made again for it.
@@ -179,12 +179,16 @@ const GroupPrintifyStatus = ({ batch }: { batch: GroupPrintify }) => {
 /** Where a publish step of the run got: waiting, publishing, or on Etsy with a link and anything to fix there. */
 const PublishStepResult = ({ step }: { step: WorkflowNodeRun }) => {
   const { t } = useTranslation("common");
-  const label = step.nodeType === "publish-printify" ? t("workflowMedia.runStatus.pushToPrintify") : t("workflowMedia.runStatus.publishToEtsy");
+  const instagram = step.nodeType === "publish-instagram";
+  const label = step.nodeType === "publish-printify"
+    ? t("workflowMedia.runStatus.pushToPrintify")
+    : instagram ? t("workflowMedia.runStatus.pushToInstagram") : t("workflowMedia.runStatus.publishToEtsy");
+  // Push to Instagram keeps the post's link where the Etsy steps keep the listing's.
   const url = typeof step.output.etsyUrl === "string" ? step.output.etsyUrl : null;
   const warnings = Array.isArray(step.output.warnings) ? step.output.warnings.filter((item): item is string => typeof item === "string") : [];
   const attached = typeof step.output.mediaAttached === "number" ? step.output.mediaAttached : 0;
   const state = step.status === "succeeded"
-    ? (url ? t("workflowMedia.runStatus.onEtsy") : t("workflowMedia.runStatus.stepLabels.succeeded"))
+    ? (url ? t(instagram ? "workflowMedia.runStatus.onInstagram" : "workflowMedia.runStatus.onEtsy") : t("workflowMedia.runStatus.stepLabels.succeeded"))
     : step.status === "running"
       ? step.stage ?? t("workflowMedia.runStatus.running")
       : step.status === "failed" ? t("workflowMedia.runStatus.stepLabels.failed") : t("workflowMedia.runStatus.waiting");
@@ -196,11 +200,11 @@ const PublishStepResult = ({ step }: { step: WorkflowNodeRun }) => {
       </p>
       {step.status === "failed" && step.errorMessage && <p className="text-rose-700 dark:text-rose-300" role="alert">{step.errorMessage}</p>}
       {typeof step.output.madeAs === "string" && <p className="text-ink-600">{t("workflowMedia.runStatus.printifyMakes", { madeAs: step.output.madeAs })}</p>}
-      {step.status === "succeeded" && attached > 0 && <p className="text-ink-500">{t("workflowMedia.runStatus.mediaAttached", { attached })}</p>}
+      {step.status === "succeeded" && attached > 0 && <p className="text-ink-500">{t(instagram ? "workflowMedia.runStatus.mediaPosted" : "workflowMedia.runStatus.mediaAttached", { attached })}</p>}
       {warnings.length > 0 && <ul className="list-disc space-y-0.5 pl-4 text-amber-800 dark:text-amber-300">{warnings.map(item => <li key={item}>{item}</li>)}</ul>}
       {url && (
         <Button asChild size="sm" variant="outline">
-          <a href={url} target="_blank" rel="noreferrer"><ExternalLink className="size-3.5" />{step.nodeType === "publish-etsy" ? t("workflowMedia.runStatus.openEtsyDraft") : t("workflowMedia.runStatus.openEtsyListing")}</a>
+          <a href={url} target="_blank" rel="noreferrer"><ExternalLink className="size-3.5" />{instagram ? t("workflowMedia.runStatus.openInstagramPost") : step.nodeType === "publish-etsy" ? t("workflowMedia.runStatus.openEtsyDraft") : t("workflowMedia.runStatus.openEtsyListing")}</a>
         </Button>
       )}
     </div>

@@ -3,7 +3,7 @@
 import { AlertTriangle, CheckCircle2, FlaskConical, Loader2, OctagonAlert } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
-import { RunTook } from "@/components/admin/test-reports/run-took";
+import { RunTook } from "@/components/test-reports/run-took";
 import type { TestReportRun } from "@/types/admin-test-reports";
 import { cn } from "@/utils/cn";
 

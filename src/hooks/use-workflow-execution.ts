@@ -6,8 +6,9 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { batchJobKeys, listBatchJobs } from "@/api/batch-jobs";
 import { importGeneratedMockups } from "@/api/generated-mockups";
 import { getRunGroup, listRunGroups, runGroupKeys } from "@/api/run-groups";
-import { videoWorkflowKeys } from "@/api/video-workflow";
+import { actOnWorkflowRun, videoWorkflowKeys } from "@/api/video-workflow";
 import { RUN_GROUP_PARAM } from "@/constants/run-group";
+import { WORKFLOW_NODE_DEFINITIONS } from "@/constants/workflow";
 import { getErrorMessage } from "@/helpers/error-message";
 import { confirmRunCost } from "@/helpers/run-cost";
 import { publishConnectionIssue } from "@/helpers/shop-connections";
@@ -23,6 +24,7 @@ import {
   hasVideoSteps,
   runsPerDesign,
 } from "@/helpers/workflow-run";
+import { batchHasNewWork, planFinishedRuns, readFinishedRuns } from "@/helpers/workflow-run-finished";
 import { useCancelRunGroup, useStartRunGroup } from "@/hooks/mutations/use-run-group-actions";
 import { ACTIVE_RUN_GROUP_STATUSES, useRunGroup } from "@/hooks/queries/use-run-group";
 import { useShopConnections } from "@/hooks/queries/use-shop-connections";
@@ -39,6 +41,10 @@ import { uuid } from "@/utils/uuid";
 import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 
 const findNode = (type: string) => useWorkflowStore.getState().nodes.find((node) => node.data.type === type);
+
+/** The step's name as the canvas shows it. */
+const stepLabel = (type: string) =>
+  findNode(type)?.data.label ?? WORKFLOW_NODE_DEFINITIONS[type as keyof typeof WORKFLOW_NODE_DEFINITIONS]?.label ?? type;
 
 /** Mock-up imports sent at once: each stores up to 24 images. */
 const IMPORT_CONCURRENCY = 3;
@@ -395,6 +401,57 @@ export const useWorkflowExecution = (activeWorkflowId: string | null, isEditorRe
     );
   }, [videoStatus, selectNode]);
 
+  // With the batch video run (or the single run) open on the canvas finished, a Run goes on with it instead of starting
+  // a new one from Mockup Approval: each failed step after it (Push to Instagram, Export ZIP, Listing content...) runs
+  // again on its own, and a run whose steps all succeeded is left as it is. True when the Run was handled here.
+  // A batch with something new to make (products added since, a job still working) runs as before, as does a single
+  // run made for another product than the one chosen now.
+  const goOnWithFinishedRun = async (batchVideos: boolean): Promise<boolean> => {
+    const ownGroupId = ownGroup?.id ?? null;
+    const singleRun = !ownGroupId && !batchVideos ? video.run : undefined;
+    if (!ownGroupId && !singleRun) return false;
+    if (singleRun && singleRun.productId !== readString(findNode("product-input")?.data.config.productId)) return false;
+    try {
+      const { nodes } = useWorkflowStore.getState();
+      const batchId = readString(findNode("product-input")?.data.config.batchId);
+      if (hasBatchSteps(nodes) && batchId && (await batchHasNewWork(queryClient, batchId))) return false;
+      const runs = await readFinishedRuns(queryClient, { groupId: ownGroupId, runId: singleRun?.id ?? null });
+      if (!runs) return false;
+      const { retries, videoFailed } = planFinishedRuns(runs);
+      if (retries.length === 0 && videoFailed === 0) {
+        showWorkflowActionToast("info", "This run is already finished: every step is done. Add new products to the batch to run again.");
+        return true;
+      }
+      let retried = 0;
+      for (const retry of retries) {
+        try {
+          const run = await actOnWorkflowRun({ runId: retry.runId, expectedRevision: retry.expectedRevision, action: retry.action });
+          queryClient.setQueryData(videoWorkflowKeys.run(run.id), run);
+          retried += 1;
+        } catch (error) {
+          showWorkflowActionToast("error", `${stepLabel(retry.nodeType)} could not be retried. ${getErrorMessage(error)}`);
+        }
+      }
+      if (ownGroupId) await queryClient.invalidateQueries({ queryKey: runGroupKeys.detail(ownGroupId) });
+      if (retried > 0) {
+        const steps = [...new Set(retries.map((retry) => stepLabel(retry.nodeType)))].join(", ");
+        showWorkflowActionToast("info", `Retrying ${steps} from where ${retried === 1 ? "it" : "they"} failed.`);
+      }
+      if (videoFailed > 0) {
+        const generate = findNode("generate-video");
+        if (generate) selectNode(generate.id);
+        showWorkflowActionToast(
+          "warning",
+          `The video of ${videoFailed === 1 ? "1 design" : `${videoFailed} designs`} failed. Retry it from Generate Video, where its settings and cost are confirmed.`
+        );
+      }
+      return true;
+    } catch (error) {
+      showWorkflowActionToast("error", `The run could not be read. ${getErrorMessage(error)}`);
+      return true;
+    }
+  };
+
   const start = async () => {
     const { nodes, isDirty } = useWorkflowStore.getState();
     // After Mockup Approval the server goes on for each design approved there (a video, publishing, listing content),
@@ -446,6 +503,9 @@ export const useWorkflowExecution = (activeWorkflowId: string | null, isEditorRe
         return;
       }
     }
+    // A run that already went through on the canvas is not started again from Mockup Approval: a failed step goes
+    // again from where it failed, and a run whose steps are all done has nothing left to run.
+    if (wantsServerPart && (await goOnWithFinishedRun(batchVideos))) return;
     // What the Run will cost is shown first, item by item, from the saved workflow. Unsaved changes are not in it,
     // so a canvas with unsaved design settings runs without the estimate (the video part asks to save above).
     const { workflowId } = useWorkflowStore.getState();

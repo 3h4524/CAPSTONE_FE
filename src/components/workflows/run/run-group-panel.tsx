@@ -322,6 +322,20 @@ const ChooseDesigns = ({ group }: { group: RunGroup }) => {
     !(group.preparing === true && automaticApproval);
   usePanelContinueCommand(canStart, start);
 
+  // Still being stored by the server: the mock-ups appear here in a moment, so there is nothing to warn about yet.
+  if (group.targets.length === 0 && group.preparing)
+    return (
+      <div className="space-y-3" aria-busy="true">
+        <PanelNotice tone="info">
+          <span className="inline-flex items-center gap-2">
+            <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" aria-hidden="true" />
+            {t("workflowEditor.runGroup.storingMockups")}
+          </span>
+        </PanelNotice>
+        <MockupStripSkeleton />
+      </div>
+    );
+
   if (group.targets.length === 0)
     return (
       <PanelNotice tone="warning">

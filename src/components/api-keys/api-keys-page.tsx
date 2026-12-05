@@ -24,6 +24,7 @@ import {
   ConnectionProvider,
   ConnectionStatus,
 } from "@/components/api-keys/connection-parts";
+import { InstagramConnectionPanel } from "@/components/api-keys/instagram-connection";
 import { PageHeader } from "@/components/commons/layout/page-header";
 import { PageLoading } from "@/components/commons/layout/page-loading";
 import { GuideReplayButton } from "@/components/commons/onboarding/guide-replay-button";
@@ -328,6 +329,7 @@ export function ApiKeysPage() {
         <PageLoading label={t("apiKeys.loadingKeys")} />
       ) : data ? (
         <>
+          <InstagramConnectionPanel userId={user?.id ?? ""} />
           <div data-guide="api-keys.readiness">
             <WorkflowReadiness
               items={data.items}

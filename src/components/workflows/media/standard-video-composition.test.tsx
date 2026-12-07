@@ -67,6 +67,32 @@ describe("StandardVideoPreview", () => {
     expect(container.querySelector("img[src='https://img/1.png']")).not.toBeNull();
   });
 
+  it("centres a transition on the scene boundary, as the timeline editor and the render play it", () => {
+    // A 12-frame swipe into scene 2 (which starts at frame 90) runs from frame 84 to 95.
+    const swiped = { ...storyboard, scenes: [storyboard.scenes[0]!, { ...storyboard.scenes[1]!, transition: "swipe", transitionFrames: 12 }] } as VideoStoryboard;
+    const at = (value: number) => {
+      frame.current = value;
+      return render(<StandardVideoPreview storyboard={swiped} sources={sources} clips={clips} />);
+    };
+    const swipingIn = (container: HTMLElement) =>
+      [...container.querySelectorAll<HTMLElement>("div")].find((element) => element.style.clipPath.startsWith("inset("));
+
+    expect(swipingIn(at(83).container)).toBeUndefined();
+    // Before the boundary scene 2 is already swiping in, on its first frame, over scene 1.
+    const before = at(84);
+    expect(swipingIn(before.container)?.style.clipPath).toBe("inset(0 100% 0 0)");
+    expect(before.container.querySelector("img[src='https://img/0.png']")).not.toBeNull();
+    // Loaded ahead of the transition, not only of the scene: 30 frames, and the 6 the transition starts early.
+    expect(before.container.querySelector("[data-testid='sequence']")).toHaveAttribute("data-premount", "36");
+    // After it scene 1 stays under the swipe until the transition ends.
+    const after = at(95);
+    expect(swipingIn(after.container)?.style.clipPath).toBe("inset(0 0% 0 0)");
+    expect(after.container.querySelector("img[src='https://img/0.png']")).not.toBeNull();
+    const done = at(96);
+    expect(swipingIn(done.container)).toBeUndefined();
+    expect(done.container.querySelector("img[src='https://img/0.png']")).toBeNull();
+  });
+
   it("never plays a clip for a photo motion scene", () => {
     frame.current = 30;
     const { queryByTestId, container } = render(

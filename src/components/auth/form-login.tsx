@@ -1,44 +1,45 @@
 "use client";
 
-import { type FormEvent, useEffect, useRef, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 import axios from "axios";
 import { useForm, useWatch } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 
 import { AuthSocialDivider } from "@/components/auth/auth-social-divider";
-import { LoginCaptcha, type LoginCaptchaHandle } from "@/components/auth/login-captcha";
+import { LoginCaptcha } from "@/components/auth/login-captcha";
 import { FormInputField } from "@/components/commons/forms/form-input-field";
 import { AppLink as Link } from "@/components/commons/layout/app-link";
 import { Button } from "@/components/ui/button";
 import { getErrorMessage } from "@/helpers/error-message";
+import { showToast } from "@/helpers/toast";
 import { useAdminTwoFactor } from "@/hooks/mutations/use-admin-two-factor";
 import { useLogin } from "@/hooks/mutations/use-login";
+import { useRefreshLoginCaptcha } from "@/hooks/mutations/use-refresh-login-captcha";
 import { useResendAdminTwoFactor } from "@/hooks/mutations/use-resend-admin-two-factor";
 import { type LoginFormValues, loginSchema } from "@/schemas/auth";
+import type { LoginCaptchaChallenge } from "@/types/auth";
 import { zodResolver } from "@hookform/resolvers/zod";
 
 const CAPTCHA_REQUIRED = "auth.login_captcha_required";
 const CAPTCHA_INVALID = "auth.login_captcha_invalid";
-const CAPTCHA_UNAVAILABLE = "auth.login_captcha_unavailable";
+const CAPTCHA_NOT_REQUIRED = "auth.login_captcha_not_required";
 const CAPTCHA_ERROR_KEYS: Record<string, string> = {
   [CAPTCHA_REQUIRED]: "auth.login.captchaRequired",
   [CAPTCHA_INVALID]: "auth.login.captchaInvalid",
-  [CAPTCHA_UNAVAILABLE]: "auth.login.captchaUnavailable",
 };
 
 type LoginProblem = {
   code?: string;
-  errors?: { captchaSiteKey?: string[] };
+  errors?: { captchaId?: string[]; captchaImage?: string[] };
 };
 
 export const FormLogin = () => {
   const { t } = useTranslation("common");
-  const { mutate: login, isPending, isError, error, variables } = useLogin();
+  const { mutate: login, isPending, isError, error, variables, reset: resetLogin } = useLogin();
+  const { mutate: refreshCaptcha, isPending: isRefreshingCaptcha } = useRefreshLoginCaptcha();
   const { mutate: verifyTwoFactor, isPending: isVerifying } = useAdminTwoFactor();
   const { mutate: resendTwoFactor, isPending: isResending } = useResendAdminTwoFactor();
-  const captcha = useRef<LoginCaptchaHandle>(null);
-  const [captchaChallenge, setCaptchaChallenge] = useState<{ email: string; siteKey: string } | null>(null);
-  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const [captchaChallenge, setCaptchaChallenge] = useState<(LoginCaptchaChallenge & { email: string }) | null>(null);
   const [challenge, setChallenge] = useState<{
     tempToken: string;
     expiresAtUtc: string;
@@ -51,16 +52,18 @@ export const FormLogin = () => {
     control,
     getValues,
     handleSubmit,
+    resetField,
     formState: { errors, isSubmitting },
   } = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
     defaultValues: {
       email: "",
       password: "",
+      captchaAnswer: "",
     },
   });
   const email = useWatch({ control, name: "email" }).trim().toLowerCase();
-  const captchaSiteKey = captchaChallenge?.email === email ? captchaChallenge.siteKey : null;
+  const activeCaptcha = captchaChallenge?.email === email ? captchaChallenge : null;
 
   useEffect(() => {
     if (!challenge) {
@@ -80,13 +83,14 @@ export const FormLogin = () => {
     return () => window.clearInterval(intervalId);
   }, [challenge]);
 
-  const onSubmit = (values: LoginFormValues) => {
-    const token = captchaSiteKey ? captchaToken : null;
-    if (token) {
-      captcha.current?.reset();
-    }
-
-    login({ ...values, ...(token ? { captchaToken: token } : {}) }, {
+  const onSubmit = ({ email: submittedEmail, password, captchaAnswer }: LoginFormValues) => {
+    const normalizedEmail = submittedEmail.trim().toLowerCase();
+    const captchaId = captchaChallenge?.email === normalizedEmail ? captchaChallenge.id : undefined;
+    login({
+      email: submittedEmail,
+      password,
+      ...(captchaId && captchaAnswer ? { captchaId, captchaAnswer } : {}),
+    }, {
       onSuccess: (result) => {
         if (result.requiresTwoFactor && result.tempToken && result.twoFactorExpiresAtUtc) {
           setChallenge({
@@ -97,15 +101,37 @@ export const FormLogin = () => {
         }
       },
       onError: (loginError) => {
+        if (captchaId) resetField("captchaAnswer");
         if (!axios.isAxiosError<LoginProblem>(loginError)) return;
 
-        const problem = loginError.response?.data;
-        if (problem?.code !== CAPTCHA_REQUIRED && problem?.code !== CAPTCHA_INVALID) return;
-
-        const siteKey = problem.errors?.captchaSiteKey?.[0];
-        if (siteKey) {
-          setCaptchaChallenge({ email: values.email.trim().toLowerCase(), siteKey });
+        const details = loginError.response?.data?.errors;
+        const id = details?.captchaId?.[0];
+        const image = details?.captchaImage?.[0];
+        if (id && image) {
+          setCaptchaChallenge({ email: normalizedEmail, id, image });
         }
+      },
+    });
+  };
+
+  const onRefreshCaptcha = () => {
+    refreshCaptcha(email, {
+      onSuccess: (result) => {
+        setCaptchaChallenge({ ...result, email });
+        resetField("captchaAnswer");
+        resetLogin();
+      },
+      onError: (refreshError) => {
+        if (
+          axios.isAxiosError<LoginProblem>(refreshError) &&
+          refreshError.response?.data?.code === CAPTCHA_NOT_REQUIRED
+        ) {
+          setCaptchaChallenge(null);
+          resetField("captchaAnswer");
+          resetLogin();
+          return;
+        }
+        showToast("error", t("auth.login.captchaRefreshFailed"));
       },
     });
   };
@@ -205,7 +231,7 @@ export const FormLogin = () => {
           placeholder="you@example.com"
           registration={register("email", {
             onChange: () => {
-              if (getValues("email").trim().toLowerCase() !== email) setCaptchaToken(null);
+              if (getValues("email").trim().toLowerCase() !== email) resetField("captchaAnswer");
             },
           })}
           error={errors.email}
@@ -224,12 +250,12 @@ export const FormLogin = () => {
           required
         />
 
-        {captchaSiteKey && (
+        {activeCaptcha && (
           <LoginCaptcha
-            key={`${email}:${captchaSiteKey}`}
-            ref={captcha}
-            siteKey={captchaSiteKey}
-            onTokenChange={setCaptchaToken}
+            image={activeCaptcha.image}
+            registration={register("captchaAnswer")}
+            onRefresh={onRefreshCaptcha}
+            isPending={isPending || isRefreshingCaptcha}
           />
         )}
 
@@ -239,7 +265,7 @@ export const FormLogin = () => {
           </p>
         ) : null}
 
-        <Button type="submit" className="w-full" disabled={isSubmitting || isPending}>
+        <Button type="submit" className="w-full" disabled={isSubmitting || isPending || isRefreshingCaptcha}>
           {t("auth.login.submit")}
         </Button>
       </form>

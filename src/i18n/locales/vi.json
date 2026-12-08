@@ -1948,11 +1948,13 @@
         "noAccount": "Chưa có tài khoản?",
         "signUp": "Đăng ký",
         "invalidCredentials": "Email hoặc mật khẩu không đúng.",
-        "captchaRequired": "Vui lòng xác minh CAPTCHA để tiếp tục đăng nhập.",
-        "captchaInvalid": "CAPTCHA không hợp lệ hoặc đã hết hạn. Vui lòng xác minh lại.",
-        "captchaUnavailable": "Hiện chưa thể xác minh CAPTCHA. Vui lòng thử lại sau.",
-        "captchaLoadFailed": "Không tải được CAPTCHA. Vui lòng kiểm tra kết nối và tải lại trang.",
-        "captchaExpired": "Phiên xác minh CAPTCHA đã hết hạn. Vui lòng đánh dấu lại ô xác minh.",
+        "captchaRequired": "Nhập mã trong ảnh để tiếp tục đăng nhập.",
+        "captchaInvalid": "Mã CAPTCHA sai hoặc đã hết hạn. Vui lòng nhập mã mới.",
+        "captchaImage": "Ảnh CAPTCHA chứa mã gồm sáu ký tự",
+        "captchaAnswer": "Mã CAPTCHA",
+        "captchaPlaceholder": "Nhập 6 ký tự",
+        "captchaRefresh": "Đổi ảnh",
+        "captchaRefreshFailed": "Không tải được ảnh CAPTCHA mới. Vui lòng thử lại.",
         "failed": "Không thể đăng nhập. Vui lòng thử lại."
       },
       "twoFactor": {

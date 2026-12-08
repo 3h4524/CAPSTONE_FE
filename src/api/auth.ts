@@ -3,6 +3,7 @@ import type {
   AdminTwoFactorPayload,
   AdminTwoFactorResponse,
   AuthenticatedUser,
+  LoginCaptchaChallenge,
   LoginResult,
   RegisterResult,
 } from "@/types/auth";
@@ -29,11 +30,17 @@ export const resendVerificationEmailRequest = async (email: string): Promise<voi
 export type LoginPayload = {
   email: string;
   password: string;
-  captchaToken?: string;
+  captchaId?: string;
+  captchaAnswer?: string;
 };
 
 export const loginRequest = async (payload: LoginPayload): Promise<LoginResult> => {
   const { data } = await api.post<LoginResult>(LOGIN_ENDPOINT, payload);
+  return data;
+};
+
+export const refreshLoginCaptchaRequest = async (email: string): Promise<LoginCaptchaChallenge> => {
+  const { data } = await api.post<LoginCaptchaChallenge>(`${LOGIN_ENDPOINT}/captcha`, { email });
   return data;
 };
 

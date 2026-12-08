@@ -18,6 +18,11 @@ export type LoginResult = {
   twoFactorExpiresAtUtc?: string;
 };
 
+export type LoginCaptchaChallenge = {
+  id: string;
+  image: string;
+};
+
 export type AdminTwoFactorPayload = {
   tempToken: string;
   otpCode: string;

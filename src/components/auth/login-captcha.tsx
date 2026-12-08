@@ -25,7 +25,7 @@ export const LoginCaptcha = ({ image, registration, error, onRefresh, isSubmitti
   const refreshLabel = t("auth.login.captchaRefresh");
 
   return (
-    <div className="bg-muted/25 border-border space-y-2 rounded-lg border p-3">
+    <div className="bg-muted/25 space-y-2 rounded-lg p-3">
       <FormLabel htmlFor="captcha-answer" required>
         {t("auth.login.captchaAnswer")}
       </FormLabel>

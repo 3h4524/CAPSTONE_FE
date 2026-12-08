@@ -53,6 +53,7 @@ export const FormLogin = () => {
     getValues,
     handleSubmit,
     resetField,
+    setError,
     formState: { errors, isSubmitting },
   } = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
@@ -86,6 +87,11 @@ export const FormLogin = () => {
   const onSubmit = ({ email: submittedEmail, password, captchaAnswer }: LoginFormValues) => {
     const normalizedEmail = submittedEmail.trim().toLowerCase();
     const captchaId = captchaChallenge?.email === normalizedEmail ? captchaChallenge.id : undefined;
+    if (captchaId && !captchaAnswer) {
+      setError("captchaAnswer", { type: "required", message: t("auth.login.captchaRequired") }, { shouldFocus: true });
+      return;
+    }
+
     login({
       email: submittedEmail,
       password,
@@ -101,14 +107,19 @@ export const FormLogin = () => {
         }
       },
       onError: (loginError) => {
-        if (captchaId) resetField("captchaAnswer");
+        const isCurrentEmail = getValues("email").trim().toLowerCase() === normalizedEmail;
+        if (captchaId && isCurrentEmail) resetField("captchaAnswer");
         if (!axios.isAxiosError<LoginProblem>(loginError)) return;
 
-        const details = loginError.response?.data?.errors;
+        const problem = loginError.response?.data;
+        const details = problem?.errors;
         const id = details?.captchaId?.[0];
         const image = details?.captchaImage?.[0];
         if (id && image) {
           setCaptchaChallenge({ email: normalizedEmail, id, image });
+          if (isCurrentEmail && problem?.code === CAPTCHA_INVALID) {
+            setError("captchaAnswer", { type: "server", message: t("auth.login.captchaInvalid") });
+          }
         }
       },
     });
@@ -160,6 +171,8 @@ export const FormLogin = () => {
 
   const problem = axios.isAxiosError<LoginProblem>(error) ? error.response?.data : null;
   const captchaErrorKey = CAPTCHA_ERROR_KEYS[problem?.code ?? ""];
+  const showLoginError = isError && variables?.email.trim().toLowerCase() === email
+    && !(activeCaptcha && (captchaErrorKey || errors.captchaAnswer));
   const loginErrorMessage = axios.isAxiosError(error)
     ? error.response?.status === 401 || error.response?.status === 404
       ? t("auth.login.invalidCredentials")
@@ -254,16 +267,18 @@ export const FormLogin = () => {
           <LoginCaptcha
             image={activeCaptcha.image}
             registration={register("captchaAnswer")}
+            error={errors.captchaAnswer}
             onRefresh={onRefreshCaptcha}
-            isPending={isPending || isRefreshingCaptcha}
+            isSubmitting={isPending}
+            isRefreshing={isRefreshingCaptcha}
           />
         )}
 
-        {isError && variables?.email.trim().toLowerCase() === email ? (
+        {showLoginError && (
           <p role="alert" className="text-destructive text-sm" aria-live="polite">
             {captchaErrorKey ? t(captchaErrorKey) : loginErrorMessage}
           </p>
-        ) : null}
+        )}
 
         <Button type="submit" className="w-full" disabled={isSubmitting || isPending || isRefreshingCaptcha}>
           {t("auth.login.submit")}

@@ -108,6 +108,12 @@ describe("FormLogin", () => {
             errors: { captchaId: ["next-id"], captchaImage: ["TkVX"] },
           }, { status: 401 });
         }
+        if (requests.length === 6) {
+          return HttpResponse.json({
+            code: "auth.login_captcha_invalid",
+            errors: { captchaId: ["retry-id"], captchaImage: ["UkVUUlkg"] },
+          }, { status: 403 });
+        }
         return HttpResponse.json({
           code: "auth.login_captcha_required",
           errors: { captchaId: ["initial-id"], captchaImage: ["SU1BR0U="] },
@@ -130,7 +136,7 @@ describe("FormLogin", () => {
     await user.click(signInButton());
     const answer = await screen.findByRole("textbox", { name: "CAPTCHA code" });
     expect(screen.getByRole("img", { name: /captcha image/i })).toBeInTheDocument();
-    expect(screen.getByRole("alert")).toHaveTextContent("Enter the code shown in the image");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
 
     await user.type(answer, "Abc234");
     await user.click(signInButton());
@@ -139,8 +145,15 @@ describe("FormLogin", () => {
     expect(answer).toHaveValue("");
 
     await user.click(signInButton());
-    await waitFor(() => expect(requests).toHaveLength(6));
-    expect(requests[5]).not.toHaveProperty("captchaAnswer");
+    await waitFor(() => expect(answer).toHaveAccessibleDescription("Enter the code shown in the image to continue signing in."));
+    expect(answer).toHaveFocus();
+    expect(requests).toHaveLength(5);
+
+    await user.type(answer, "Fake24");
+    await user.click(signInButton());
+    await waitFor(() => expect(answer).toHaveAccessibleDescription("The CAPTCHA code is incorrect or expired. Enter the new code."));
+    expect(answer).toHaveValue("");
+    expect(requests[5]).toMatchObject({ captchaId: "next-id", captchaAnswer: "Fake24" });
     expect(refresh).not.toHaveBeenCalled();
   });
 

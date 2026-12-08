@@ -30,6 +30,7 @@ import { i18n } from "@/i18n/client";
 import { useWorkflowStore } from "@/stores/workflow";
 import { useWorkflowContentIssuesStore } from "@/stores/workflow-content-issues";
 import { useWorkflowRunStore } from "@/stores/workflow-run";
+import type { BatchJobDetail } from "@/types/batch-jobs";
 import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 
 // The batch job a reloaded page follows. (`run` in the same URL is the video run.)
@@ -297,7 +298,7 @@ export const useBatchRun = (activeWorkflowId: string | null, isEditorReady: bool
         // Stopping before this point leaves a draft job that the next run reuses; after it, the job is running.
         if (isStopped()) return "blocked";
         run.setStep("starting");
-        await startBatchJob({
+        const started = await startBatchJob({
           batchJobId: prepared.batchJobId,
           designTemplateId: plan.designTemplateId,
           styleArtPresetId: plan.styleArtPresetId,
@@ -308,6 +309,14 @@ export const useBatchRun = (activeWorkflowId: string | null, isEditorReady: bool
           requireApproval: plan.requireApproval,
           workflowId: activeWorkflowId,
         });
+        // The job was read while it was still a draft. Until it is read again the Run would look stopped for a moment
+        // (a draft is not busy), and the panels hidden while it runs would open and close. The status the start
+        // returned stands in until then.
+        const markStarted = (job: BatchJobDetail | undefined) =>
+          job?.id === prepared.batchJobId ? { ...job, status: started.status } : job;
+        queryClient.setQueryData<BatchJobDetail>(batchJobKeys.detail(prepared.batchJobId), markStarted);
+        const openJob = useWorkflowRunStore.getState().job;
+        if (openJob?.id === prepared.batchJobId) useWorkflowRunStore.getState().setJob({ ...openJob, status: started.status });
         showWorkflowActionToast("success", "Image generation started.");
         useWorkflowContentIssuesStore.getState().clear();
       }

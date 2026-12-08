@@ -222,6 +222,25 @@ export const useWorkflowExecution = (activeWorkflowId: string | null, isEditorRe
     if (groupPhase) void queryClient.invalidateQueries({ queryKey: ["mockup-assets"] });
   }, [groupPhase, queryClient]);
 
+  // After Continue the canvas follows the first design's run (see RunGroupPanel). An automatic Mockup Approval starts
+  // the videos' runs on the server, with no Continue: without this the canvas follows none of them, so the video steps
+  // never show as running and the run camera stays on Mockup Approval. Once per group, so a run closed later stays closed.
+  const firstGroupRunId =
+    ownGroup?.status === "running" ? (ownGroup.targets.find((target) => target.runId)?.runId ?? null) : null;
+  const followedGroupFor = useRef<string | null>(null);
+  const selectVideoRun = useRef(video.selectRun);
+  useEffect(() => {
+    selectVideoRun.current = video.selectRun;
+  });
+  useEffect(() => {
+    if (!ownGroup || !firstGroupRunId || followedGroupFor.current === ownGroup.id) return;
+    // A run of an earlier group is closed by RunGroupBar first; this one is followed once it has gone.
+    const followsOwnRun = ownGroup.targets.some((target) => target.runId === video.runId);
+    if (video.runId && !followsOwnRun) return;
+    followedGroupFor.current = ownGroup.id;
+    if (!video.runId) selectVideoRun.current(firstGroupRunId);
+  }, [ownGroup, firstGroupRunId, video.runId]);
+
   // The job whose video part was started from here, so it is started once however often the page re-renders.
   const videoStartedFor = useRef<string | null>(null);
   // The job stopped by the person, in case its run was still being started then.

@@ -3719,12 +3719,6 @@
             "label": "Điểm SEO",
             "description": "Chấm điểm từng listing từ 0 đến 100 kèm gợi ý cải thiện."
           }
-        },
-        "export-zip": {
-          "includeFinalVideo": {
-            "label": "Dựng video tổng",
-            "description": "Tắt để xuất nhanh hơn: ZIP chỉ gồm video của từng cảnh, không có video tổng."
-          }
         }
       },
       "groupVideos": {

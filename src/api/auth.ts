@@ -1,4 +1,4 @@
-import { api } from "@/api/client";
+import { api, LOGIN_ENDPOINT } from "@/api/client";
 import type {
   AdminTwoFactorPayload,
   AdminTwoFactorResponse,
@@ -29,10 +29,11 @@ export const resendVerificationEmailRequest = async (email: string): Promise<voi
 export type LoginPayload = {
   email: string;
   password: string;
+  captchaToken?: string;
 };
 
 export const loginRequest = async (payload: LoginPayload): Promise<LoginResult> => {
-  const { data } = await api.post<LoginResult>("/api/auth/login", payload);
+  const { data } = await api.post<LoginResult>(LOGIN_ENDPOINT, payload);
   return data;
 };
 

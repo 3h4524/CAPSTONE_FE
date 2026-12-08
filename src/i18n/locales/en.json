@@ -1950,6 +1950,11 @@
         "noAccount": "Don't have an account?",
         "signUp": "Sign up",
         "invalidCredentials": "Email or password is incorrect.",
+        "captchaRequired": "Complete the CAPTCHA to continue signing in.",
+        "captchaInvalid": "The CAPTCHA is invalid or has expired. Verify again to continue.",
+        "captchaUnavailable": "CAPTCHA verification is temporarily unavailable. Please try again later.",
+        "captchaLoadFailed": "Unable to load the CAPTCHA. Check your connection and reload the page.",
+        "captchaExpired": "Your CAPTCHA verification expired. Select the checkbox again.",
         "failed": "Unable to sign in. Please try again."
       },
       "twoFactor": {

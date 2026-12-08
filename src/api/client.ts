@@ -9,6 +9,7 @@ const UNAUTHORIZED_STATUS = 401;
 // response body, never in a header client JS can read), so the browser attaches and renews
 // them automatically via withCredentials — this client never touches a token directly.
 const REFRESH_ENDPOINT = "/api/auth/refresh";
+export const LOGIN_ENDPOINT = "/api/auth/login";
 
 type RetriableRequestConfig = InternalAxiosRequestConfig & { _retried?: boolean };
 
@@ -60,6 +61,7 @@ api.interceptors.response.use(
     if (
       error.response?.status !== UNAUTHORIZED_STATUS ||
       !originalConfig ||
+      originalConfig.url === LOGIN_ENDPOINT ||
       originalConfig._retried ||
       isTestReportsOrigin()
     ) {

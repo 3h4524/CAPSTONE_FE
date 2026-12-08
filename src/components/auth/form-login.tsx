@@ -1,11 +1,12 @@
 "use client";
 
-import { type FormEvent,useEffect, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 import axios from "axios";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 
 import { AuthSocialDivider } from "@/components/auth/auth-social-divider";
+import { LoginCaptcha, type LoginCaptchaHandle } from "@/components/auth/login-captcha";
 import { FormInputField } from "@/components/commons/forms/form-input-field";
 import { AppLink as Link } from "@/components/commons/layout/app-link";
 import { Button } from "@/components/ui/button";
@@ -16,11 +17,28 @@ import { useResendAdminTwoFactor } from "@/hooks/mutations/use-resend-admin-two-
 import { type LoginFormValues, loginSchema } from "@/schemas/auth";
 import { zodResolver } from "@hookform/resolvers/zod";
 
+const CAPTCHA_REQUIRED = "auth.login_captcha_required";
+const CAPTCHA_INVALID = "auth.login_captcha_invalid";
+const CAPTCHA_UNAVAILABLE = "auth.login_captcha_unavailable";
+const CAPTCHA_ERROR_KEYS: Record<string, string> = {
+  [CAPTCHA_REQUIRED]: "auth.login.captchaRequired",
+  [CAPTCHA_INVALID]: "auth.login.captchaInvalid",
+  [CAPTCHA_UNAVAILABLE]: "auth.login.captchaUnavailable",
+};
+
+type LoginProblem = {
+  code?: string;
+  errors?: { captchaSiteKey?: string[] };
+};
+
 export const FormLogin = () => {
   const { t } = useTranslation("common");
-  const { mutate: login, isPending, isError, error } = useLogin();
+  const { mutate: login, isPending, isError, error, variables } = useLogin();
   const { mutate: verifyTwoFactor, isPending: isVerifying } = useAdminTwoFactor();
   const { mutate: resendTwoFactor, isPending: isResending } = useResendAdminTwoFactor();
+  const captcha = useRef<LoginCaptchaHandle>(null);
+  const [captchaChallenge, setCaptchaChallenge] = useState<{ email: string; siteKey: string } | null>(null);
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
   const [challenge, setChallenge] = useState<{
     tempToken: string;
     expiresAtUtc: string;
@@ -30,6 +48,8 @@ export const FormLogin = () => {
 
   const {
     register,
+    control,
+    getValues,
     handleSubmit,
     formState: { errors, isSubmitting },
   } = useForm<LoginFormValues>({
@@ -39,6 +59,8 @@ export const FormLogin = () => {
       password: "",
     },
   });
+  const email = useWatch({ control, name: "email" }).trim().toLowerCase();
+  const captchaSiteKey = captchaChallenge?.email === email ? captchaChallenge.siteKey : null;
 
   useEffect(() => {
     if (!challenge) {
@@ -58,8 +80,13 @@ export const FormLogin = () => {
     return () => window.clearInterval(intervalId);
   }, [challenge]);
 
-  const onSubmit = (values: LoginFormValues) =>
-    login(values, {
+  const onSubmit = (values: LoginFormValues) => {
+    const token = captchaSiteKey ? captchaToken : null;
+    if (token) {
+      captcha.current?.reset();
+    }
+
+    login({ ...values, ...(token ? { captchaToken: token } : {}) }, {
       onSuccess: (result) => {
         if (result.requiresTwoFactor && result.tempToken && result.twoFactorExpiresAtUtc) {
           setChallenge({
@@ -69,7 +96,19 @@ export const FormLogin = () => {
           setOtpCode("");
         }
       },
+      onError: (loginError) => {
+        if (!axios.isAxiosError<LoginProblem>(loginError)) return;
+
+        const problem = loginError.response?.data;
+        if (problem?.code !== CAPTCHA_REQUIRED && problem?.code !== CAPTCHA_INVALID) return;
+
+        const siteKey = problem.errors?.captchaSiteKey?.[0];
+        if (siteKey) {
+          setCaptchaChallenge({ email: values.email.trim().toLowerCase(), siteKey });
+        }
+      },
     });
+  };
 
   const onVerifyOtp = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -93,6 +132,8 @@ export const FormLogin = () => {
     });
   };
 
+  const problem = axios.isAxiosError<LoginProblem>(error) ? error.response?.data : null;
+  const captchaErrorKey = CAPTCHA_ERROR_KEYS[problem?.code ?? ""];
   const loginErrorMessage = axios.isAxiosError(error)
     ? error.response?.status === 401 || error.response?.status === 404
       ? t("auth.login.invalidCredentials")
@@ -162,7 +203,11 @@ export const FormLogin = () => {
           label={t("auth.email")}
           type="email"
           placeholder="you@example.com"
-          registration={register("email")}
+          registration={register("email", {
+            onChange: () => {
+              if (getValues("email").trim().toLowerCase() !== email) setCaptchaToken(null);
+            },
+          })}
           error={errors.email}
           autoComplete="email"
           required
@@ -179,9 +224,18 @@ export const FormLogin = () => {
           required
         />
 
-        {isError ? (
+        {captchaSiteKey && (
+          <LoginCaptcha
+            key={`${email}:${captchaSiteKey}`}
+            ref={captcha}
+            siteKey={captchaSiteKey}
+            onTokenChange={setCaptchaToken}
+          />
+        )}
+
+        {isError && variables?.email.trim().toLowerCase() === email ? (
           <p role="alert" className="text-destructive text-sm" aria-live="polite">
-            {loginErrorMessage}
+            {captchaErrorKey ? t(captchaErrorKey) : loginErrorMessage}
           </p>
         ) : null}
 

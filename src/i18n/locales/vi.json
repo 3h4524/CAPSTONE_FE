@@ -1948,6 +1948,13 @@
         "noAccount": "Chưa có tài khoản?",
         "signUp": "Đăng ký",
         "invalidCredentials": "Email hoặc mật khẩu không đúng.",
+        "captchaRequired": "Nhập mã trong ảnh để tiếp tục đăng nhập.",
+        "captchaInvalid": "Mã CAPTCHA sai hoặc đã hết hạn. Vui lòng nhập mã mới.",
+        "captchaImage": "Ảnh CAPTCHA chứa mã gồm sáu ký tự",
+        "captchaAnswer": "Mã CAPTCHA",
+        "captchaPlaceholder": "Nhập 6 ký tự",
+        "captchaRefresh": "Đổi ảnh",
+        "captchaRefreshFailed": "Không tải được ảnh CAPTCHA mới. Vui lòng thử lại.",
         "failed": "Không thể đăng nhập. Vui lòng thử lại."
       },
       "twoFactor": {

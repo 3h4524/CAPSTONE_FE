@@ -33,6 +33,7 @@ export type ResendVerificationFormValues = z.infer<typeof resendVerificationSche
 export const loginSchema = z.object({
   email: z.email({ error: () => i18n.t("auth.validation.emailInvalid") }),
   password: z.string().min(1, { error: () => i18n.t("auth.validation.passwordRequired") }),
+  captchaAnswer: z.string().trim().max(6).optional(),
 });
 
 export type LoginFormValues = z.infer<typeof loginSchema>;

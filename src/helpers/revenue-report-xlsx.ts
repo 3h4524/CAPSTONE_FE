@@ -24,7 +24,8 @@ const numberFormat = (kind: ReportColumnKind): string | undefined => {
  * the dashboard's initial bundle.
  */
 export async function toXlsx(sections: ReportSection[]): Promise<Blob> {
-  const { default: ExcelJS } = await import("exceljs");
+  // Use the browser bundle during SSR too, so this export never pulls in Node-only ZIP/S3 readers.
+  const { default: ExcelJS } = await import("exceljs/dist/exceljs.min.js");
   const workbook = new ExcelJS.Workbook();
   workbook.creator = "Podivo Admin";
   workbook.created = new Date();

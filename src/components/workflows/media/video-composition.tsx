@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { AbsoluteFill, Audio, Easing, Freeze, Img, interpolate, OffthreadVideo, Sequence, spring, useCurrentFrame, useVideoConfig } from "remotion";
 
-import { getSceneFrame, getShotImageGeometry, getTransitionFrameStyle, inWindow, sceneWindows, type SceneWindow, type StandardVideoScene, type StandardVideoSource, type VideoTransition } from "@apcs/video-composition";
+import { getSceneFrame, getShotImageGeometry, getTransitionFrameStyle, inWindow, type SceneWindow, sceneWindows, type StandardVideoScene, type StandardVideoSource, type VideoTransition } from "@apcs/video-composition";
 
 /**
  * The composition of a promo video: photo scenes with their motion, AI clips, transitions, overlays and music.

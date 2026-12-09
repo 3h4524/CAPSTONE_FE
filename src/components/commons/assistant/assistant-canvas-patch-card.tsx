@@ -1,5 +1,6 @@
 "use client";
 
+import { useCallback, useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import { useTranslation } from "react-i18next";
 
@@ -42,11 +43,17 @@ export const AssistantCanvasPatchCard = ({ messageId, actionId, payload, state }
   const settleClientAction = useSettleAssistantClientAction();
   const isStreaming = useAssistantStore((store) => store.streamingMessageId !== null);
   const canApply = pathname === "/workflows" && workflowId === payload.workflowId && !isStreaming;
+  const isDestructive = payload.operations.some((operation) => operation.op === "remove_node" || operation.op === "disconnect");
+  const canAutoApply = state === "idle" && canApply && !isDestructive && payload.warnings.length === 0;
+  const autoAppliedRef = useRef(false);
   const changes = payload.operations.map((operation) => describeCanvasChange(operation, nodes, payload.operations));
 
-  const settle = (next: AssistantClientActionDecision) => settleClientAction(messageId, actionId, next);
+  const settle = useCallback(
+    (next: AssistantClientActionDecision) => settleClientAction(messageId, actionId, next),
+    [messageId, actionId, settleClientAction]
+  );
 
-  const apply = () => {
+  const apply = useCallback(() => {
     const { nodes: currentNodes, edges: currentEdges } = useWorkflowStore.getState();
     const result = applyCanvasPatch(currentNodes, currentEdges, payload.operations);
     if (result.applied > 0) applyGraphPatch(result.nodes, result.edges, changedNodeIds(currentNodes, result.nodes, payload));
@@ -57,7 +64,13 @@ export const AssistantCanvasPatchCard = ({ messageId, actionId, payload, state }
     }
     const reasons = result.skipped.map((skip) => skip.reason).join("; ");
     showToast("warning", t("commons.assistant.cards.changesSkipped", { count: result.skipped.length, reasons }));
-  };
+  }, [applyGraphPatch, payload, settle, t]);
+
+  useEffect(() => {
+    if (!canAutoApply || autoAppliedRef.current) return;
+    autoAppliedRef.current = true;
+    apply();
+  }, [canAutoApply, apply]);
 
   return (
     <Card className="gap-0 rounded-xl py-3 shadow-none">

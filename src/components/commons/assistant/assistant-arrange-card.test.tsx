@@ -10,7 +10,7 @@ import { buildWorkflowEdge, buildWorkflowNode } from "@/test/factories";
 import { server } from "@/test/mocks/server";
 import { renderWithQuery } from "@/test/render-with-query";
 import type { AssistantArrangePayload } from "@/types/assistant";
-import { screen } from "@testing-library/react";
+import { act, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 vi.mock("@/helpers/toast");
@@ -78,6 +78,47 @@ describe("AssistantArrangeCard", () => {
     useWorkflowStore.getState().undo();
 
     expect(useWorkflowStore.getState().nodes.map((node) => node.position)).toEqual(before);
+  });
+
+  it("waits for a pending canvas patch in the same message before auto-applying", async () => {
+    openWorkflow();
+    useAssistantStore.setState({
+      messages: [
+        {
+          id: "m1",
+          key: "m1",
+          role: "assistant",
+          content: "",
+          citations: [],
+          choices: null,
+          choicesUsed: false,
+          clientActions: [
+            { id: "e1", kind: "edit_workflow_canvas", payload: { workflowId: "wf-1", operations: [{ op: "add_node", ref: "n1", type: "generate-listing" }], warnings: ["Missing approval step"] } },
+          ],
+          clientActionStates: {},
+          pendingActionIds: [],
+          tools: [],
+          error: null,
+          retryInSeconds: null,
+          isStreaming: false,
+          isStopped: false,
+          createdAt: "",
+        },
+      ],
+    });
+    const before = useWorkflowStore.getState().nodes.map((node) => node.position);
+    render();
+
+    expect(useWorkflowStore.getState().nodes.map((node) => node.position)).toEqual(before);
+    expect(useWorkflowStore.getState().past).toHaveLength(0);
+
+    act(() => {
+      useAssistantStore.setState((state) => ({
+        messages: state.messages.map((message) => (message.id === "m1" ? { ...message, clientActionStates: { e1: "applied" } } : message)),
+      }));
+    });
+
+    await vi.waitFor(() => expect(useWorkflowStore.getState().past).toHaveLength(1));
   });
 
   it("is disabled when another workflow is open and while streaming", () => {

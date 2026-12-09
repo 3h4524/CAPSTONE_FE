@@ -2466,6 +2466,11 @@
         "productCount_other": "{{count}} sản phẩm",
         "noBatches": "Chưa có lô sản phẩm nào. Hãy tạo ở trang Lô sản phẩm rồi chọn tại đây.",
         "noPendingProducts": "Lô này không có sản phẩm nào đang chờ. Hãy thêm ở trang Lô sản phẩm trước khi chạy.",
+        "noPendingWithFailed": "Lô này không có sản phẩm đang chờ. Hãy đưa sản phẩm lỗi vào lần chạy tiếp theo bên dưới.",
+        "retryProduct": "Thử lại",
+        "retryProductAria": "Đưa {{name}} vào lần chạy lại",
+        "retryAllFailed": "Đưa cả {{count}} sản phẩm lỗi vào lần chạy lại",
+        "retryProductsHint": "Đưa sản phẩm lỗi vào danh sách chờ, sau đó nhấn Chạy. Lần chạy mới sẽ dùng cấu hình workflow hiện tại.",
         "batchProducts": "Sản phẩm trong lô",
         "pendingProducts": "Đang chờ, lần chạy tới sẽ tạo ({{count}})",
         "ranProducts": "Đã chạy ({{count}})",
@@ -6072,6 +6077,11 @@
         "timeline": "Bắt đầu {{started}} · Kết thúc {{finished}} · {{count}} mỗi sản phẩm"
       },
       "images": {
+        "connectOwnKey": "Kết nối key {{provider}}",
+        "useOwnKey": "Dùng key của tôi và thử lại",
+        "confirmOwnKeyTitle": "Thử lại bằng key {{provider}} của bạn?",
+        "confirmOwnKeyDescription": "Tất cả sản phẩm lỗi trong job này sẽ được thử lại bằng tài khoản {{provider}} của bạn. Nhà cung cấp có thể tính phí tài khoản của bạn cho các ảnh được tạo.",
+        "confirmOwnKeyAction": "Dùng key của tôi và thử lại",
         "generatingNew": "Đang tạo thiết kế mới…",
         "editRegenerate": "Sửa & tạo lại",
         "viewLarger": "Xem lớn {{name}}, biến thể {{number}}",

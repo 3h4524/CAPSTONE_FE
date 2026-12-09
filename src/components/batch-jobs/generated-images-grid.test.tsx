@@ -52,6 +52,27 @@ describe("GeneratedImagesGrid", () => {
     expect(onRegenerate).toHaveBeenCalledWith(failed);
   });
 
+  it("shows a recovery action alongside a failed product's error", () => {
+    const failed = product({ status: "failed", errorMessage: "Provider unavailable" });
+    render(<GeneratedImagesGrid products={[failed]} onPreview={vi.fn()} errorAction={() => <button>Connect a key</button>} />);
+
+    expect(within(screen.getByRole("alert")).getByRole("button", { name: "Connect a key" })).toBeInTheDocument();
+  });
+
+  it("shows a repeated failure and its recovery action once, while keeping different errors on their products", () => {
+    render(<GeneratedImagesGrid groupRepeatedErrors products={[
+      product({ status: "failed", errorMessage: "Provider unavailable" }),
+      product({ id: "row-2", productName: "Mountain", status: "failed", errorMessage: "Provider unavailable" }),
+      product({ id: "row-3", productName: "Ocean", status: "failed", errorMessage: "Prompt blocked" }),
+    ]} onPreview={vi.fn()} errorAction={(item) => item.errorMessage === "Provider unavailable" ? <button>Connect a key</button> : null} />);
+
+    expect(screen.getAllByText("Provider unavailable")).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: "Connect a key" })).toHaveLength(1);
+    expect(screen.getAllByText("Failed")).toHaveLength(2);
+    expect(screen.getByText("Prompt blocked")).toBeInTheDocument();
+    expect(screen.getByText("Mountain")).toBeInTheDocument();
+  });
+
   it("notes the designs that were blocked beside the ones that were made", () => {
     render(
       <GeneratedImagesGrid

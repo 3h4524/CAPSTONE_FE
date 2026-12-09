@@ -9,7 +9,8 @@ import { useQueryClient } from "@tanstack/react-query";
 export const useRetryFailedBatchJob = () => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: retryFailedBatchJob,
+    mutationFn: (input: string | { batchJobId: string; useOwnKey?: boolean }) =>
+      retryFailedBatchJob(typeof input === "string" ? { batchJobId: input } : input),
     onSuccess: async (result) => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: batchJobKeys.detail(result.batchJobId) }),

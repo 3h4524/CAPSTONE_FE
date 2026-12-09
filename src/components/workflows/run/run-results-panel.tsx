@@ -20,9 +20,11 @@ import { MockupImageEditDialog } from "@/components/batch-jobs/mockup-image-edit
 import { MockupResultsGrid } from "@/components/batch-jobs/mockup-results-grid";
 import { RegenerateProductDialog } from "@/components/batch-jobs/regenerate-product-dialog";
 import { WrapEditDialog } from "@/components/batch-jobs/wrap-edit-dialog";
+import { AppLink as Link } from "@/components/commons/layout/app-link";
 import { SectionLoading } from "@/components/commons/loading/section-loading";
 import { MockupGenerateDialog } from "@/components/mockups/mockup-generate-dialog";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { PanelEmptyState } from "@/components/workflows/config-panel/layout/panel-empty-state";
 import { PanelNotice } from "@/components/workflows/config-panel/layout/panel-notice";
@@ -31,6 +33,7 @@ import {
   LifestyleMockupForm,
 } from "@/components/workflows/media/lifestyle-mockup-form";
 import { ApprovalReviewPanel } from "@/components/workflows/run/approval-review-panel";
+import { hasFeature } from "@/helpers/plan-features";
 import { goesOnAPerson } from "@/helpers/product-person";
 import { showToast } from "@/helpers/toast";
 import { readNumber, readString, readStringArray } from "@/helpers/workflow-config";
@@ -42,8 +45,12 @@ import {
 } from "@/helpers/workflow-run";
 import { wrapPhotos } from "@/helpers/wrap-places";
 import { useMutation } from "@/hooks/mutations/use-mutation";
+import { useRetryFailedBatchJob } from "@/hooks/mutations/use-retry-failed-batch-job";
+import { useApiKeys } from "@/hooks/queries/use-api-keys";
+import { useEntitlements } from "@/hooks/queries/use-entitlements";
 import { useMockupTemplates } from "@/hooks/queries/use-mockup-templates";
 import { applySelectionAndGenerateMockups } from "@/hooks/use-batch-run";
+import { useAuthStore } from "@/stores/auth";
 import { useWorkflowStore } from "@/stores/workflow";
 import { useWorkflowRunStore } from "@/stores/workflow-run";
 import type { BatchJobProductResult } from "@/types/batch-jobs";
@@ -83,6 +90,11 @@ const lifestyleGarmentsOfBatch = (
 export const RunResultsPanel = ({ node }: { node: WorkflowNode }) => {
   const { t } = useTranslation("common");
   const queryClient = useQueryClient();
+  const userId = useAuthStore((state) => state.user?.id);
+  const { data: keys } = useApiKeys(userId);
+  const { data: entitlements } = useEntitlements();
+  const retryOwnKey = useRetryFailedBatchJob();
+  const [confirmOwnKey, setConfirmOwnKey] = useState(false);
   const job = useWorkflowRunStore((state) => state.job);
   const mockupState = useWorkflowRunStore((state) => state.mockupState);
   const mockupResult = useWorkflowRunStore((state) => state.mockupResult);
@@ -307,11 +319,22 @@ export const RunResultsPanel = ({ node }: { node: WorkflowNode }) => {
             {job.products.some(shownInResults) ? (
               <GeneratedImagesGrid
                 products={job.products}
+                groupRepeatedErrors
                 onPreview={setPreviewTarget}
                 columnsClassName={PANEL_GRID}
                 onRegenerate={setRegenerating}
                 // One product at a time: the job has to finish before another can be generated again.
                 regenerateDisabled={!FINISHED_JOB_STATUSES.includes(job.status)}
+                errorAction={(product) => {
+                  if (product.status !== "failed" || !FINISHED_JOB_STATUSES.includes(job.status) || !product.errorMessage?.includes("You can also use your own key; connect one in API Keys if needed.")) return null;
+                  if (!keys || !entitlements || !job.imageProvider || (entitlements.usesOnlySystemKeys ?? (!entitlements.isTrial && hasFeature(entitlements, "system_keys_only")))) return null;
+                  const connected = keys.items.some((key) => key.provider.toLowerCase().includes(job.imageProvider!) && key.status === "Connected");
+                  return connected ? (
+                    <Button type="button" size="sm" variant="outline" disabled={retryOwnKey.isPending} onClick={() => setConfirmOwnKey(true)}>{t("batchJobs.images.useOwnKey")}</Button>
+                  ) : (
+                    <Button asChild size="sm" variant="outline"><Link href="/api-keys">{t("batchJobs.images.connectOwnKey", { provider: job.imageProvider === "gemini" ? "Gemini" : "Ideogram" })}</Link></Button>
+                  );
+                }}
               />
             ) : (
               <PanelEmptyState
@@ -323,6 +346,15 @@ export const RunResultsPanel = ({ node }: { node: WorkflowNode }) => {
           </section>
         )}
       </div>
+      <Dialog open={confirmOwnKey} onOpenChange={setConfirmOwnKey}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>{t("batchJobs.images.confirmOwnKeyTitle", { provider: job.imageProvider === "gemini" ? "Gemini" : "Ideogram" })}</DialogTitle><DialogDescription>{t("batchJobs.images.confirmOwnKeyDescription", { provider: job.imageProvider === "gemini" ? "Gemini" : "Ideogram" })}</DialogDescription></DialogHeader>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setConfirmOwnKey(false)}>{t("batches.cancel")}</Button>
+            <Button type="button" disabled={retryOwnKey.isPending} onClick={() => void retryOwnKey.mutateAsync({ batchJobId: job.id, useOwnKey: true }).then(() => setConfirmOwnKey(false)).catch(() => undefined)}>{t("batchJobs.images.confirmOwnKeyAction")}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
       <MockupGenerateDialog
         open={previewTarget !== null}
         designImageId={previewTarget?.designImageId ?? null}

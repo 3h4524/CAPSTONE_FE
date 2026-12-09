@@ -2468,6 +2468,11 @@
         "productCount_other": "{{count}} products",
         "noBatches": "No batches yet. Create one on the Batches page, then choose it here.",
         "noPendingProducts": "This batch has no pending products. Add some on the Batches page before running.",
+        "noPendingWithFailed": "This batch has no pending products. Prepare failed products for the next run below.",
+        "retryProduct": "Retry",
+        "retryProductAria": "Prepare {{name}} for retry",
+        "retryAllFailed": "Prepare all {{count}} failed products",
+        "retryProductsHint": "Prepare failed products for the next run, then press Run. The current workflow settings will be used.",
         "batchProducts": "Products in this batch",
         "pendingProducts": "Pending, made by the next run ({{count}})",
         "ranProducts": "Already run ({{count}})",
@@ -6075,6 +6080,11 @@
         "timeline": "Started {{started}} · Finished {{finished}} · {{count}} per product"
       },
       "images": {
+        "connectOwnKey": "Connect {{provider}} key",
+        "useOwnKey": "Use my key and retry",
+        "confirmOwnKeyTitle": "Retry with your {{provider}} key?",
+        "confirmOwnKeyDescription": "All failed products in this job will be retried using your own {{provider}} account. The provider may charge your account for the images.",
+        "confirmOwnKeyAction": "Use my key and retry",
         "generatingNew": "Generating new designs…",
         "editRegenerate": "Edit & regenerate",
         "viewLarger": "View {{name}}, variation {{number}} larger",

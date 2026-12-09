@@ -79,6 +79,7 @@ export type BatchJobDetail = {
   requireApproval?: boolean | null;
   /** The workflow the job was started from; null when it was started outside one. */
   workflowId?: string | null;
+  imageProvider?: ImageProvider | null;
 };
 
 export type BatchJobSummary = {

@@ -73,6 +73,12 @@ describe("deriveNodeStatuses while the run follows its designs", () => {
     expect(statuses(["generating_image"], true)).toMatchObject({ "design-approval": "idle", "apply-mockup": "idle" });
     expect(statuses(["approved", "generating_image"], false)).toMatchObject({ "design-approval": "idle", "apply-mockup": "idle" });
   });
+
+  it("stops at design when the job fails without running approval or mock-ups", () => {
+    const failed = { ...job("failed"), status: "failed" };
+    expect(deriveNodeStatuses(nodes, { step: "watching", job: failed, mockupState: "idle" }))
+      .toMatchObject({ "design-image": "failed", "design-approval": "idle", "apply-mockup": "idle" });
+  });
 });
 
 describe("runsPerDesign", () => {

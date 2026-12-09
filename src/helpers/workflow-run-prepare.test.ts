@@ -49,9 +49,9 @@ describe("failedProductsBlockRun", () => {
 
   it("stops a run whose products all failed or were made, instead of going on to the video", () => {
     expect(failedProductsBlockRun(products("failed", "failed", "approved"))).toBe(
-      "2 products of this batch failed in an earlier run, so they have no design yet. Open that run under Previous runs in Product input, then choose Retry failed products in Design image."
+      "2 products of this batch failed in an earlier run. In Product input, prepare the failed products for the next run, then press Run."
     );
-    expect(failedProductsBlockRun(products("failed"))).toContain("1 product of this batch failed in an earlier run, so it has no design yet.");
+    expect(failedProductsBlockRun(products("failed"))).toContain("1 product of this batch failed in an earlier run.");
   });
 
   it("lets the run make the pending products, and leaves a batch with nothing failed alone", () => {

@@ -16,6 +16,7 @@ import { productLineName } from "@/helpers/product-lines";
 import { showWorkflowActionToast } from "@/helpers/toast";
 import { readString, readTemplateColors } from "@/helpers/workflow-config";
 import { hasPrintifyDownstream } from "@/helpers/workflow-graph";
+import { useResetBatchProducts } from "@/hooks/mutations/use-reset-batch-products";
 import { useBatchProducts } from "@/hooks/queries/use-batch-products";
 import { useBatches } from "@/hooks/queries/use-batches";
 import { useWorkflowStore } from "@/stores/workflow";
@@ -32,6 +33,8 @@ export const BatchSelect = ({ value, placeholder, onChange }: BatchSelectProps) 
   const queryClient = useQueryClient();
   const { data: batches, isPending, isError, refetch } = useBatches();
   const { data: products } = useBatchProducts(value);
+  const resetProducts = useResetBatchProducts();
+  const isRunning = useWorkflowStore((state) => state.isRunning);
   const options = (batches ?? []).map((batch) => ({
     value: batch.id,
     label: batch.name,
@@ -39,6 +42,7 @@ export const BatchSelect = ({ value, placeholder, onChange }: BatchSelectProps) 
   }));
   // A run only generates for pending products, so a batch without any is pointed out before the user runs.
   const pendingCount = products?.filter((product) => product.status === "pending").length;
+  const failedIds = (products ?? []).filter((product) => product.status === "failed").map((product) => product.id);
   const chosen = batches?.find((batch) => batch.id === value);
 
   // Apply mock-up follows the batch: a template of a product type the batch has none of gives way to one of a type it
@@ -99,10 +103,16 @@ export const BatchSelect = ({ value, placeholder, onChange }: BatchSelectProps) 
       )}
       {/* The count itself is in the strip at the top of the panel; only an empty batch needs saying here. */}
       {value && pendingCount === 0 && (
-        <PanelNotice tone="warning">{t("workflowConfig.fields.noPendingProducts")}</PanelNotice>
+        <PanelNotice tone="warning">{t(failedIds.length ? "workflowConfig.fields.noPendingWithFailed" : "workflowConfig.fields.noPendingProducts")}</PanelNotice>
       )}
       {/* Which products the next run makes and which an earlier run already took. */}
-      {value && products && <BatchProductsStatus products={products} />}
+      {value && products && <BatchProductsStatus products={products} retryDisabled={isRunning || resetProducts.isPending} onRetry={(productId) => resetProducts.mutate({ batchId: value, productIds: [productId] })} />}
+      {value && failedIds.length > 0 && (
+        <div className="space-y-2">
+          {failedIds.length > 1 && failedIds.length <= 500 && <Button type="button" size="sm" variant="outline" disabled={isRunning || resetProducts.isPending} onClick={() => resetProducts.mutate({ batchId: value, productIds: failedIds })}>{t("workflowConfig.fields.retryAllFailed", { count: failedIds.length })}</Button>}
+          <p className="text-muted-foreground text-xs">{t("workflowConfig.fields.retryProductsHint")}</p>
+        </div>
+      )}
       {/* A new tab keeps this workflow's unsaved edits; the batch list refreshes when this tab is focused again. */}
       <Button asChild type="button" variant="link" size="sm" className="h-auto gap-1 px-0 text-xs font-medium hover:translate-y-0">
         <a href="/batches" target="_blank" rel="noreferrer">

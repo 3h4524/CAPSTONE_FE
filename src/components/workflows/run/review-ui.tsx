@@ -10,7 +10,28 @@ import { cn } from "@/utils/cn";
 
 export const REVIEW_CARD_CLASSNAME = "bg-card flex h-full min-w-0 flex-col overflow-hidden rounded-lg border transition-colors";
 export const REVIEW_PRODUCT_CLASSNAME = "bg-card min-w-0 rounded-xl border";
-export const REVIEW_CARD_FOOTER_CLASSNAME = "mt-auto flex flex-wrap items-center justify-between gap-x-2 gap-y-2 p-2";
+export const REVIEW_CARD_FOOTER_CLASSNAME = "mt-auto flex flex-col items-start gap-2 p-2";
+
+export const ReviewFilters = <T extends string,>({ options, value, onChange, label }: {
+  options: { value: T; label: string; count: number }[];
+  value: T;
+  onChange: (value: T) => void;
+  label: string;
+}) => (
+  <div className="flex flex-wrap gap-1" role="group" aria-label={label}>
+    {options.map((option) => (
+      <button key={option.value} type="button" aria-pressed={value === option.value}
+        onClick={() => onChange(option.value)}
+        className={cn(
+          "h-7 rounded-full px-2.5 text-xs font-medium transition-colors motion-reduce:transition-none",
+          "focus-visible:ring-ring/50 focus-visible:ring-[3px] focus-visible:outline-none",
+          value === option.value ? "bg-foreground text-background" : "text-muted-foreground hover:bg-muted hover:text-foreground"
+        )}>
+        {option.label}<span className="ml-1 tabular-nums opacity-70">{option.count}</span>
+      </button>
+    ))}
+  </div>
+);
 
 export type ReviewCounts = { approved: number; rejected: number; pending: number };
 

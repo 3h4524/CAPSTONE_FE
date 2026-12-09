@@ -3,14 +3,17 @@
 import { useState } from "react";
 import Image from "next/image";
 import type { TFunction } from "i18next";
-import { AlertTriangle, ArrowRight, Check, Download, X } from "lucide-react";
+import { AlertTriangle, ArrowRight, Check, Download, Play, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import { runGroupKeys } from "@/api/run-groups";
 import { getWorkflowRun, listRunVideos, videoWorkflowKeys } from "@/api/video-workflow";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { ComposedVideoPreview } from "@/components/workflows/media/composed-video-preview";
+import { VideoPreviewFrame } from "@/components/workflows/media/video-preview-frame";
 import { ScrollStrip } from "@/components/workflows/run/mockup-strip";
-import { REVIEW_CARD_CLASSNAME, REVIEW_CARD_FOOTER_CLASSNAME, ReviewActionBar } from "@/components/workflows/run/review-ui";
+import { REVIEW_CARD_CLASSNAME, REVIEW_CARD_FOOTER_CLASSNAME, ReviewActionBar, ReviewFilters } from "@/components/workflows/run/review-ui";
 import { getErrorMessage } from "@/helpers/error-message";
 import { showToast } from "@/helpers/toast";
 import { videoPosterUrl } from "@/helpers/video-poster";
@@ -28,6 +31,8 @@ import {
 } from "@/hooks/queries/use-group-videos";
 import { useAppQueryClient } from "@/hooks/use-query-client";
 import { useWorkflowRuntime } from "@/hooks/use-workflow-runtime";
+import { useWorkflowStore } from "@/stores/workflow";
+import { useWorkflowRunViewStore } from "@/stores/workflow-run-view";
 import { cn } from "@/utils/cn";
 
 type Filter = "all" | "review" | "approved" | "rejected";
@@ -118,8 +123,18 @@ export const GroupVideoList = () => {
       {
         onSuccess: () => {
           showToast("success", t("workflowEditor.groupVideos.continued"));
-          for (const item of videos)
-            if (item.target.runId) void client.invalidateQueries({ queryKey: videoWorkflowKeys.videos(item.target.runId) });
+          const state = useWorkflowStore.getState();
+          if (state.workflowId === group.workflowId && state.nodes.some(node =>
+            node.data.type === "review-video" && state.selectedNodeIds.includes(node.id)
+          )) {
+            state.clearSelection();
+            useWorkflowRunViewStore.getState().resetForRun();
+          }
+          // Read the resumed steps now so the camera can follow export without waiting for a hub event or poll.
+          for (const id of new Set(videos.map(item => item.target.runId).filter(Boolean))) {
+            void client.invalidateQueries({ queryKey: videoWorkflowKeys.run(id) });
+            void client.invalidateQueries({ queryKey: videoWorkflowKeys.videos(id) });
+          }
         },
       }
     );
@@ -195,30 +210,7 @@ export const GroupVideoList = () => {
               </Button>
             )}
           </div>
-          <div
-            className="flex gap-1"
-            role="group"
-            aria-label={t("workflowEditor.groupVideos.showVideos")}
-          >
-            {filters.map((option) => (
-              <button
-                key={option.value}
-                type="button"
-                aria-pressed={filter === option.value}
-                onClick={() => setFilter(option.value)}
-                className={cn(
-                  "h-7 rounded-full px-2.5 text-xs font-medium transition-colors motion-reduce:transition-none",
-                  "focus-visible:ring-ring/50 focus-visible:ring-[3px] focus-visible:outline-none",
-                  filter === option.value
-                    ? "bg-foreground text-background"
-                    : "text-muted-foreground hover:bg-muted hover:text-foreground"
-                )}
-              >
-                {option.label}
-                <span className="ml-1 tabular-nums opacity-70">{option.count}</span>
-              </button>
-            ))}
-          </div>
+          <ReviewFilters options={filters} value={filter} onChange={setFilter} label={t("workflowEditor.groupVideos.showVideos")} />
         </header>
         {shown.length === 0 ? (
           <p className="text-muted-foreground border-t px-4 py-6 text-center text-xs">
@@ -249,7 +241,7 @@ export const GroupVideoList = () => {
 };
 
 // One video as a card of the strip, laid out like a mock-up card of Mockup Approval: the picture, who it is, then its
-// status with approve / reject. The picture and name open that video's run; the open one is outlined in the primary
+// status with approve / reject. The picture and name open that video's run and its enlarged preview; the open one is outlined in the primary
 // colour. Approving or rejecting here is what the review panel's buttons do, for a video that waits for a decision.
 const VideoCard = ({
   item,
@@ -268,10 +260,12 @@ const VideoCard = ({
   const { mutate: act } = useWorkflowRunAction();
   const { mutate: download, isPending: isDownloading } = useMediaDownload();
   const [isDeciding, setIsDeciding] = useState(false);
+  const [previewOpen, setPreviewOpen] = useState(false);
   const state = groupVideoDecision(item);
   const label = stateLabel(item, state, t);
   const progress = Math.max(0, Math.min(100, Math.round(generateProgressOf(target))));
   const made = state === "review" || state === "approved" || state === "rejected";
+  const canPreview = made && Boolean(video?.previewUrl || video?.preview);
   const thumbnail = made ? videoPosterUrl(video) : null;
   const approved = state === "approved";
   const rejected = state === "rejected";
@@ -319,6 +313,7 @@ const VideoCard = ({
   };
 
   return (
+    <Dialog open={previewOpen} onOpenChange={value => setPreviewOpen(value && canPreview)}>
     <li className="w-44 shrink-0 snap-start">
       <div
         className={cn(
@@ -328,6 +323,7 @@ const VideoCard = ({
           active && "border-primary ring-primary ring-1"
         )}
       >
+        <DialogTrigger asChild>
         <button
           type="button"
           onClick={onOpen}
@@ -361,6 +357,13 @@ const VideoCard = ({
                 )}
               </>
             )}
+          {canPreview && (
+            <span aria-hidden="true" className="pointer-events-none absolute inset-0 grid place-items-center">
+              <span className="grid size-9 place-items-center rounded-full bg-black/65 text-white shadow-sm">
+                <Play className="size-4 fill-current" />
+              </span>
+            </span>
+          )}
           </span>
           <span className="block min-w-0 p-2 pb-0">
             <span className="block truncate text-xs font-medium" title={target.productName}>
@@ -373,7 +376,8 @@ const VideoCard = ({
             </span>
           </span>
         </button>
-        {/* Below the picture on every card, so the status and the buttons sit on the same line. */}
+        </DialogTrigger>
+        {/* Use the same status row and action row as design approval. */}
         <div className={REVIEW_CARD_FOOTER_CLASSNAME}>
           <span
             className={cn(
@@ -432,5 +436,27 @@ const VideoCard = ({
         </div>
       </div>
     </li>
+    {canPreview && video && (
+      <DialogContent className="nodrag nowheel flex flex-col gap-3 p-4 [--dialog-phone-height:90dvh] sm:max-w-4xl sm:p-6">
+        <DialogHeader className="pr-8 text-left">
+          <DialogTitle>{target.productName}</DialogTitle>
+          <DialogDescription>
+            {target.designLabel} · {t("workflowEditor.groupVideos.version", { version: video.version })}
+          </DialogDescription>
+        </DialogHeader>
+        <div className="mx-auto w-full" style={{ maxWidth: `${65 * (video.width > 0 ? video.width : 1080) / (video.height > 0 ? video.height : 1920)}dvh` }}>
+          {video.previewUrl ? (
+            <VideoPreviewFrame width={video.width} height={video.height} maxHeightRem={40}>
+              <video key={video.id} src={video.previewUrl} poster={video.thumbnailUrl ?? undefined}
+                className="size-full object-contain" controls playsInline preload="metadata"
+                aria-label={t("workflowEditor.videoPreview.alt", { version: video.version })} />
+            </VideoPreviewFrame>
+          ) : (
+            <ComposedVideoPreview video={video} compact maxHeightRem={40} />
+          )}
+        </div>
+      </DialogContent>
+    )}
+    </Dialog>
   );
 };

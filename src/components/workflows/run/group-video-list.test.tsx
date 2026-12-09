@@ -3,9 +3,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { GroupVideoList } from "@/components/workflows/run/group-video-list";
 import { groupVideoState } from "@/hooks/queries/use-group-videos";
 import { useWorkflowStore } from "@/stores/workflow";
+import { useWorkflowRunViewStore } from "@/stores/workflow-run-view";
+import { buildWorkflowNode } from "@/test/factories";
 import type { PromoVideo, RunGroup, RunGroupTarget } from "@/types/video-workflow";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 const mocks = vi.hoisted(() => ({
@@ -36,10 +38,14 @@ vi.mock("@/hooks/mutations/use-run-group-actions", () => ({
 vi.mock("@/hooks/mutations/use-media-download", () => ({
   useMediaDownload: () => ({ mutate: mocks.download, isPending: false }),
 }));
+vi.mock("@/components/workflows/media/composed-video-preview", () => ({
+  ComposedVideoPreview: ({ video, maxHeightRem }: { video: PromoVideo; maxHeightRem: number }) =>
+    <div data-testid="composed-preview" data-video-id={video.id} data-max-height={maxHeightRem} />,
+}));
 vi.mock("@/api/video-workflow", () => ({
   listRunVideos: mocks.listRunVideos,
   getWorkflowRun: mocks.getWorkflowRun,
-  videoWorkflowKeys: { videos: (id: string | null) => ["workflow-videos", id] },
+  videoWorkflowKeys: { videos: (id: string | null) => ["workflow-videos", id], run: (id: string | null) => ["workflow-run", id] },
 }));
 
 const target = (index: number, runStatus: string, progress = 0, currentStep = "generate-video"): RunGroupTarget => ({
@@ -62,7 +68,8 @@ const withQuery = (node: React.ReactNode) =>
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.runId = null;
-  useWorkflowStore.setState({ workflowId: "wf" });
+  useWorkflowStore.setState({ workflowId: "wf", nodes: [], selectedNodeIds: [] });
+  useWorkflowRunViewStore.getState().resetForRun();
   mocks.listRunVideos.mockResolvedValue([{ id: "v", version: 2, thumbnailUrl: "/thumb.png", outputFormat: "square", reviewRevision: 4 } as PromoVideo]);
 });
 
@@ -136,6 +143,58 @@ describe("GroupVideoList", () => {
     withQuery(<GroupVideoList />);
 
     expect(screen.queryByRole("button", { name: "Review next" })).not.toBeInTheDocument();
+  });
+
+  it.each(["approved", "rejected"])("opens the clicked %s video's enlarged player and restores focus on close", async (approvalStatus) => {
+    mocks.group = group([target(0, "completed"), target(1, "completed")]);
+    mocks.listRunVideos.mockImplementation((id: string) => Promise.resolve([{
+      id: `video-${id}`, runId: id, version: 2, thumbnailUrl: "/thumb.png", previewUrl: `/${id}.mp4`,
+      width: 1080, height: 1920, approvalStatus, reviewRevision: 4,
+    } as PromoVideo]));
+    withQuery(<GroupVideoList />);
+    const card = await screen.findByRole("button", { name: /Tee 2.*Version 2/ });
+    await userEvent.click(card);
+
+    const dialog = screen.getByRole("dialog", { name: "Tee 2" });
+    const player = dialog.querySelector("video")!;
+    expect(player).toHaveAttribute("src", "/run-1.mp4");
+    expect(player).toHaveAttribute("controls");
+    expect(player).toHaveAttribute("playsinline");
+    expect(within(dialog).getByText("Design 1 · Version 2")).toBeInTheDocument();
+    expect(mocks.selectRun).toHaveBeenCalledWith("run-1");
+
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(card).toHaveFocus();
+    expect(player).not.toBeInTheDocument();
+  });
+
+  it("opens the composed preview when the video has scenes but no MP4 yet", async () => {
+    mocks.group = group([target(0, "waiting_for_review")]);
+    mocks.listRunVideos.mockResolvedValue([{
+      id: "composed-video", runId: "run-0", version: 3, width: 1920, height: 1080,
+      mode: "standard", template: "product_showcase", reviewRevision: 1, status: "ready",
+      previewUrl: null, thumbnailUrl: null, qa: {}, scenes: [], outputFormat: "landscape", aspectRatio: "16:9",
+      preview: { storyboard: { template: "product_showcase", templateVersion: 2, durationSeconds: 3,
+        outputDurationFrames: 90, productType: "tshirt", fingerprint: "composed", outputFormat: "landscape",
+        width: 1920, height: 1080, aspectRatio: "16:9", scenes: [] }, sources: {}, clips: {} }, approvalStatus: "pending",
+    } satisfies PromoVideo]);
+    withQuery(<GroupVideoList />);
+    await userEvent.click(await screen.findByRole("button", { name: /Tee 1.*Version 3/ }));
+
+    const dialog = screen.getByRole("dialog", { name: "Tee 1" });
+    expect(within(dialog).getByTestId("composed-preview")).toHaveAttribute("data-video-id", "composed-video");
+    expect(within(dialog).getByTestId("composed-preview")).toHaveAttribute("data-max-height", "40");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Close" }));
+    expect(screen.queryByTestId("composed-preview")).not.toBeInTheDocument();
+  });
+
+  it("keeps a queued card selectable without opening a video preview", async () => {
+    mocks.group = group([target(0, "queued")]);
+    withQuery(<GroupVideoList />);
+    await userEvent.click(screen.getByRole("button", { name: /Tee 1.*Design 1/ }));
+    expect(mocks.selectRun).toHaveBeenCalledWith("run-0");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 });
 
@@ -240,6 +299,49 @@ describe("GroupVideoList approval", () => {
     await userEvent.click(goOn);
 
     expect(mocks.continueReview).toHaveBeenCalledWith({ groupId: "group", expectedRevision: 1 }, expect.anything());
+  });
+
+  it("closes review and resumes camera follow only after Continue succeeds", async () => {
+    decided("approved");
+    mocks.group = group([target(0, "waiting_for_review")]);
+    useWorkflowStore.setState({
+      nodes: [buildWorkflowNode({ id: "review", data: { type: "review-video", label: "Review", config: {}, status: "waiting_for_review" } })],
+      selectedNodeIds: ["review"],
+    });
+    useWorkflowRunViewStore.setState({ followPaused: true, panelsRevealed: true });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    client.setQueryData(["workflow-run", "run-0"], {});
+    render(<QueryClientProvider client={client}><GroupVideoList /></QueryClientProvider>);
+    const goOn = screen.getByRole("button", { name: "Continue" });
+    await vi.waitFor(() => expect(goOn).toBeEnabled());
+    await userEvent.click(goOn);
+
+    expect(useWorkflowStore.getState().selectedNodeIds).toEqual(["review"]);
+    expect(useWorkflowRunViewStore.getState()).toMatchObject({ followPaused: true, panelsRevealed: true });
+    act(() => mocks.continueReview.mock.calls[0]![1].onSuccess());
+
+    expect(useWorkflowStore.getState().selectedNodeIds).toEqual([]);
+    expect(useWorkflowRunViewStore.getState()).toMatchObject({ followPaused: false, panelsRevealed: false });
+    expect(client.getQueryState(["workflow-run", "run-0"])?.isInvalidated).toBe(true);
+  });
+
+  it("keeps another panel open if selection changes before Continue succeeds", async () => {
+    decided("approved");
+    mocks.group = group([target(0, "waiting_for_review")]);
+    useWorkflowStore.setState({
+      nodes: [buildWorkflowNode({ id: "review", data: { type: "review-video", label: "Review", config: {}, status: "waiting_for_review" } })],
+      selectedNodeIds: ["review"],
+    });
+    useWorkflowRunViewStore.setState({ followPaused: true, panelsRevealed: true });
+    withQuery(<GroupVideoList />);
+    const goOn = screen.getByRole("button", { name: "Continue" });
+    await vi.waitFor(() => expect(goOn).toBeEnabled());
+    await userEvent.click(goOn);
+    act(() => useWorkflowStore.getState().selectNode("other"));
+    act(() => mocks.continueReview.mock.calls[0]![1].onSuccess());
+
+    expect(useWorkflowStore.getState().selectedNodeIds).toEqual(["other"]);
+    expect(useWorkflowRunViewStore.getState()).toMatchObject({ followPaused: true, panelsRevealed: true });
   });
 
   it("holds Continue until every video is decided", () => {

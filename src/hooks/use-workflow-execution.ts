@@ -217,9 +217,11 @@ export const useWorkflowExecution = (activeWorkflowId: string | null, isEditorRe
     videoRunId: video.runId,
   });
   useEffect(() => {
+    // Loading the graph resets the editor state, including isRunning, even if the run loaded first.
+    if (!isEditorReady) return;
     setRunning(isRunning);
     if (isRunning) useRunSimulationStore.getState().clearImages();
-  }, [isRunning, setRunning]);
+  }, [isEditorReady, isRunning, setRunning]);
 
   // An automatic Mockup Approval approves the mock-ups on the server: their cards read them again when the run moves
   // on (prepared, started, finished), not on every change, since each read signs their image links anew. The same when

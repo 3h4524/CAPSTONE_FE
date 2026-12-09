@@ -5,11 +5,14 @@ import type * as MockupTemplatesApi from "@/api/mockup-templates";
 import { BatchSelect } from "@/components/workflows/config-panel/fields/batch-select";
 import { useWorkflowStore } from "@/stores/workflow";
 import { renderWithQuery } from "@/test/render-with-query";
+import type { Product } from "@/types/batches";
 import { fireEvent, waitFor } from "@testing-library/react";
 
 const mocks = vi.hoisted(() => ({
   products: {} as Record<string, { id: string; productType: string; status: string }[]>,
   toast: vi.fn(),
+  reset: vi.fn(),
+  displayProducts: undefined as Product[] | undefined,
 }));
 
 vi.mock("@/hooks/queries/use-batches", () => ({
@@ -23,7 +26,8 @@ vi.mock("@/hooks/queries/use-batches", () => ({
     refetch: vi.fn(),
   }),
 }));
-vi.mock("@/hooks/queries/use-batch-products", () => ({ useBatchProducts: () => ({ data: undefined }) }));
+vi.mock("@/hooks/queries/use-batch-products", () => ({ useBatchProducts: () => ({ data: mocks.displayProducts }) }));
+vi.mock("@/hooks/mutations/use-reset-batch-products", () => ({ useResetBatchProducts: () => ({ mutate: mocks.reset, isPending: false }) }));
 vi.mock("@/api/batches", async (original) => ({
   ...(await original<typeof BatchesApi>()),
   listBatchProducts: (batchId: string) => Promise.resolve(mocks.products[batchId] ?? []),
@@ -74,6 +78,8 @@ describe("BatchSelect", () => {
       shirts: [{ id: "p2", productType: "tshirt", status: "pending" }],
     };
     mocks.toast.mockReset();
+    mocks.reset.mockReset();
+    mocks.displayProducts = undefined;
     useWorkflowStore.setState({
       nodes: [
         node("input", "product-input", { batchId: "mugs" }),
@@ -94,6 +100,19 @@ describe("BatchSelect", () => {
     await waitFor(() => expect(applyMockupConfig()?.mockupTemplateIds).toEqual(["tee"]));
     expect(applyMockupConfig()?.templateColors).toEqual({ "magic-mug": ["#ffffff"], tee: ["#fafafa"] });
     expect(mocks.toast).toHaveBeenCalledWith("info", expect.stringMatching(/match this batch/));
+  });
+
+  it("prepares all failed products in the selected batch without resetting pending products", () => {
+    mocks.displayProducts = [
+      { id: "failed-1", name: "First", status: "failed", productType: "mug" },
+      { id: "failed-2", name: "Second", status: "failed", productType: "mug" },
+      { id: "pending", name: "Waiting", status: "pending", productType: "mug" },
+    ] as Product[];
+    const { getByRole } = renderSelect();
+
+    fireEvent.click(getByRole("button", { name: "Prepare all 2 failed products" }));
+
+    expect(mocks.reset).toHaveBeenCalledWith({ batchId: "mugs", productIds: ["failed-1", "failed-2"] });
   });
 
   it("leaves templates that already fit the batch as they are", async () => {

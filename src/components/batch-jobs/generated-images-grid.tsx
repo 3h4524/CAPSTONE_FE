@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { type ReactNode,useState } from "react";
 import Image from "next/image";
 import { CircleAlert, RefreshCw } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -25,6 +25,9 @@ type GeneratedImagesGridProps = {
   onRegenerate?: (product: BatchJobProductResult) => void;
   /** True while the job is still generating, when no product can be generated again yet. */
   regenerateDisabled?: boolean;
+  errorAction?: (product: BatchJobProductResult) => ReactNode;
+  /** Show a shared failure once when multiple products have the same reason. */
+  groupRepeatedErrors?: boolean;
 };
 
 // A product whose designs are being made right now, the first time or again.
@@ -44,19 +47,39 @@ export const GeneratedImagesGrid = ({
   columnsClassName = "grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4",
   onRegenerate,
   regenerateDisabled = false,
+  errorAction,
+  groupRepeatedErrors = false,
 }: GeneratedImagesGridProps) => {
   const { t } = useTranslation("common");
   const [viewing, setViewing] = useState<number | null>(null);
   const shown = products.filter(shownInResults);
   const gallery = designLightboxImages(shown.filter((product) => product.images.length > 0));
+  const failures = new Map<string, BatchJobProductResult[]>();
+  if (groupRepeatedErrors) {
+    for (const product of shown) {
+      if (product.status !== "failed" || product.images.length > 0 || !product.errorMessage) continue;
+      failures.set(product.errorMessage, [...(failures.get(product.errorMessage) ?? []), product]);
+    }
+  }
+  const sharedFailures = [...failures.entries()].filter(([, affected]) => affected.length > 1);
+  const sharedMessages = new Set(sharedFailures.map(([message]) => message));
 
   return (
     <div className="space-y-6">
+      {sharedFailures.map(([message, affected]) => (
+        <div key={message} role="alert" className="flex items-start gap-2 rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-xs leading-relaxed text-rose-900 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300">
+          <CircleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+          <div className="space-y-2"><p>{message}</p>{errorAction?.(affected[0])}</div>
+        </div>
+      ))}
       {shown.map((product) => (
         <div key={product.id}>
           <div className="mb-3 flex items-center gap-2">
             <h4 className="text-ink-900 min-w-0 truncate text-sm font-medium">{product.productName}</h4>
             {product.productType && <Badge variant="outline" className="border-ink-200 bg-ink-50 text-ink-700">{productTypeLabel(product.productType)}</Badge>}
+            {product.errorMessage && sharedMessages.has(product.errorMessage) && product.status === "failed" && product.images.length === 0 && (
+              <Badge variant="outline">{t("workflowEditor.nodeStatuses.failed")}</Badge>
+            )}
             {onRegenerate &&
               (IN_PROGRESS_STATUSES.includes(product.status) ? (
                 <span className="text-muted-foreground ml-auto shrink-0 text-xs">{t("batchJobs.images.generatingNew")}</span>
@@ -75,8 +98,8 @@ export const GeneratedImagesGrid = ({
               ))}
           </div>
           {/* Why the product has no designs, or how many of them the provider blocked; not while it is being made again. */}
-          {product.errorMessage && !IN_PROGRESS_STATUSES.includes(product.status) && (
-            <p
+          {product.errorMessage && !IN_PROGRESS_STATUSES.includes(product.status) && !(product.status === "failed" && product.images.length === 0 && sharedMessages.has(product.errorMessage)) && (
+            <div
               role={product.images.length === 0 ? "alert" : undefined}
               className={cn(
                 "mb-3 flex items-start gap-2 rounded-md border px-3 py-2 text-xs leading-relaxed",
@@ -86,8 +109,8 @@ export const GeneratedImagesGrid = ({
               )}
             >
               <CircleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
-              <span>{product.errorMessage}</span>
-            </p>
+              <div className="space-y-2"><p>{product.errorMessage}</p>{errorAction?.(product)}</div>
+            </div>
           )}
           {product.images.length > 0 && (
             <div className={cn("grid", columnsClassName)}>

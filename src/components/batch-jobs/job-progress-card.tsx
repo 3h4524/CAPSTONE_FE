@@ -67,7 +67,7 @@ export const JobProgressCard = ({ job, bare = false }: JobProgressCardProps) => 
       </div>
       {canRetry && (
         <div className="flex flex-wrap items-center gap-3 rounded-lg border border-dashed p-3">
-          <Button size="sm" disabled={retry.isPending} onClick={() => void retry.mutateAsync(job.id).catch(() => undefined)}>
+          <Button size="sm" disabled={retry.isPending} onClick={() => void retry.mutateAsync({ batchJobId: job.id }).catch(() => undefined)}>
             {retry.isPending ? t("batchJobs.progress.retrying") : t("batchJobs.progress.retry", { count: job.counters.failed })}
           </Button>
           <p className="text-muted-foreground text-xs">{t("batchJobs.progress.retryHint")}</p>

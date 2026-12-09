@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 
 import type { PlanAiAction, PlanAiFeatureKind, PlanAiStatus } from "@/types/plan-ai-review";
 import { cn } from "@/utils/cn";
+import { formatVnd } from "@/utils/format-currency";
 
 // The same palette as the rest of Plan Insights: teal goes well, amber needs a look, coral goes badly.
 export const STATUS_STYLE: Record<PlanAiStatus, { chip: string; selected: string; ring: string; score: string; stroke: string }> = {
@@ -123,12 +124,26 @@ export function Section({
 
 // Figures in the AI's sentences: counts, percentages and amounts.
 const FIGURE = /(\d[\d.,]*\d%?|\d%?)/g;
+const VND_AMOUNT = /(\d[\d,.]*)\s*VND\b/gi;
+
+/** AI review text stores monetary figures in VND; render those figures in the selected locale. */
+function localizeAiCurrency(text: string, language: string): string {
+  return text.replace(VND_AMOUNT, (match, raw: string) => {
+    const normalized = raw.includes(",")
+      ? raw.replace(/,/g, "")
+      : raw.replace(/\.(?=\d{3}(?:\.|$))/g, "");
+    const amount = Number(normalized);
+    return Number.isFinite(amount) ? formatVnd(amount, language) : match;
+  });
+}
 
 /** A sentence with its figures in bold, so it can be skimmed for the numbers. */
 export function Figures({ text, className = "font-semibold text-ink-900" }: { text: string; className?: string }) {
+  const { i18n } = useTranslation("common");
+  const localizedText = localizeAiCurrency(text, i18n.language);
   return (
     <>
-      {text.split(FIGURE).map((part, index) =>
+      {localizedText.split(FIGURE).map((part, index) =>
         index % 2 === 1 ? (
           <strong key={index} className={cn("tabular-nums", className)}>
             {part}

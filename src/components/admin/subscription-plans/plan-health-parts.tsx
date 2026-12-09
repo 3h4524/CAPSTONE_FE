@@ -124,19 +124,54 @@ export function Section({
 
 // Figures in the AI's sentences: counts, percentages and amounts.
 const FIGURE = /(\d[\d.,]*\d%?|\d%?)/g;
-// Keep separators and decimal digits explicit so the expression cannot backtrack over an
-// unbounded mixed-separator run (Sonar S8787).
-const VND_AMOUNT = /(\d{1,3}(?:,\d{3})+|\d{1,3}(?:\.\d{3})+|\d+)(?:\.\d{1,2})?\s{0,1}VND\b/gi;
+
+function isAmountCharacter(character: string): boolean {
+  return (character >= "0" && character <= "9") || character === "," || character === ".";
+}
+
+function isWhitespace(character: string): boolean {
+  return character.trim() === "";
+}
+
+function normalizeAmount(raw: string): string {
+  if (raw.includes(",")) return raw.replaceAll(",", "");
+
+  const dotParts = raw.split(".");
+  if (dotParts.length === 1) return raw;
+
+  const decimalPart = dotParts[dotParts.length - 1];
+  if (decimalPart.length <= 2) {
+    return `${dotParts.slice(0, -1).join("")}.${decimalPart}`;
+  }
+
+  return dotParts.join("");
+}
 
 /** AI review text stores monetary figures in VND; render those figures in the selected locale. */
 function localizeAiCurrency(text: string, language: string): string {
-  return text.replace(VND_AMOUNT, (match, raw: string) => {
-    const normalized = raw.includes(",")
-      ? raw.replace(/,/g, "")
-      : raw.replace(/\.(?=\d{3}(?:\.|$))/g, "");
-    const amount = Number(normalized);
-    return Number.isFinite(amount) ? formatVnd(amount, language) : match;
-  });
+  const marker = /VND\b/gi;
+  let result = "";
+  let cursor = 0;
+  let match: RegExpExecArray | null;
+
+  while ((match = marker.exec(text)) !== null) {
+    const markerStart = match.index;
+    let numberEnd = markerStart;
+    while (numberEnd > 0 && isWhitespace(text[numberEnd - 1])) numberEnd -= 1;
+
+    let numberStart = numberEnd;
+    while (numberStart > 0 && isAmountCharacter(text[numberStart - 1])) numberStart -= 1;
+
+    const raw = text.slice(numberStart, numberEnd);
+    const amount = Number(normalizeAmount(raw));
+
+    if (raw && Number.isFinite(amount)) {
+      result += text.slice(cursor, numberStart) + formatVnd(amount, language);
+      cursor = markerStart + match[0].length;
+    }
+  }
+
+  return result + text.slice(cursor);
 }
 
 /** A sentence with its figures in bold, so it can be skimmed for the numbers. */

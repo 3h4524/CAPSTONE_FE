@@ -4,6 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AssistantPendingActionCard } from "@/components/commons/assistant/assistant-pending-action-card";
 import { showToast } from "@/helpers/toast";
 import { useAssistantStore } from "@/stores/assistant";
+import { useWorkflowStore } from "@/stores/workflow";
+import { useWorkflowCommandStore } from "@/stores/workflow-command";
+import { usePathname } from "@/test/__mocks__/next/navigation";
 import { server } from "@/test/mocks/server";
 import { renderWithQuery } from "@/test/render-with-query";
 import type { AssistantPendingAction } from "@/types/assistant";
@@ -34,6 +37,8 @@ const actionResult = (status: AssistantPendingAction["status"]) => ({
 describe("AssistantPendingActionCard", () => {
   beforeEach(() => {
     useAssistantStore.setState(useAssistantStore.getInitialState(), true);
+    useWorkflowStore.setState(useWorkflowStore.getInitialState(), true);
+    useWorkflowCommandStore.setState({ command: null, panelContinue: null });
     vi.mocked(showToast).mockClear();
   });
 
@@ -57,6 +62,51 @@ describe("AssistantPendingActionCard", () => {
 
     await waitFor(() => expect(useAssistantStore.getState().pendingActions["act-1"]?.status).toBe("executed"));
     expect(useAssistantStore.getState().messages.at(-1)?.content).toBe("Run workflow: Done");
+  });
+
+  it("continues the run right after a review is confirmed", async () => {
+    server.use(
+      http.post(`${baseUrl}/api/assistant/actions/act-1/confirm`, () => HttpResponse.json(actionResult("executed"))),
+      http.put(`${baseUrl}/api/assistant/messages/:messageId/client-actions/:actionId`, () => new HttpResponse(null, { status: 204 }))
+    );
+    useWorkflowStore.setState({ workflowId: "wf-1", nodes: [], edges: [] });
+    usePathname.mockReturnValue("/workflows");
+    useAssistantStore.setState({
+      messages: [
+        {
+          id: "m1",
+          key: "m1",
+          role: "assistant",
+          content: "",
+          citations: [],
+          choices: null,
+          choicesUsed: false,
+          clientActions: [
+            {
+              id: "c1",
+              kind: "continue_run",
+              payload: { workflowId: "wf-1", workflowName: "W", stage: "design_approval", label: "Continue to mock-ups", batchJobId: "b1", runGroupId: "g1", runId: "r1" },
+            },
+          ],
+          clientActionStates: {},
+          pendingActionIds: [],
+          tools: [],
+          error: null,
+          retryInSeconds: null,
+          isStreaming: false,
+          isStopped: false,
+          createdAt: "",
+        },
+      ],
+    });
+    renderWithQuery(<AssistantPendingActionCard action={action({ toolName: "review_designs" })} />);
+
+    await userEvent.click(screen.getByRole("button", { name: "Confirm" }));
+
+    await waitFor(() =>
+      expect(useWorkflowCommandStore.getState().command).toMatchObject({ id: "c1", workflowId: "wf-1", kind: "continue", stage: "design_approval", batchJobId: "b1" })
+    );
+    expect(useAssistantStore.getState().messages[0]?.clientActionStates["c1"]).toBe("applied");
   });
 
   it("cancels through the API", async () => {

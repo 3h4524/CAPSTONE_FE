@@ -53,29 +53,28 @@ describe("AssistantArrangeCard", () => {
     expect(screen.getByText("Only the positions of the nodes change.")).toBeInTheDocument();
   });
 
-  it("moves the nodes in connection order as one undoable step and brings them into view", async () => {
+  it("auto-applies the layout in connection order as one undoable step and brings the nodes into view", async () => {
     openWorkflow();
     render();
 
-    await userEvent.click(screen.getByRole("button", { name: "Apply layout" }));
-
+    await vi.waitFor(() => expect(useWorkflowStore.getState().past).toHaveLength(1));
     const state = useWorkflowStore.getState();
     const xs = ["a", "b", "c"].map((id) => state.nodes.find((node) => node.id === id)!.position.x);
     expect([...xs].sort((x, y) => x - y)).toEqual(xs);
     expect(state.isDirty).toBe(true);
-    expect(state.past).toHaveLength(1);
     expect(state.focusRequest?.nodeIds).toEqual(["a", "b", "c"]);
     expect(state.edges).toHaveLength(2);
+    expect(state.layoutDirection).toBe("horizontal");
     expect(useAssistantStore.getState().messages[0]?.clientActionStates["x1"]).toBe("applied");
     expect(showToast).toHaveBeenCalledWith("success", expect.stringContaining("save"));
   });
 
   it("can be undone in one step", async () => {
     openWorkflow();
-    render();
     const before = useWorkflowStore.getState().nodes.map((node) => node.position);
+    render();
 
-    await userEvent.click(screen.getByRole("button", { name: "Apply layout" }));
+    await vi.waitFor(() => expect(useWorkflowStore.getState().past).toHaveLength(1));
     useWorkflowStore.getState().undo();
 
     expect(useWorkflowStore.getState().nodes.map((node) => node.position)).toEqual(before);
@@ -89,7 +88,8 @@ describe("AssistantArrangeCard", () => {
   });
 
   it("dismisses the proposal", async () => {
-    openWorkflow();
+    useWorkflowStore.setState({ workflowId: "other", nodes: [], edges: [] });
+    usePathname.mockReturnValue("/workflows");
     render();
 
     await userEvent.click(screen.getByRole("button", { name: "Dismiss" }));

@@ -1,5 +1,6 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { useTranslation } from "react-i18next";
 
 import { AssistantChip } from "@/components/commons/assistant/assistant-chip";
@@ -15,7 +16,11 @@ import { useConfirmAssistantAction } from "@/hooks/mutations/use-confirm-assista
 import { useRejectAssistantAction } from "@/hooks/mutations/use-reject-assistant-action";
 import { useAssistantActionCountdown } from "@/hooks/use-assistant-action-countdown";
 import { useRefreshAssistantPendingActions } from "@/hooks/use-refresh-assistant-pending-actions";
+import { useSettleAssistantClientAction } from "@/hooks/use-settle-assistant-client-action";
 import { useAssistantStore } from "@/stores/assistant";
+import { useAssistantRunNudgeStore } from "@/stores/assistant-run-nudge";
+import { useWorkflowStore } from "@/stores/workflow";
+import { useWorkflowCommandStore } from "@/stores/workflow-command";
 import type { AssistantActionResult, AssistantPendingAction } from "@/types/assistant";
 
 
@@ -26,6 +31,11 @@ type AssistantPendingActionCardProps = {
 
 export const AssistantPendingActionCard = ({ action }: AssistantPendingActionCardProps) => {
   const { t } = useTranslation("common");
+  const pathname = usePathname();
+  const openWorkflowId = useWorkflowStore((state) => state.workflowId);
+  const requestCommand = useWorkflowCommandStore((state) => state.request);
+  const watchRun = useAssistantRunNudgeStore((state) => state.watch);
+  const settleClientAction = useSettleAssistantClientAction();
   const conversationId = useAssistantStore((state) => state.conversationId ?? state.selectedConversationId);
   const upsertPendingAction = useAssistantStore((state) => state.upsertPendingAction);
   const appendMessage = useAssistantStore((state) => state.appendMessage);
@@ -40,6 +50,27 @@ export const AssistantPendingActionCard = ({ action }: AssistantPendingActionCar
   const applyResult = (result: AssistantActionResult) => {
     upsertPendingAction(result.action);
     appendMessage(toAssistantUiMessage(result.message));
+  };
+
+  const continueRunIfReady = (executed: AssistantPendingAction) => {
+    if ((action.toolName !== "review_designs" && action.toolName !== "review_mockups") || executed.status !== "executed") return;
+    if (pathname !== "/workflows" || !openWorkflowId) return;
+    for (const message of [...useAssistantStore.getState().messages].reverse()) {
+      for (const candidate of message.clientActions) {
+        if (candidate.kind !== "continue_run" || candidate.payload.workflowId !== openWorkflowId) continue;
+        if ((message.clientActionStates[candidate.id] ?? "idle") !== "idle") continue;
+        const { stage, batchJobId, runGroupId, runId } = candidate.payload;
+        requestCommand({ id: candidate.id, workflowId: candidate.payload.workflowId, kind: "continue", stage, batchJobId, runGroupId, runId });
+        watchRun(candidate.payload.workflowId);
+        settleClientAction(message.id, candidate.id, "applied");
+        return;
+      }
+    }
+  };
+
+  const handleConfirmSuccess = (result: AssistantActionResult) => {
+    applyResult(result);
+    continueRunIfReady(result.action);
   };
 
   const handleError = (error: unknown) => {
@@ -66,7 +97,7 @@ export const AssistantPendingActionCard = ({ action }: AssistantPendingActionCar
               label={t("commons.popup.confirm")}
               variant="default"
               disabled={isBusy}
-              onClick={() => confirmAction(action.id, { onSuccess: applyResult, onError: handleError })}
+              onClick={() => confirmAction(action.id, { onSuccess: handleConfirmSuccess, onError: handleError })}
             />
             <AssistantChip
               label={t("commons.popup.cancel")}

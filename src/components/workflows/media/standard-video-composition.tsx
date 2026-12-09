@@ -8,6 +8,9 @@ import type { VideoStoryboard } from "@/types/video-workflow";
 import {
   getSceneFrame,
   getTransitionFrameStyle,
+  inWindow,
+  type SceneWindow,
+  sceneWindows,
   type StandardVideoScene,
   type StandardVideoSource,
   type VideoTransition,
@@ -27,13 +30,14 @@ const CLIP_PREMOUNT_FRAMES = 30;
 
 /**
  * An AI scene's clip, as the full video editor and the render draw it: muted, from the scene's trim, covering the frame at
- * its crop position. It stays on its last frame while the next scene's transition plays over it.
+ * its crop position. It shows its first frame while the transition into it starts before its own start (`leadFrames`), and
+ * stays on its last frame while the next scene's transition plays over it (`holdFrames`).
  */
-const PreviewAiClip = ({ src, scene, from, holdFrames }: { src: string; scene: VideoStoryboard["scenes"][number]; from: number; holdFrames: number }) => (
+const PreviewAiClip = ({ src, scene, from, leadFrames = 0, holdFrames }: { src: string; scene: VideoStoryboard["scenes"][number]; from: number; leadFrames?: number; holdFrames: number }) => (
   <Sequence
     from={from}
     durationInFrames={scene.durationFrames}
-    premountFor={CLIP_PREMOUNT_FRAMES}
+    premountFor={CLIP_PREMOUNT_FRAMES + leadFrames}
     postmountFor={holdFrames}
     styleWhilePremounted={{ opacity: 1 }}
     styleWhilePostmounted={{ opacity: 1 }}
@@ -144,9 +148,46 @@ export const StandardVideoPreview = ({
   let offset = 0;
   const fallbackOverlap = storyboard.transitionOverlapFrames ?? 0;
   const legacy = storyboard.outputDurationFrames == null;
+  // With an output timeline each transition is centred on its scene boundary, as the timeline editor and the render play it.
+  const windows = legacy ? null : sceneWindows(storyboard.scenes);
   return (
     <AbsoluteFill style={{ backgroundColor: "#111827" }}>
       {storyboard.scenes.map((scene, index) => {
+        const window = windows?.[index];
+        if (window) {
+          const clip = scene.generationStrategy === "ai_shot" ? clips?.[scene.sceneOrder] : undefined;
+          const premounted = clip !== undefined && frame < window.from;
+          if (frame < window.from - (clip ? CLIP_PREMOUNT_FRAMES : 0) || frame >= window.until) return null;
+          const source = sources[scene.mockupId];
+          if (!source) throw new Error("Missing storyboard preview source");
+          return (
+            <AbsoluteFill key={`${scene.sceneOrder}-${scene.mockupId}`} style={premounted ? { opacity: 0 } : undefined}>
+              <CenteredTransitionLayer
+                frame={frame}
+                window={window}
+                transitionIn={scene.transition}
+                transitionOut={storyboard.scenes[index + 1]?.transition ?? "none"}
+              >
+                <PreviewShot
+                  scene={scene}
+                  source={source}
+                  width={storyboard.width}
+                  height={storyboard.height}
+                  frame={Math.min(Math.max(0, frame - window.start), scene.durationFrames - 1)}
+                  clip={clip && (
+                    <PreviewAiClip
+                      src={clip}
+                      scene={scene}
+                      from={window.start}
+                      leadFrames={window.start - window.from}
+                      holdFrames={window.until - window.start - scene.durationFrames}
+                    />
+                  )}
+                />
+              </CenteredTransitionLayer>
+            </AbsoluteFill>
+          );
+        }
         const overlapFrames = scene.transitionFrames ?? fallbackOverlap;
         const from = legacy ? Math.max(0, offset - overlapFrames) : offset;
         offset = legacy ? from + scene.durationFrames : offset + scene.durationFrames;
@@ -251,6 +292,47 @@ const PreviewOverlays = ({ storyboard }: { storyboard: VideoStoryboard }) => {
   );
 };
 
+/** A scene of a video with an output timeline, styled by the transition into or out of it at this frame of the video. */
+const CenteredTransitionLayer = ({
+  children,
+  frame,
+  window,
+  transitionIn,
+  transitionOut,
+}: {
+  children: ReactNode;
+  frame: number;
+  window: SceneWindow;
+  transitionIn: VideoTransition;
+  transitionOut: VideoTransition;
+}) => {
+  let style = { opacity: 1, transform: "none", clipPath: "none", filter: "none", flashOpacity: 0 };
+  if (inWindow(window.transitionIn, frame)) {
+    style = getTransitionFrameStyle(transitionIn, frame - window.transitionIn.start, window.transitionIn.frames, "incoming");
+  } else if (inWindow(window.transitionOut, frame)) {
+    style = {
+      ...getTransitionFrameStyle(transitionOut, frame - window.transitionOut.start, window.transitionOut.frames, "outgoing"),
+      flashOpacity: 0,
+    };
+  }
+  return (
+    <AbsoluteFill
+      style={{
+        opacity: style.opacity,
+        transform: style.transform,
+        clipPath: style.clipPath as React.CSSProperties["clipPath"],
+        filter: style.filter,
+      }}
+    >
+      {children}
+      {style.flashOpacity > 0 && (
+        <AbsoluteFill style={{ backgroundColor: "white", opacity: style.flashOpacity }} />
+      )}
+    </AbsoluteFill>
+  );
+};
+
+/** A scene of a video planned before the output timeline, which overlaps the end of the scene before. */
 const TransitionLayer = ({
   children,
   frame,

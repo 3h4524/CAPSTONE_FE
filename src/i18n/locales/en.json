@@ -1950,6 +1950,13 @@
         "noAccount": "Don't have an account?",
         "signUp": "Sign up",
         "invalidCredentials": "Email or password is incorrect.",
+        "captchaRequired": "Enter the code shown in the image to continue signing in.",
+        "captchaInvalid": "The CAPTCHA code is incorrect or expired. Enter the new code.",
+        "captchaImage": "CAPTCHA image containing a six-character code",
+        "captchaAnswer": "CAPTCHA code",
+        "captchaPlaceholder": "Enter 6 characters",
+        "captchaRefresh": "New image",
+        "captchaRefreshFailed": "Unable to load a new CAPTCHA image. Please try again.",
         "failed": "Unable to sign in. Please try again."
       },
       "twoFactor": {
@@ -3721,12 +3728,6 @@
           "includeSeoScore": {
             "label": "SEO score",
             "description": "Score each listing from 0 to 100 with improvement tips."
-          }
-        },
-        "export-zip": {
-          "includeFinalVideo": {
-            "label": "Render the final video",
-            "description": "Turn off for a faster export: the ZIP then has the video of each scene only, without the final video."
           }
         }
       },

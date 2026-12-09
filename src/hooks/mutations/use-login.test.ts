@@ -92,7 +92,7 @@ describe("useLogin", () => {
     expect(routerPush).not.toHaveBeenCalled();
   });
 
-  it("suppresses the default error toast and surfaces the failure", async () => {
+  it("surfaces invalid credentials without retrying or showing a toast", async () => {
     const failingRequest = vi.fn(() =>
       HttpResponse.json({ message: "Email or password is incorrect." }, { status: 401 })
     );
@@ -107,7 +107,7 @@ describe("useLogin", () => {
     await waitFor(() => expect(result.current.isLoginError).toBe(true));
 
     expect(showToast).not.toHaveBeenCalled();
-    expect(failingRequest).toHaveBeenCalledTimes(2);
+    expect(failingRequest).toHaveBeenCalledTimes(1);
     expect(useAuthStore.getState().user).toBeNull();
   });
 

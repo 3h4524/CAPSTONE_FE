@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Film, Play } from "lucide-react";
+import { Film, Maximize2, Play } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import { videoWorkflowKeys } from "@/api/video-workflow";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { ComposedVideoPreview, FPS, REFRESH_LINKS_MS, toComposition } from "@/components/workflows/media/composed-video-preview";
 import { ExportScene, type SceneCompositionProps } from "@/components/workflows/media/video-composition";
 import { VideoPreviewFrame } from "@/components/workflows/media/video-preview-frame";
@@ -72,6 +73,8 @@ export const ScenePreviews = ({ video }: { video: PromoVideo }) => {
                   width={video.width}
                   height={video.height}
                   label={label}
+                  kind={kind}
+                  version={video.version}
                 />
               )}
             </div>
@@ -119,8 +122,8 @@ const FullVideo = ({ video }: { video: PromoVideo }) => {
 };
 
 /**
- * One scene, with nothing over it but a play button in the middle: no time, bar or other controls. The button starts
- * the scene and goes away while it plays; a click on the playing scene pauses it and brings the button back.
+ * One scene plays inline from its central button, or opens larger with playback controls. Opening the dialog pauses
+ * the inline player; closing it unmounts the larger player and returns focus to the expand button.
  */
 const ScenePlayer = ({
   props,
@@ -128,16 +131,22 @@ const ScenePlayer = ({
   width,
   height,
   label,
+  kind,
+  version,
 }: {
   props: SceneCompositionProps;
   durationFrames: number;
   width: number;
   height: number;
   label: string;
+  kind: string;
+  version: number;
 }) => {
   const { t } = useTranslation("common");
   const player = useRef<PlayerRef>(null);
   const [playing, setPlaying] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  const expandLabel = t("workflowEditor.runView.previewExpandScene", { scene: label });
 
   useEffect(() => {
     const current = player.current;
@@ -153,7 +162,10 @@ const ScenePlayer = ({
   }, []);
 
   return (
-    <>
+    <Dialog open={expanded} onOpenChange={(open) => {
+      if (open) player.current?.pause();
+      setExpanded(open);
+    }}>
       <Player
         ref={player}
         component={ExportScene}
@@ -180,6 +192,40 @@ const ScenePlayer = ({
           </span>
         </button>
       )}
-    </>
+      <DialogTrigger asChild>
+        <button type="button" aria-label={expandLabel} title={expandLabel}
+          onPointerDown={(event) => event.stopPropagation()}
+          onClick={(event) => event.stopPropagation()}
+          className="focus-visible:ring-wf-accent absolute top-1.5 right-1.5 z-10 grid size-8 place-items-center rounded-md bg-black/65 text-white shadow-sm transition-colors hover:bg-black/85 focus-visible:ring-2 focus-visible:outline-none motion-reduce:transition-none">
+          <Maximize2 className="size-3.5" aria-hidden="true" />
+        </button>
+      </DialogTrigger>
+      <DialogContent className="nodrag nowheel flex flex-col gap-3 p-4 [--dialog-phone-height:90dvh] sm:max-w-4xl sm:p-6">
+        <DialogHeader className="pr-8 text-left">
+          <DialogTitle>{label}</DialogTitle>
+          <DialogDescription>
+            {t("workflowEditor.runView.previewVideoVersion", { version })} · {kind} · {width}×{height}px
+          </DialogDescription>
+        </DialogHeader>
+        <div className="flex min-h-0 items-center justify-center overflow-hidden rounded-lg bg-black">
+          <div role="region" aria-label={expandLabel} className="w-full"
+            style={{ aspectRatio: `${width} / ${height}`, maxWidth: `${65 * width / height}dvh` }}>
+            <Player
+              component={ExportScene}
+              inputProps={props}
+              durationInFrames={Math.max(1, durationFrames)}
+              compositionWidth={width}
+              compositionHeight={height}
+              fps={FPS}
+              controls
+              autoPlay
+              loop
+              acknowledgeRemotionLicense
+              style={{ width: "100%", height: "100%" }}
+            />
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 };

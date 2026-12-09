@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import type * as VideoWorkflowApi from "@/api/video-workflow";
 import { RunGroupPanel } from "@/components/workflows/run/run-group-panel";
 import { useWorkflowStore } from "@/stores/workflow";
 import { buildMockupTemplate, buildWorkflowNode } from "@/test/factories";
@@ -17,6 +18,12 @@ const mocks = vi.hoisted(() => ({
   groupPending: false,
   review: vi.fn(),
   templates: [] as unknown[],
+  listAssets: vi.fn(),
+}));
+
+vi.mock("@/api/video-workflow", async (importOriginal) => ({
+  ...await importOriginal<typeof VideoWorkflowApi>(),
+  listMockupAssets: mocks.listAssets,
 }));
 
 vi.mock("@/hooks/queries/use-run-group", () => ({
@@ -215,6 +222,28 @@ const mockup = (id: string, approvalStatus: string) =>
     width: 100, height: 100, variantKey: "#FFFFFF", warnings: [], revision: 1,
   }) as unknown as MockupAsset;
 
+describe("RunGroupPanel bulk approval", () => {
+  it("approves pending current mockups and keeps rejected and unrelated assets unchanged", async () => {
+    vi.clearAllMocks();
+    mocks.group = group();
+    mocks.group.targets[0] = { ...mocks.group.targets[0]!, approvedCount: 1, pendingCount: 1, mockupCount: 3 };
+    mocks.assets = [mockup("pending", "pending"), mockup("approved", "approved"), mockup("rejected", "rejected"),
+      { ...mockup("old", "pending"), outdated: true },
+      { ...mockup("scene", "pending"), role: "VideoScene" },
+      { ...mockup("another-design", "pending"), artworkGroupKey: "another" }];
+    mocks.listAssets.mockResolvedValue(mocks.assets);
+    mocks.review.mockResolvedValue({});
+    showCanvas(standard);
+    render(<RunGroupPanel />);
+
+    await userEvent.click(screen.getByRole("button", { name: "Approve all remaining (1)" }));
+
+    await waitFor(() => expect(mocks.review).toHaveBeenCalledExactlyOnceWith({ id: "pending", revision: 1, approved: true }));
+    expect(mocks.confirm).not.toHaveBeenCalled();
+    expect(mocks.reviewDesign).not.toHaveBeenCalled();
+  });
+});
+
 describe("RunGroupPanel: reviewing a product", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -276,6 +305,25 @@ describe("RunGroupPanel: reviewing a product", () => {
       approved: true,
       leftOut: ["black-front", "black-back"],
     });
+  });
+
+  it("respects colors left out when approving all remaining mockups", async () => {
+    hoodie("pending");
+    mocks.group!.targets[0] = { ...mocks.group!.targets[0]!, approvedCount: 0, pendingCount: 4, mockupCount: 4 };
+    mocks.listAssets.mockResolvedValue(mocks.assets);
+    mocks.review.mockResolvedValue({});
+    render(<RunGroupPanel />);
+    const strip = screen.getByRole("list", { name: "Mock-ups of June Rose Tee" });
+    await userEvent.click(within(strip).getByRole("tab", { name: "Show in Black" }));
+    await userEvent.click(within(strip).getByRole("checkbox", { name: "Sell in Black" }));
+
+    await userEvent.click(screen.getByRole("button", { name: "Approve all remaining (4)" }));
+
+    await waitFor(() => expect(mocks.review).toHaveBeenCalledTimes(4));
+    for (const id of ["white-front", "white-back"])
+      expect(mocks.review).toHaveBeenCalledWith({ id, revision: 1, approved: true });
+    for (const id of ["black-front", "black-back"])
+      expect(mocks.review).toHaveBeenCalledWith({ id, revision: 1, approved: false });
   });
 
   it("approves every color and side of the product and its model photo at once, leaving a rejected photo rejected", async () => {

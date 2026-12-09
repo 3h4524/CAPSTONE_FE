@@ -1,11 +1,12 @@
 "use client";
 
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { AlertTriangle, Check, ExternalLink, Film, Loader2, Pencil, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import { runGroupKeys } from "@/api/run-groups";
+import { listMockupAssets } from "@/api/video-workflow";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { PanelNotice } from "@/components/workflows/config-panel/layout/panel-notice";
@@ -21,6 +22,7 @@ import {
   type ProductMockupColor,
   ScrollStrip,
 } from "@/components/workflows/run/mockup-strip";
+import { REVIEW_PRODUCT_CLASSNAME, ReviewActionBar } from "@/components/workflows/run/review-ui";
 import { getErrorMessage } from "@/helpers/error-message";
 import { templateSidesIndex } from "@/helpers/mockup-sides";
 import { withViewTemplates } from "@/helpers/mockup-template";
@@ -259,6 +261,37 @@ const ChooseDesigns = ({ group }: { group: RunGroup }) => {
   const { mutate: cancel, isPending: isCancelling } = useCancelRunGroup();
   const { selectRun } = useWorkflowRuntime();
   const withVideo = useWithVideo();
+  const [isApproving, setIsApproving] = useState(false);
+  const colorExclusions = useRef(new Map<string, string[]>());
+  const recordColorExclusions = useCallback((key: string, ids: string[]) => {
+    colorExclusions.current.set(key, ids);
+  }, []);
+  const { mutateAsync: reviewAsset } = useReviewMockupAsset();
+  const client = useAppQueryClient();
+  const counts = group.targets.reduce((sum, target) => ({
+    approved: sum.approved + target.approvedCount,
+    pending: sum.pending + target.pendingCount,
+    rejected: sum.rejected + Math.max(0, target.mockupCount - target.approvedCount - target.pendingCount),
+  }), { approved: 0, rejected: 0, pending: 0 });
+  const approveRemaining = async () => {
+    setIsApproving(true);
+    try {
+      for (const productId of new Set(group.targets.map((target) => target.productId))) {
+        const assets = await listMockupAssets(productId);
+        const targets = group.targets.filter((target) => target.productId === productId);
+        const excluded = new Set(targets.flatMap((target) => colorExclusions.current.get(target.key) ?? []));
+        const pending = new Map(targets.flatMap((target) => designMockups(assets, target))
+          .filter((asset) => asset.approvalStatus === "pending").map((asset) => [asset.id, asset]));
+        for (const asset of pending.values())
+          await reviewAsset({ id: asset.id, revision: asset.revision, approved: !excluded.has(asset.id) });
+      }
+    } catch (error) {
+      showWorkflowActionToast("error", getErrorMessage(error));
+    } finally {
+      await client.invalidateQueries({ queryKey: runGroupKeys.detail(group.id) });
+      setIsApproving(false);
+    }
+  };
   const sharedVideoConfig = useWorkflowStore(
     (state) => state.nodes.find((node) => node.data.type === "generate-video")?.data.config
   );
@@ -317,6 +350,7 @@ const ChooseDesigns = ({ group }: { group: RunGroup }) => {
     !tooMany &&
     !isDirty &&
     !isConfirming &&
+    !isApproving &&
     !isCancelling &&
     !waitingForPhotos &&
     !(group.preparing === true && automaticApproval);
@@ -347,6 +381,17 @@ const ChooseDesigns = ({ group }: { group: RunGroup }) => {
 
   return (
     <div className="space-y-3">
+      <ReviewActionBar counts={counts} onApproveRemaining={() => void approveRemaining()}
+        approving={isApproving} approveDisabled={isSyncing || isConfirming || isCancelling}
+        onContinue={start} continueDisabled={!canStart} continuing={isConfirming}
+        hint={withVideo
+          ? t("workflowEditor.runGroup.videosWillBeMade", { count: group.selectedCount })
+          : t("workflowEditor.runGroup.productsWillContinue", { count: group.selectedCount })}>
+        <Button type="button" variant="ghost" size="sm" disabled={isApproving || isConfirming || isCancelling}
+          onClick={() => cancel({ groupId: group.id, expectedRevision: group.revision })}>
+          {t("workflowEditor.runGroup.cancel")}
+        </Button>
+      </ReviewActionBar>
       <p className="text-muted-foreground text-xs leading-relaxed">
         {withVideo ? t("workflowEditor.runGroup.introVideo") : t("workflowEditor.runGroup.intro")}
       </p>
@@ -359,16 +404,17 @@ const ChooseDesigns = ({ group }: { group: RunGroup }) => {
           {t("workflowEditor.runGroup.syncing")}
         </p>
       )}
-      <div className="space-y-3">
+      <fieldset disabled={isApproving || isConfirming} className="min-w-0 space-y-3">
         {byProduct(group.targets).map((targets) => (
           <ProductSection
             key={targets[0].productId}
             group={group}
             targets={targets}
             showsModelPhoto={showsModelPhoto}
+            onExcludeColors={recordColorExclusions}
           />
         ))}
-      </div>
+      </fieldset>
       {warningCount > 0 && (
         <PanelNotice
           tone="warning"
@@ -442,27 +488,7 @@ const ChooseDesigns = ({ group }: { group: RunGroup }) => {
               : t("workflowEditor.runGroup.saveFirst")}
         </PanelNotice>
       )}
-      <div className="flex flex-wrap items-center gap-2 border-t pt-3">
-        <p className="mr-auto text-sm font-medium">
-          {withVideo
-            ? t("workflowEditor.runGroup.videosWillBeMade", { count: group.selectedCount })
-            : t("workflowEditor.runGroup.productsWillContinue", { count: group.selectedCount })}
-        </p>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          disabled={isCancelling || isConfirming}
-          onClick={() => cancel({ groupId: group.id, expectedRevision: group.revision })}
-        >
-          {t("workflowEditor.runGroup.cancel")}
-        </Button>
-        <Button type="button" size="sm" disabled={!canStart} onClick={start}>
-          {isConfirming
-            ? t("workflowEditor.runGroup.starting")
-            : t("workflowEditor.runGroup.continue")}
-        </Button>
-      </div>
+
     </div>
   );
 };
@@ -474,10 +500,12 @@ const ProductSection = ({
   group,
   targets,
   showsModelPhoto = false,
+  onExcludeColors,
 }: {
   group: RunGroup;
   targets: RunGroupTarget[];
   showsModelPhoto?: boolean;
+  onExcludeColors?: (key: string, ids: string[]) => void;
 }) => {
   const { t } = useTranslation("common");
   const printWithoutAi = usePrintWithoutAi();
@@ -499,7 +527,7 @@ const ProductSection = ({
 
   return (
     <section
-      className="bg-card overflow-hidden rounded-xl border shadow-[0_1px_3px_rgba(39,55,80,0.06)]"
+      className={REVIEW_PRODUCT_CLASSNAME}
       aria-label={targets[0].productName}
     >
       {!single && (
@@ -525,6 +553,7 @@ const ProductSection = ({
             isLoading={isPending}
             asProduct={single}
             withVideo={withVideo}
+            onExcludeColors={onExcludeColors}
           />
         ))}
       </ul>
@@ -586,6 +615,7 @@ const DesignRow = ({
   isLoading,
   asProduct = false,
   withVideo = true,
+  onExcludeColors,
 }: {
   target: RunGroupTarget;
   mockups: MockupAsset[];
@@ -595,6 +625,7 @@ const DesignRow = ({
   asProduct?: boolean;
   /** Off for a workflow without a video: an approved design goes on to the next steps instead. */
   withVideo?: boolean;
+  onExcludeColors?: (key: string, ids: string[]) => void;
 }) => {
   const { t } = useTranslation("common");
   const { mutateAsync: review } = useReviewMockupAsset();
@@ -642,6 +673,10 @@ const DesignRow = ({
       .filter((color) => isOff(card, color))
       .flatMap((color) => color.sides.map((side) => side.asset.id))
   );
+  useEffect(() => {
+    onExcludeColors?.(target.key, leftOut);
+    return () => onExcludeColors?.(target.key, []);
+  }, [onExcludeColors, target.key, leftOut]);
   const photoPending = target.modelPhoto === "pending";
 
   const reviewAll = async (approved: boolean) => {

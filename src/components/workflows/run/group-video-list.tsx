@@ -3,13 +3,17 @@
 import { useState } from "react";
 import Image from "next/image";
 import type { TFunction } from "i18next";
-import { AlertTriangle, ArrowRight, Check, Download, Loader2, X } from "lucide-react";
+import { AlertTriangle, ArrowRight, Check, Download, Play, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import { runGroupKeys } from "@/api/run-groups";
 import { getWorkflowRun, listRunVideos, videoWorkflowKeys } from "@/api/video-workflow";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { ComposedVideoPreview } from "@/components/workflows/media/composed-video-preview";
+import { VideoPreviewFrame } from "@/components/workflows/media/video-preview-frame";
 import { ScrollStrip } from "@/components/workflows/run/mockup-strip";
+import { REVIEW_CARD_CLASSNAME, REVIEW_CARD_FOOTER_CLASSNAME, ReviewActionBar, ReviewFilters } from "@/components/workflows/run/review-ui";
 import { getErrorMessage } from "@/helpers/error-message";
 import { showToast } from "@/helpers/toast";
 import { videoPosterUrl } from "@/helpers/video-poster";
@@ -27,47 +31,40 @@ import {
 } from "@/hooks/queries/use-group-videos";
 import { useAppQueryClient } from "@/hooks/use-query-client";
 import { useWorkflowRuntime } from "@/hooks/use-workflow-runtime";
+import { useWorkflowStore } from "@/stores/workflow";
+import { useWorkflowRunViewStore } from "@/stores/workflow-run-view";
 import { cn } from "@/utils/cn";
 
 type Filter = "all" | "review" | "approved" | "rejected";
 
 // The same palette as the cards of Mockup Approval: a decision still to make is slate, approved emerald, a failure rose;
 // a video being made takes the navy of the product.
-const STATE: Record<GroupVideoDecision, { labelKey: string; pill: string; bar: string }> = {
+const STATE: Record<GroupVideoDecision, { labelKey: string; pill: string }> = {
   review: {
     labelKey: "workflowEditor.groupVideos.states.review",
     pill: "bg-ink-100 text-ink-600",
-    bar: "bg-ink-400",
   },
   approved: {
     labelKey: "workflowEditor.groupVideos.states.approved",
     pill: "bg-emerald-100 text-emerald-700",
-    bar: "bg-emerald-500",
   },
   processing: {
     labelKey: "workflowEditor.groupVideos.states.processing",
     pill: "bg-primary/10 text-primary",
-    bar: "bg-primary",
   },
   queued: {
     labelKey: "workflowEditor.groupVideos.states.queued",
     pill: "bg-ink-100 text-ink-600",
-    bar: "bg-ink-300",
   },
   rejected: {
     labelKey: "workflowEditor.groupVideos.states.rejected",
     pill: "bg-rose-100 text-rose-700",
-    bar: "bg-rose-400",
   },
   stopped: {
     labelKey: "workflowEditor.groupVideos.states.stopped",
     pill: "bg-rose-100 text-rose-700",
-    bar: "bg-rose-500",
   },
 };
-/** The order the summary bar draws its parts in: settled work first, as it reads left to right. */
-const BAR_ORDER: GroupVideoDecision[] = ["approved", "rejected", "review", "processing", "queued", "stopped"];
-
 const stateLabel = (item: GroupVideo, state: GroupVideoDecision, t: TFunction) =>
   state === "processing"
     ? t("workflowEditor.groupVideos.renderingProgress", {
@@ -89,6 +86,8 @@ export const GroupVideoList = () => {
   const { group, videos } = useGroupVideos();
   const { runId, selectRun } = useWorkflowRuntime();
   const [filter, setFilter] = useState<Filter>("all");
+  const [isApproving, setIsApproving] = useState(false);
+  const { mutateAsync: approveVideo } = useWorkflowRunAction();
   const { mutate: continueReview, isPending: isContinuing } = useContinueRunGroupReview();
   const client = useAppQueryClient();
   if (videos.length === 0) return null;
@@ -108,7 +107,7 @@ export const GroupVideoList = () => {
   // Continue is offered while videos wait at Review Video, and goes once each is decided and none is still being made.
   const awaiting = videos.filter((item) => awaitsContinue(item.target)).length;
   const stillMaking = count("processing") + count("queued");
-  const canContinue = Boolean(group) && awaiting > 0 && toReview === 0 && stillMaking === 0 && !isContinuing;
+  const canContinue = Boolean(group) && awaiting > 0 && toReview === 0 && stillMaking === 0 && !isContinuing && !isApproving;
   const continueHint =
     stillMaking > 0
       ? t("workflowEditor.groupVideos.continueAfterRender")
@@ -124,11 +123,48 @@ export const GroupVideoList = () => {
       {
         onSuccess: () => {
           showToast("success", t("workflowEditor.groupVideos.continued"));
-          for (const item of videos)
-            if (item.target.runId) void client.invalidateQueries({ queryKey: videoWorkflowKeys.videos(item.target.runId) });
+          const state = useWorkflowStore.getState();
+          if (state.workflowId === group.workflowId && state.nodes.some(node =>
+            node.data.type === "review-video" && state.selectedNodeIds.includes(node.id)
+          )) {
+            state.clearSelection();
+            useWorkflowRunViewStore.getState().resetForRun();
+          }
+          // Read the resumed steps now so the camera can follow export without waiting for a hub event or poll.
+          for (const id of new Set(videos.map(item => item.target.runId).filter(Boolean))) {
+            void client.invalidateQueries({ queryKey: videoWorkflowKeys.run(id) });
+            void client.invalidateQueries({ queryKey: videoWorkflowKeys.videos(id) });
+          }
         },
       }
     );
+
+  const approveRemaining = async () => {
+    setIsApproving(true);
+    try {
+      // Read revisions again immediately before each decision; an older list cannot approve an edited version.
+      for (const item of videos.filter((entry) => groupVideoDecision(entry) === "review")) {
+        if (!item.target.runId || !item.video) continue;
+        const [run, currentVideos] = await Promise.all([getWorkflowRun(item.target.runId), listRunVideos(item.target.runId)]);
+        const current = currentVideos.find((entry) => entry.id === item.video!.id);
+        const candidate = run.nodes.find((node) => node.nodeType === "review-video")?.output.videoId;
+        if (run.status !== "waiting_for_review" || candidate !== item.video.id || !current) {
+          showToast("warning", t("workflowEditor.groupVideos.noLongerWaiting"));
+          continue;
+        }
+        if (current.approvalStatus === "approved" || current.approvalStatus === "rejected") continue;
+        await approveVideo({ runId: run.id, expectedRevision: run.revision, action: "approve_video", videoId: current.id, reviewRevision: current.reviewRevision });
+      }
+    } catch (error) {
+      showToast("error", getErrorMessage(error));
+    } finally {
+      await Promise.all([
+        ...videos.filter((item) => item.target.runId).map((item) => client.invalidateQueries({ queryKey: videoWorkflowKeys.videos(item.target.runId!) })),
+        ...(group ? [client.invalidateQueries({ queryKey: runGroupKeys.detail(group.id) })] : []),
+      ]);
+      setIsApproving(false);
+    }
+  };
 
   const filters: { value: Filter; label: string; count: number }[] = [
     { value: "all", label: t("workflowEditor.groupVideos.filterAll"), count: videos.length },
@@ -138,123 +174,74 @@ export const GroupVideoList = () => {
   ];
 
   return (
-    <section
-      className="bg-card overflow-hidden rounded-xl border"
-      aria-labelledby="group-videos-title"
-    >
-      <header className="space-y-3 p-4 pb-3">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <h3 id="group-videos-title" className="text-base font-semibold">
-              {t("workflowEditor.groupVideos.title")}
-            </h3>
-            <p className="text-muted-foreground mt-0.5 text-xs tabular-nums">
-              {t("workflowEditor.groupVideos.approvedOf", { approved, total: videos.length })}
-              {rejected > 0 &&
-                ` · ${t("workflowEditor.groupVideos.rejectedCount", { count: rejected })}`}
-              {toReview > 0 &&
-                ` · ${t("workflowEditor.groupVideos.waitingForYou", { count: toReview })}`}
-            </p>
+    <>
+      <ReviewActionBar
+        counts={{ approved, rejected: rejected + count("stopped"), pending: toReview }}
+        onApproveRemaining={() => void approveRemaining()} approving={isApproving}
+        approveDisabled={videos.some((item) => groupVideoDecision(item) === "review" && !item.video)}
+        onContinue={goOn} continueDisabled={!canContinue} continuing={isContinuing}
+        hint={continueHint}
+      />
+      <fieldset disabled={isApproving || isContinuing} className="bg-card min-w-0 rounded-xl border" aria-labelledby="group-videos-title">
+        <header className="space-y-3 p-4 pb-3">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <h3 id="group-videos-title" className="text-base font-semibold">
+                {t("workflowEditor.groupVideos.title")}
+              </h3>
+              <p className="text-muted-foreground mt-0.5 text-xs tabular-nums">
+                {t("workflowEditor.groupVideos.approvedOf", { approved, total: videos.length })}
+                {rejected > 0 &&
+                  ` · ${t("workflowEditor.groupVideos.rejectedCount", { count: rejected })}`}
+                {toReview > 0 &&
+                  ` · ${t("workflowEditor.groupVideos.waitingForYou", { count: toReview })}`}
+              </p>
+            </div>
+            {nextToReview && (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="h-8 shrink-0 gap-1.5 text-xs hover:translate-y-0"
+                onClick={() => selectRun(nextToReview.target.runId!)}
+              >
+                {t("workflowEditor.groupVideos.reviewNext")}
+                <ArrowRight className="size-3.5" aria-hidden="true" />
+              </Button>
+            )}
           </div>
-          {nextToReview && (
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              className="h-8 shrink-0 gap-1.5 text-xs hover:translate-y-0"
-              onClick={() => selectRun(nextToReview.target.runId!)}
-            >
-              {t("workflowEditor.groupVideos.reviewNext")}
-              <ArrowRight className="size-3.5" aria-hidden="true" />
-            </Button>
-          )}
-        </div>
-        {awaiting > 0 && (
-          <div className="bg-muted/60 flex items-center justify-between gap-3 rounded-lg px-3 py-2">
-            <p className="text-muted-foreground text-xs leading-relaxed">{continueHint}</p>
-            <Button
-              type="button"
-              size="sm"
-              className="h-8 shrink-0 gap-1.5 text-xs hover:translate-y-0"
-              disabled={!canContinue}
-              onClick={goOn}
-            >
-              {isContinuing && (
-                <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" aria-hidden="true" />
-              )}
-              {t("workflowEditor.groupVideos.continue")}
-            </Button>
+          <ReviewFilters options={filters} value={filter} onChange={setFilter} label={t("workflowEditor.groupVideos.showVideos")} />
+        </header>
+        {shown.length === 0 ? (
+          <p className="text-muted-foreground border-t px-4 py-6 text-center text-xs">
+            {filter === "review"
+              ? t("workflowEditor.groupVideos.nothingWaiting")
+              : filter === "rejected"
+                ? t("workflowEditor.groupVideos.noneRejected")
+                : t("workflowEditor.groupVideos.noneApproved")}
+          </p>
+        ) : (
+          <div className="border-t pt-3">
+            <ScrollStrip label={t("workflowEditor.groupVideos.stripLabel")} itemCount={shown.length}>
+              {shown.map((item) => (
+                <VideoCard
+                  key={item.target.key}
+                  item={item}
+                  groupId={group?.id ?? null}
+                  active={item.target.runId === runId}
+                  onOpen={() => selectRun(item.target.runId!)}
+                />
+              ))}
+            </ScrollStrip>
           </div>
         )}
-        {/* One part per state, as wide as its share: the review at a glance. Described in words just above. */}
-        <div className="bg-muted flex h-1.5 gap-px overflow-hidden rounded-full" aria-hidden="true">
-          {BAR_ORDER.map((state) =>
-            count(state) > 0 ? (
-              <span
-                key={state}
-                className={cn(
-                  "h-full transition-[width] duration-500 motion-reduce:transition-none",
-                  STATE[state].bar
-                )}
-                style={{ width: `${(count(state) / videos.length) * 100}%` }}
-              />
-            ) : null
-          )}
-        </div>
-        <div
-          className="flex gap-1"
-          role="group"
-          aria-label={t("workflowEditor.groupVideos.showVideos")}
-        >
-          {filters.map((option) => (
-            <button
-              key={option.value}
-              type="button"
-              aria-pressed={filter === option.value}
-              onClick={() => setFilter(option.value)}
-              className={cn(
-                "h-7 rounded-full px-2.5 text-xs font-medium transition-colors motion-reduce:transition-none",
-                "focus-visible:ring-ring/50 focus-visible:ring-[3px] focus-visible:outline-none",
-                filter === option.value
-                  ? "bg-foreground text-background"
-                  : "text-muted-foreground hover:bg-muted hover:text-foreground"
-              )}
-            >
-              {option.label}
-              <span className="ml-1 tabular-nums opacity-70">{option.count}</span>
-            </button>
-          ))}
-        </div>
-      </header>
-      {shown.length === 0 ? (
-        <p className="text-muted-foreground border-t px-4 py-6 text-center text-xs">
-          {filter === "review"
-            ? t("workflowEditor.groupVideos.nothingWaiting")
-            : filter === "rejected"
-              ? t("workflowEditor.groupVideos.noneRejected")
-              : t("workflowEditor.groupVideos.noneApproved")}
-        </p>
-      ) : (
-        <div className="border-t pt-3">
-          <ScrollStrip label={t("workflowEditor.groupVideos.stripLabel")} itemCount={shown.length}>
-            {shown.map((item) => (
-              <VideoCard
-                key={item.target.key}
-                item={item}
-                groupId={group?.id ?? null}
-                active={item.target.runId === runId}
-                onOpen={() => selectRun(item.target.runId!)}
-              />
-            ))}
-          </ScrollStrip>
-        </div>
-      )}
-    </section>
+      </fieldset>
+    </>
   );
 };
 
 // One video as a card of the strip, laid out like a mock-up card of Mockup Approval: the picture, who it is, then its
-// status with approve / reject. The picture and name open that video's run; the open one is outlined in the primary
+// status with approve / reject. The picture and name open that video's run and its enlarged preview; the open one is outlined in the primary
 // colour. Approving or rejecting here is what the review panel's buttons do, for a video that waits for a decision.
 const VideoCard = ({
   item,
@@ -273,10 +260,12 @@ const VideoCard = ({
   const { mutate: act } = useWorkflowRunAction();
   const { mutate: download, isPending: isDownloading } = useMediaDownload();
   const [isDeciding, setIsDeciding] = useState(false);
+  const [previewOpen, setPreviewOpen] = useState(false);
   const state = groupVideoDecision(item);
   const label = stateLabel(item, state, t);
   const progress = Math.max(0, Math.min(100, Math.round(generateProgressOf(target))));
   const made = state === "review" || state === "approved" || state === "rejected";
+  const canPreview = made && Boolean(video?.previewUrl || video?.preview);
   const thumbnail = made ? videoPosterUrl(video) : null;
   const approved = state === "approved";
   const rejected = state === "rejected";
@@ -324,15 +313,17 @@ const VideoCard = ({
   };
 
   return (
+    <Dialog open={previewOpen} onOpenChange={value => setPreviewOpen(value && canPreview)}>
     <li className="w-44 shrink-0 snap-start">
       <div
         className={cn(
-          "bg-card flex h-full flex-col overflow-hidden rounded-lg border transition-[border-color,box-shadow] duration-200 motion-reduce:transition-none",
+          REVIEW_CARD_CLASSNAME,
           state === "approved" && "border-emerald-300",
           (state === "stopped" || rejected) && "border-rose-300",
           active && "border-primary ring-primary ring-1"
         )}
       >
+        <DialogTrigger asChild>
         <button
           type="button"
           onClick={onOpen}
@@ -366,6 +357,13 @@ const VideoCard = ({
                 )}
               </>
             )}
+          {canPreview && (
+            <span aria-hidden="true" className="pointer-events-none absolute inset-0 grid place-items-center">
+              <span className="grid size-9 place-items-center rounded-full bg-black/65 text-white shadow-sm">
+                <Play className="size-4 fill-current" />
+              </span>
+            </span>
+          )}
           </span>
           <span className="block min-w-0 p-2 pb-0">
             <span className="block truncate text-xs font-medium" title={target.productName}>
@@ -378,8 +376,9 @@ const VideoCard = ({
             </span>
           </span>
         </button>
-        {/* Below the picture on every card, so the status and the buttons sit on the same line. */}
-        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 p-2">
+        </DialogTrigger>
+        {/* Use the same status row and action row as design approval. */}
+        <div className={REVIEW_CARD_FOOTER_CLASSNAME}>
           <span
             className={cn(
               "rounded-full px-2 py-0.5 text-[11px] font-medium whitespace-nowrap tabular-nums",
@@ -437,5 +436,27 @@ const VideoCard = ({
         </div>
       </div>
     </li>
+    {canPreview && video && (
+      <DialogContent className="nodrag nowheel flex flex-col gap-3 p-4 [--dialog-phone-height:90dvh] sm:max-w-4xl sm:p-6">
+        <DialogHeader className="pr-8 text-left">
+          <DialogTitle>{target.productName}</DialogTitle>
+          <DialogDescription>
+            {target.designLabel} · {t("workflowEditor.groupVideos.version", { version: video.version })}
+          </DialogDescription>
+        </DialogHeader>
+        <div className="mx-auto w-full" style={{ maxWidth: `${65 * (video.width > 0 ? video.width : 1080) / (video.height > 0 ? video.height : 1920)}dvh` }}>
+          {video.previewUrl ? (
+            <VideoPreviewFrame width={video.width} height={video.height} maxHeightRem={40}>
+              <video key={video.id} src={video.previewUrl} poster={video.thumbnailUrl ?? undefined}
+                className="size-full object-contain" controls playsInline preload="metadata"
+                aria-label={t("workflowEditor.videoPreview.alt", { version: video.version })} />
+            </VideoPreviewFrame>
+          ) : (
+            <ComposedVideoPreview video={video} compact maxHeightRem={40} />
+          )}
+        </div>
+      </DialogContent>
+    )}
+    </Dialog>
   );
 };

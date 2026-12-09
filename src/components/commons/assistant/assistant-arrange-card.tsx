@@ -32,6 +32,11 @@ export const AssistantArrangeCard = ({ messageId, actionId, payload, state }: As
   const settleClientAction = useSettleAssistantClientAction();
   const isStreaming = useAssistantStore((store) => store.streamingMessageId !== null);
   const canApply = pathname === "/workflows" && workflowId === payload.workflowId && !isStreaming;
+  const hasPendingPatch = useAssistantStore((store) => {
+    const message = store.messages.find((item) => item.id === messageId);
+    return message?.clientActions.some((action) => action.kind === "edit_workflow_canvas" && (message.clientActionStates[action.id] ?? "idle") === "idle") ?? false;
+  });
+  const canAutoApply = state === "idle" && canApply && !hasPendingPatch;
   const autoAppliedRef = useRef(false);
 
   const settle = useCallback(
@@ -49,10 +54,10 @@ export const AssistantArrangeCard = ({ messageId, actionId, payload, state }: As
   }, [applyGraphPatch, payload, setLayoutDirection, settle, t]);
 
   useEffect(() => {
-    if (state !== "idle" || !canApply || autoAppliedRef.current) return;
+    if (!canAutoApply || autoAppliedRef.current) return;
     autoAppliedRef.current = true;
     apply();
-  }, [state, canApply, apply]);
+  }, [canAutoApply, apply]);
 
   return (
     <Card className="gap-0 rounded-xl py-3 shadow-none">

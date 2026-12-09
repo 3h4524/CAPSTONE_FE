@@ -58,7 +58,44 @@ const groupIntoLayers = (nodes: WorkflowNode[], edges: WorkflowEdge[]): Workflow
     const layer = layerOf.get(node.id) ?? 0;
     grouped[layer] = [...(grouped[layer] ?? []), node];
   });
-  return [...grouped.filter((group) => group !== undefined), ...loose.map((node) => [node])];
+  const connectedLayers = orderConnectedLayers(grouped.filter((group) => group !== undefined), edges);
+  return [...connectedLayers, ...loose.map((node) => [node])];
+};
+
+const barycentreOf = (ids: string[], layer: WorkflowNode[]): number | null => {
+  const indexes = ids.map((id) => layer.findIndex((node) => node.id === id)).filter((index) => index >= 0);
+  return indexes.length > 0 ? indexes.reduce((total, index) => total + index, 0) / indexes.length : null;
+};
+
+const orderConnectedLayers = (layers: WorkflowNode[][], edges: WorkflowEdge[]): WorkflowNode[][] => {
+  if (layers.length < 2) return layers;
+  const ids = new Set(layers.flatMap((layer) => layer.map((node) => node.id)));
+  const parents = new Map<string, string[]>([...ids].map((id) => [id, []]));
+  const children = new Map<string, string[]>([...ids].map((id) => [id, []]));
+  edges.forEach((edge) => {
+    if (ids.has(edge.source) && ids.has(edge.target) && edge.source !== edge.target) {
+      parents.get(edge.target)?.push(edge.source);
+      children.get(edge.source)?.push(edge.target);
+    }
+  });
+  const ordered = layers.map((layer) => [...layer]);
+  for (let sweep = 0; sweep < 3; sweep++) {
+    for (let layerIndex = 1; layerIndex < ordered.length; layerIndex++) {
+      const previous = ordered[layerIndex - 1] ?? [];
+      ordered[layerIndex] = ordered[layerIndex]!
+        .map((node, index) => ({ node, index, key: barycentreOf(parents.get(node.id) ?? [], previous) ?? index }))
+        .sort((a, b) => a.key - b.key || a.index - b.index)
+        .map((item) => item.node);
+    }
+    for (let layerIndex = ordered.length - 2; layerIndex >= 0; layerIndex--) {
+      const next = ordered[layerIndex + 1] ?? [];
+      ordered[layerIndex] = ordered[layerIndex]!
+        .map((node, index) => ({ node, index, key: barycentreOf(children.get(node.id) ?? [], next) ?? index }))
+        .sort((a, b) => a.key - b.key || a.index - b.index)
+        .map((item) => item.node);
+    }
+  }
+  return ordered;
 };
 
 const layoutByLayers = (layers: WorkflowNode[][], gap: { x: number; y: number }, horizontal: boolean): Placed[] => {
@@ -86,7 +123,8 @@ const layoutByLayers = (layers: WorkflowNode[][], gap: { x: number; y: number },
 const layoutGrid = (layers: WorkflowNode[][], gap: { x: number; y: number }, perRow: number): Placed[] => {
   const ordered = layers.flat();
   const columns = Math.max(1, perRow);
-  const rows = Array.from({ length: Math.ceil(ordered.length / columns) }, (_, row) => ordered.slice(row * columns, (row + 1) * columns));
+  const chunks = Array.from({ length: Math.ceil(ordered.length / columns) }, (_, row) => ordered.slice(row * columns, (row + 1) * columns));
+  const rows = chunks.map((row, rowIndex) => (rowIndex % 2 === 1 ? [...row].reverse() : row));
   const columnWidths = Array.from({ length: columns }, (_, column) =>
     Math.max(0, ...rows.map((row) => (row[column] ? sizeOf(row[column]).width : 0)))
   );
@@ -122,6 +160,26 @@ export const arrangeNodes = (
     const target = positions.get(node.id);
     return target ? { ...node, position: { x: Math.round(anchorX + target.x), y: Math.round(anchorY + target.y) } } : node;
   });
+};
+
+export const inferLayoutDirection = (nodes: WorkflowNode[], edges: WorkflowEdge[]): "horizontal" | "vertical" => {
+  const byId = new Map(nodes.map((node) => [node.id, node]));
+  const centreOf = (node: WorkflowNode) => {
+    const size = sizeOf(node);
+    return { x: node.position.x + size.width / 2, y: node.position.y + size.height / 2 };
+  };
+  let across = 0;
+  let down = 0;
+  edges.forEach((edge) => {
+    const source = byId.get(edge.source);
+    const target = byId.get(edge.target);
+    if (!source || !target || source.id === target.id) return;
+    const from = centreOf(source);
+    const to = centreOf(target);
+    across += Math.abs(to.x - from.x);
+    down += Math.abs(to.y - from.y);
+  });
+  return across > down ? "horizontal" : "vertical";
 };
 
 const LAYOUT_TEXT: Record<AssistantArrangeLayout, string> = {

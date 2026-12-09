@@ -4180,7 +4180,8 @@
         "stepNotFound": "Step not found",
         "stepsNotConnected": "Those steps are not connected",
         "noSettingsToUpdate": "No settings to update",
-        "renamingOff": "Renaming steps is turned off"
+        "renamingOff": "Renaming steps is turned off",
+        "positionMissing": "This move is missing its new position"
       },
       "runView": {
         "followRun": "Follow run",

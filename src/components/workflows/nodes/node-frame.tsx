@@ -44,6 +44,7 @@ type NodeFrameProps = {
 export const NodeFrame = ({ nodeId, data, selected, widthClassName, children }: NodeFrameProps) => {
   const { t } = useTranslation("common");
   const workflowIsRunning = useWorkflowStore((state) => state.isRunning);
+  const horizontalHandles = useWorkflowStore((state) => state.layoutDirection) === "horizontal";
   const effects = useRunEffects();
   const { status, progress, listingLive } = useNodeRunStatus(data);
   const showsPreview = useRunPreviewVisible(data);
@@ -118,20 +119,20 @@ export const NodeFrame = ({ nodeId, data, selected, widthClassName, children }: 
       {definition.hasInput && (
         <Handle
           type="target"
-          position={Position.Top}
+          position={horizontalHandles ? Position.Left : Position.Top}
           isConnectable={!workflowIsRunning}
           title={t("workflowEditor.nodeFrame.connectTo", { label: data.label })}
           aria-label={t("workflowEditor.nodeFrame.connectTo", { label: data.label })}
           className={cn(
             HANDLE_CLASS_NAME,
-            "top-0!",
+            horizontalHandles ? "left-0!" : "top-0!",
             "before:size-6! [@media(pointer:coarse)]:before:size-11!"
           )}
         >
           <span
             className={cn(
               HANDLE_ACTION_CLASS_NAME,
-              "-translate-y-6",
+              horizontalHandles ? "-translate-x-6" : "-translate-y-6",
               acceptsConnectionFrom === "source" && HANDLE_ACTION_ACCEPTING_CLASS_NAME
             )}
             aria-hidden="true"
@@ -190,7 +191,7 @@ export const NodeFrame = ({ nodeId, data, selected, widthClassName, children }: 
       {definition.hasOutput && (
         <Handle
           type="source"
-          position={Position.Bottom}
+          position={horizontalHandles ? Position.Right : Position.Bottom}
           isConnectable={!workflowIsRunning}
           title={t("workflowEditor.nodeFrame.connectFrom", { label: data.label })}
           aria-label={t("workflowEditor.nodeFrame.connectFrom", { label: data.label })}
@@ -199,7 +200,7 @@ export const NodeFrame = ({ nodeId, data, selected, widthClassName, children }: 
           <span
             className={cn(
               HANDLE_ACTION_CLASS_NAME,
-              "translate-y-6",
+              horizontalHandles ? "translate-x-6" : "translate-y-6",
               !workflowIsRunning && HANDLE_ACTION_REVEAL_CLASS_NAME,
               selected && !workflowIsRunning && "pointer-events-auto scale-100 opacity-100",
               connectionState === "source" &&

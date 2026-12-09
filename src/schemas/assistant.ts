@@ -30,7 +30,7 @@ const workflowNodeTypeSchema = z.enum([
 ]);
 
 const canvasOperationSchema = z.object({
-  op: z.enum(["add_node", "remove_node", "connect", "disconnect", "update_config", "rename_node"]),
+  op: z.enum(["add_node", "remove_node", "connect", "disconnect", "update_config", "move_node", "rename_node"]),
   ref: z.string().nullish(),
   type: workflowNodeTypeSchema.nullish(),
   label: z.string().nullish(),
@@ -39,6 +39,8 @@ const canvasOperationSchema = z.object({
   source: z.string().nullish(),
   target: z.string().nullish(),
   config: z.record(z.string(), z.unknown()).nullish(),
+  x: z.number().nullish(),
+  y: z.number().nullish(),
 });
 
 const canvasPatchPayloadSchema = z.object({

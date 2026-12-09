@@ -27,6 +27,7 @@ export const AssistantArrangeCard = ({ messageId, actionId, payload, state }: As
   const pathname = usePathname();
   const workflowId = useWorkflowStore((store) => store.workflowId);
   const applyGraphPatch = useWorkflowStore((store) => store.applyGraphPatch);
+  const setLayoutDirection = useWorkflowStore((store) => store.setLayoutDirection);
   const settleClientAction = useSettleAssistantClientAction();
   const isStreaming = useAssistantStore((store) => store.streamingMessageId !== null);
   const canApply = pathname === "/workflows" && workflowId === payload.workflowId && !isStreaming;
@@ -37,6 +38,7 @@ export const AssistantArrangeCard = ({ messageId, actionId, payload, state }: As
     const { nodes, edges } = useWorkflowStore.getState();
     const arranged = arrangeNodes(nodes, edges, payload);
     applyGraphPatch(arranged, edges, arranged.map((node) => node.id));
+    setLayoutDirection(payload.layout === "vertical" ? "vertical" : "horizontal");
     settle("applied");
     showToast("success", t("commons.assistant.cards.layoutUpdated"));
   };

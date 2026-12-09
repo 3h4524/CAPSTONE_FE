@@ -78,6 +78,20 @@ describe("applyCanvasPatch", () => {
     expect(result.edges).toEqual([]);
   });
 
+  it("moves a node to the given position", () => {
+    const result = patch([{ op: "move_node", nodeId: "b", x: 120, y: 240 }]);
+
+    expect(result.skipped).toEqual([]);
+    expect(result.nodes.find((node) => node.id === "b")?.position).toEqual({ x: 120, y: 240 });
+    expect(result.nodes.find((node) => node.id === "a")?.position).toEqual({ x: 100, y: 40 });
+    expect(describeCanvasOperation({ op: "move_node", nodeId: "b" }, [input, mockup])).toContain("Apply Mockup");
+  });
+
+  it("skips a move without coordinates or for a missing step", () => {
+    expect(patch([{ op: "move_node", nodeId: "b" }]).skipped).toHaveLength(1);
+    expect(patch([{ op: "move_node", nodeId: "zzz", x: 1, y: 2 }]).skipped).toHaveLength(1);
+  });
+
   it("disconnects two steps and skips a missing connection", () => {
     const first = patch([{ op: "disconnect", source: "a", target: "b" }]);
     const second = patch([{ op: "disconnect", source: "b", target: "a" }]);

@@ -124,7 +124,9 @@ export function Section({
 
 // Figures in the AI's sentences: counts, percentages and amounts.
 const FIGURE = /(\d[\d.,]*\d%?|\d%?)/g;
-const VND_AMOUNT = /(\d[\d,.]*)\s*VND\b/gi;
+// Keep separators and decimal digits explicit so the expression cannot backtrack over an
+// unbounded mixed-separator run (Sonar S8787).
+const VND_AMOUNT = /(\d{1,3}(?:,\d{3})+|\d{1,3}(?:\.\d{3})+|\d+)(?:\.\d{1,2})?\s{0,1}VND\b/gi;
 
 /** AI review text stores monetary figures in VND; render those figures in the selected locale. */
 function localizeAiCurrency(text: string, language: string): string {

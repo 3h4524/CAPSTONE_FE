@@ -1,5 +1,6 @@
 "use client";
 
+import { useCallback, useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import { useTranslation } from "react-i18next";
 
@@ -31,17 +32,32 @@ export const AssistantArrangeCard = ({ messageId, actionId, payload, state }: As
   const settleClientAction = useSettleAssistantClientAction();
   const isStreaming = useAssistantStore((store) => store.streamingMessageId !== null);
   const canApply = pathname === "/workflows" && workflowId === payload.workflowId && !isStreaming;
+  const hasPendingPatch = useAssistantStore((store) => {
+    const message = store.messages.find((item) => item.id === messageId);
+    return message?.clientActions.some((action) => action.kind === "edit_workflow_canvas" && (message.clientActionStates[action.id] ?? "idle") === "idle") ?? false;
+  });
+  const canAutoApply = state === "idle" && canApply && !hasPendingPatch;
+  const autoAppliedRef = useRef(false);
 
-  const settle = (next: AssistantClientActionDecision) => settleClientAction(messageId, actionId, next);
+  const settle = useCallback(
+    (next: AssistantClientActionDecision) => settleClientAction(messageId, actionId, next),
+    [messageId, actionId, settleClientAction]
+  );
 
-  const apply = () => {
+  const apply = useCallback(() => {
     const { nodes, edges } = useWorkflowStore.getState();
     const arranged = arrangeNodes(nodes, edges, payload);
     applyGraphPatch(arranged, edges, arranged.map((node) => node.id));
     setLayoutDirection(payload.layout === "vertical" ? "vertical" : "horizontal");
     settle("applied");
     showToast("success", t("commons.assistant.cards.layoutUpdated"));
-  };
+  }, [applyGraphPatch, payload, setLayoutDirection, settle, t]);
+
+  useEffect(() => {
+    if (!canAutoApply || autoAppliedRef.current) return;
+    autoAppliedRef.current = true;
+    apply();
+  }, [canAutoApply, apply]);
 
   return (
     <Card className="gap-0 rounded-xl py-3 shadow-none">

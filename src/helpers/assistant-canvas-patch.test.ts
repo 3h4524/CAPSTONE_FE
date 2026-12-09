@@ -78,6 +78,10 @@ describe("applyCanvasPatch", () => {
     expect(result.edges).toEqual([]);
   });
 
+  it("describes a removed step by the label carried on the operation when the step is gone", () => {
+    expect(describeCanvasOperation({ op: "remove_node", nodeId: "ghost", label: "Listing content" }, [])).toBe('Remove "Listing content"');
+  });
+
   it("moves a node to the given position", () => {
     const result = patch([{ op: "move_node", nodeId: "b", x: 120, y: 240 }]);
 

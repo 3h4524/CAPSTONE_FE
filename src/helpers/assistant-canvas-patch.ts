@@ -171,7 +171,7 @@ export const describeCanvasOperation = (
     case "add_node":
       return operation.after ? `Add "${name}" after "${known(operation.after)}"` : `Add "${name}"`;
     case "remove_node":
-      return `Remove "${known(operation.nodeId)}"`;
+      return `Remove "${operation.label ?? known(operation.nodeId)}"`;
     case "connect":
       return `Connect "${known(operation.source)}" → "${known(operation.target)}"`;
     case "disconnect":

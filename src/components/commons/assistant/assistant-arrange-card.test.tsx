@@ -10,7 +10,7 @@ import { buildWorkflowEdge, buildWorkflowNode } from "@/test/factories";
 import { server } from "@/test/mocks/server";
 import { renderWithQuery } from "@/test/render-with-query";
 import type { AssistantArrangePayload } from "@/types/assistant";
-import { screen } from "@testing-library/react";
+import { act, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 vi.mock("@/helpers/toast");
@@ -53,32 +53,72 @@ describe("AssistantArrangeCard", () => {
     expect(screen.getByText("Only the positions of the nodes change.")).toBeInTheDocument();
   });
 
-  it("moves the nodes in connection order as one undoable step and brings them into view", async () => {
+  it("auto-applies the layout in connection order as one undoable step and brings the nodes into view", async () => {
     openWorkflow();
     render();
 
-    await userEvent.click(screen.getByRole("button", { name: "Apply layout" }));
-
+    await vi.waitFor(() => expect(useWorkflowStore.getState().past).toHaveLength(1));
     const state = useWorkflowStore.getState();
     const xs = ["a", "b", "c"].map((id) => state.nodes.find((node) => node.id === id)!.position.x);
     expect([...xs].sort((x, y) => x - y)).toEqual(xs);
     expect(state.isDirty).toBe(true);
-    expect(state.past).toHaveLength(1);
     expect(state.focusRequest?.nodeIds).toEqual(["a", "b", "c"]);
     expect(state.edges).toHaveLength(2);
+    expect(state.layoutDirection).toBe("horizontal");
     expect(useAssistantStore.getState().messages[0]?.clientActionStates["x1"]).toBe("applied");
     expect(showToast).toHaveBeenCalledWith("success", expect.stringContaining("save"));
   });
 
   it("can be undone in one step", async () => {
     openWorkflow();
-    render();
     const before = useWorkflowStore.getState().nodes.map((node) => node.position);
+    render();
 
-    await userEvent.click(screen.getByRole("button", { name: "Apply layout" }));
+    await vi.waitFor(() => expect(useWorkflowStore.getState().past).toHaveLength(1));
     useWorkflowStore.getState().undo();
 
     expect(useWorkflowStore.getState().nodes.map((node) => node.position)).toEqual(before);
+  });
+
+  it("waits for a pending canvas patch in the same message before auto-applying", async () => {
+    openWorkflow();
+    useAssistantStore.setState({
+      messages: [
+        {
+          id: "m1",
+          key: "m1",
+          role: "assistant",
+          content: "",
+          citations: [],
+          choices: null,
+          choicesUsed: false,
+          clientActions: [
+            { id: "e1", kind: "edit_workflow_canvas", payload: { workflowId: "wf-1", operations: [{ op: "add_node", ref: "n1", type: "generate-listing" }], warnings: ["Missing approval step"] } },
+          ],
+          clientActionStates: {},
+          pendingActionIds: [],
+          tools: [],
+          error: null,
+          retryInSeconds: null,
+          isStreaming: false,
+          isStopped: false,
+          createdAt: "",
+        },
+      ],
+    });
+    const before = useWorkflowStore.getState().nodes.map((node) => node.position);
+    render();
+
+    expect(useWorkflowStore.getState().nodes.map((node) => node.position)).toEqual(before);
+    expect(useWorkflowStore.getState().past).toHaveLength(0);
+
+    act(() => {
+      useAssistantStore.setState((state) => ({
+        messages: state.messages.map((message) => (message.id === "m1" ? { ...message, clientActionStates: { e1: "applied" } } : message)),
+      }));
+    });
+
+    await vi.waitFor(() => expect(useWorkflowStore.getState().past).toHaveLength(1));
   });
 
   it("is disabled when another workflow is open and while streaming", () => {
@@ -89,7 +129,8 @@ describe("AssistantArrangeCard", () => {
   });
 
   it("dismisses the proposal", async () => {
-    openWorkflow();
+    useWorkflowStore.setState({ workflowId: "other", nodes: [], edges: [] });
+    usePathname.mockReturnValue("/workflows");
     render();
 
     await userEvent.click(screen.getByRole("button", { name: "Dismiss" }));

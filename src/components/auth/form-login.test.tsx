@@ -1,8 +1,9 @@
+import { type ComponentProps, type ReactNode, useImperativeHandle } from "react";
 import { http, HttpResponse } from "msw";
-import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { FormLogin } from "@/components/auth/form-login";
+import type { LoginCaptcha } from "@/components/auth/login-captcha";
 import { useAuthStore } from "@/stores/auth";
 import { routerPush } from "@/test/__mocks__/next/navigation";
 import { buildAuthenticatedUser } from "@/test/factories";
@@ -13,6 +14,16 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 vi.mock("@/helpers/toast");
+vi.mock("@/components/auth/login-captcha", () => ({
+  LoginCaptcha: ({ onTokenChange, ref }: ComponentProps<typeof LoginCaptcha>) => {
+    useImperativeHandle(ref, () => ({ reset: () => onTokenChange(null) }), [onTokenChange]);
+    return (
+      <button type="button" onClick={() => onTokenChange("captcha-token")}>
+        Verify CAPTCHA
+      </button>
+    );
+  },
+}));
 
 const LOGIN_URL = new URL("/api/auth/login", process.env.NEXT_PUBLIC_API_BASE_URL).toString();
 
@@ -92,31 +103,19 @@ describe("FormLogin", () => {
     expect(useAuthStore.getState().user).toBeNull();
   });
 
-  it("reveals the CAPTCHA image and clears the answer when the API sends a replacement", async () => {
+  it("reveals CAPTCHA when the API requires it and only submits each token once", async () => {
     const requests: unknown[] = [];
     const refresh = vi.fn(() => new HttpResponse(null, { status: 204 }));
     server.use(
       http.post(new URL("/api/auth/refresh", LOGIN_URL).toString(), refresh),
       http.post(LOGIN_URL, async ({ request }) => {
         requests.push(await request.json());
-        if (requests.length <= 3) {
+        if (requests.length <= 3 || requests.length === 5) {
           return HttpResponse.json({ code: "auth.invalid_credentials" }, { status: 401 });
-        }
-        if (requests.length === 5) {
-          return HttpResponse.json({
-            code: "auth.invalid_credentials",
-            errors: { captchaId: ["next-id"], captchaImage: ["TkVX"] },
-          }, { status: 401 });
-        }
-        if (requests.length === 6) {
-          return HttpResponse.json({
-            code: "auth.login_captcha_invalid",
-            errors: { captchaId: ["retry-id"], captchaImage: ["UkVUUlkg"] },
-          }, { status: 403 });
         }
         return HttpResponse.json({
           code: "auth.login_captcha_required",
-          errors: { captchaId: ["initial-id"], captchaImage: ["SU1BR0U="] },
+          errors: { captchaSiteKey: ["site-key"] },
         }, { status: 403 });
       })
     );
@@ -131,58 +130,21 @@ describe("FormLogin", () => {
         expect(requests).toHaveLength(attempt);
         expect(signInButton()).toBeEnabled();
       });
-      expect(screen.queryByRole("textbox", { name: "CAPTCHA code" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Verify CAPTCHA" })).not.toBeInTheDocument();
     }
     await user.click(signInButton());
-    const answer = await screen.findByRole("textbox", { name: "CAPTCHA code" });
-    expect(screen.getByRole("img", { name: /captcha image/i })).toBeInTheDocument();
-    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    const verifyCaptcha = await screen.findByRole("button", { name: "Verify CAPTCHA" });
+    expect(screen.getByRole("alert")).toHaveTextContent("Complete the CAPTCHA");
 
-    await user.type(answer, "Abc234");
+    await user.click(verifyCaptcha);
     await user.click(signInButton());
     expect(await screen.findByRole("alert")).toHaveTextContent("Email or password is incorrect.");
-    expect(requests[4]).toMatchObject({ captchaId: "initial-id", captchaAnswer: "Abc234" });
-    expect(answer).toHaveValue("");
+    expect(requests[4]).toMatchObject({ captchaToken: "captcha-token" });
 
     await user.click(signInButton());
-    await waitFor(() => expect(answer).toHaveAccessibleDescription("Enter the code shown in the image to continue signing in."));
-    expect(answer).toHaveFocus();
-    expect(requests).toHaveLength(5);
-
-    await user.type(answer, "Fake24");
-    await user.click(signInButton());
-    await waitFor(() => expect(answer).toHaveAccessibleDescription("The CAPTCHA code is incorrect or expired. Enter the new code."));
-    expect(answer).toHaveValue("");
-    expect(requests[5]).toMatchObject({ captchaId: "next-id", captchaAnswer: "Fake24" });
+    await waitFor(() => expect(requests).toHaveLength(6));
+    expect(requests[5]).not.toHaveProperty("captchaToken");
     expect(refresh).not.toHaveBeenCalled();
-  });
-
-  it("requests a new CAPTCHA image without submitting the password", async () => {
-    const login = vi.fn(() => HttpResponse.json({
-      code: "auth.login_captcha_required",
-      errors: { captchaId: ["initial-id"], captchaImage: ["SU1BR0U="] },
-    }, { status: 403 }));
-    const refreshCaptcha = vi.fn(() => HttpResponse.json({ id: "replacement-id", image: "TkVX" }));
-    server.use(
-      http.post(LOGIN_URL, login),
-      http.post(`${LOGIN_URL}/captcha`, refreshCaptcha)
-    );
-    const user = userEvent.setup();
-    renderFormLogin();
-    await user.type(emailInput(), "seller@apcs.test");
-    await user.type(passwordInput(), "Wrong1234");
-    await user.click(signInButton());
-    const answer = await screen.findByRole("textbox", { name: "CAPTCHA code" });
-    await user.type(answer, "Abc234");
-
-    await user.click(screen.getByRole("button", { name: "New image" }));
-
-    await waitFor(() =>
-      expect(screen.getByRole("img", { name: /captcha image/i })).toHaveAttribute("src", "data:image/png;base64,TkVX")
-    );
-    expect(answer).toHaveValue("");
-    expect(login).toHaveBeenCalledTimes(1);
-    expect(refreshCaptcha).toHaveBeenCalledTimes(1);
   });
 
   it("switches to the two-factor challenge when required", async () => {

@@ -1,74 +1,103 @@
 "use client";
 
-import Image from "next/image";
-import { RotateCw } from "lucide-react";
-import type { FieldError, UseFormRegisterReturn } from "react-hook-form";
+import { type Ref, useImperativeHandle, useRef, useState } from "react";
+import Script from "next/script";
 import { useTranslation } from "react-i18next";
 
 import { FormErrorText } from "@/components/commons/forms/form-error-text";
-import { Button } from "@/components/ui/button";
-import { FormLabel } from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
-import { cn } from "@/utils/cn";
 
-type LoginCaptchaProps = {
-  image: string;
-  registration: UseFormRegisterReturn;
-  error?: FieldError;
-  onRefresh: () => void;
-  isSubmitting: boolean;
-  isRefreshing: boolean;
+const RECAPTCHA_SCRIPT = "https://www.google.com/recaptcha/enterprise.js?render=explicit";
+
+type RecaptchaApi = {
+  ready: (callback: () => void) => void;
+  render: (container: HTMLElement, options: {
+    sitekey: string;
+    action: string;
+    size: "normal" | "compact";
+    callback: (token: string) => void;
+    "expired-callback": () => void;
+    "error-callback": () => void;
+  }) => number;
+  reset: (widgetId: number) => void;
 };
 
-export const LoginCaptcha = ({ image, registration, error, onRefresh, isSubmitting, isRefreshing }: LoginCaptchaProps) => {
+type CaptchaError = "captchaLoadFailed" | "captchaExpired";
+
+export type LoginCaptchaHandle = { reset: () => void };
+
+type LoginCaptchaProps = {
+  siteKey: string;
+  onTokenChange: (token: string | null) => void;
+  ref: Ref<LoginCaptchaHandle>;
+};
+
+const getRecaptcha = () =>
+  (window as Window & { grecaptcha?: { enterprise?: RecaptchaApi } }).grecaptcha?.enterprise;
+
+export const LoginCaptcha = ({ siteKey, onTokenChange, ref }: LoginCaptchaProps) => {
   const { t } = useTranslation("common");
-  const refreshLabel = t("auth.login.captchaRefresh");
+  const container = useRef<HTMLDivElement>(null);
+  const widget = useRef<number | null>(null);
+  const [error, setError] = useState<CaptchaError | null>(null);
+
+  useImperativeHandle(ref, () => ({
+    reset() {
+      if (widget.current !== null) getRecaptcha()?.reset(widget.current);
+      onTokenChange(null);
+      setError(null);
+    },
+  }), [onTokenChange]);
+
+  const showError = (message: CaptchaError) => {
+    onTokenChange(null);
+    setError(message);
+  };
+
+  const renderWidget = () => {
+    const api = getRecaptcha();
+    const element = container.current;
+    if (!api) {
+      showError("captchaLoadFailed");
+      return;
+    }
+
+    api.ready(() => {
+      if (!element || container.current !== element || widget.current !== null) return;
+
+      try {
+        widget.current = api.render(element, {
+          sitekey: siteKey,
+          action: "LOGIN",
+          size: (element.parentElement?.clientWidth ?? 0) < 304 ? "compact" : "normal",
+          callback: (token) => {
+            if (container.current !== element) return;
+            setError(null);
+            onTokenChange(token);
+          },
+          "expired-callback": () => {
+            if (container.current === element) showError("captchaExpired");
+          },
+          "error-callback": () => {
+            if (container.current === element) showError("captchaLoadFailed");
+          },
+        });
+      } catch {
+        showError("captchaLoadFailed");
+      }
+    });
+  };
 
   return (
-    <div className="bg-muted/25 space-y-2 rounded-lg p-3">
-      <FormLabel htmlFor="captcha-answer" required>
-        {t("auth.login.captchaAnswer")}
-      </FormLabel>
-      <div className="flex flex-wrap gap-2.5">
-        <div className="border-input flex h-12 w-full max-w-56 items-center rounded-md border bg-[#f4f6fa]">
-          <Image
-            src={`data:image/png;base64,${image}`}
-            alt={t("auth.login.captchaImage")}
-            width={226}
-            height={72}
-            unoptimized
-            className="h-full min-w-0 flex-1 rounded-l-md object-contain"
-          />
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            title={refreshLabel}
-            aria-label={refreshLabel}
-            aria-busy={isRefreshing}
-            disabled={isSubmitting || isRefreshing}
-            onClick={onRefresh}
-            className="border-input bg-background text-muted-foreground hover:text-foreground h-full w-11 shrink-0 rounded-l-none border-l hover:translate-y-0"
-          >
-            <RotateCw aria-hidden="true" className={cn(isRefreshing && "motion-safe:animate-spin")} />
-          </Button>
-        </div>
-        <Input
-          id="captcha-answer"
-          type="text"
-          placeholder={t("auth.login.captchaPlaceholder")}
-          autoComplete="off"
-          autoCapitalize="characters"
-          spellCheck={false}
-          maxLength={6}
-          aria-required="true"
-          aria-invalid={Boolean(error)}
-          aria-describedby={error ? "captcha-answer-error" : undefined}
-          className="bg-background h-12 flex-1 basis-40 font-mono tracking-widest shadow-none placeholder:font-sans placeholder:tracking-normal"
-          {...registration}
-        />
+    <div className="space-y-2">
+      <Script
+        src={RECAPTCHA_SCRIPT}
+        onReady={renderWidget}
+        onError={() => showError("captchaLoadFailed")}
+      />
+      <div className="flex justify-center">
+        <div ref={container} />
       </div>
-      <FormErrorText id="captcha-answer-error" message={error?.message} />
+      <FormErrorText message={error ? t(`auth.login.${error}`) : undefined} />
     </div>
   );
 };

@@ -4160,7 +4160,8 @@
         "stepNotFound": "Không tìm thấy bước",
         "stepsNotConnected": "Các bước này chưa được nối với nhau",
         "noSettingsToUpdate": "Không có cài đặt nào để cập nhật",
-        "renamingOff": "Đã tắt tính năng đổi tên bước"
+        "renamingOff": "Đã tắt tính năng đổi tên bước",
+        "positionMissing": "Lệnh di chuyển này thiếu vị trí mới"
       },
       "runView": {
         "followRun": "Theo dõi lần chạy",

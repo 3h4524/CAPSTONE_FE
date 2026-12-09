@@ -1,6 +1,7 @@
 import { create } from "zustand";
 
 import { DUPLICATE_NODE_OFFSET, HISTORY_GROUP_WINDOW_MS, HISTORY_LIMIT, NODE_MOVE_DIRTY_THRESHOLD } from "@/constants/workflow";
+import { inferLayoutDirection } from "@/helpers/assistant-canvas-layout";
 import { readWaypoints } from "@/helpers/edge-waypoints";
 import { duplicateWorkflowSelection, toWorkflowEdges, toWorkflowNodes, withUniqueLabels } from "@/helpers/workflow-graph";
 import type {
@@ -66,6 +67,8 @@ export type DesignScope = {
   baseConfig: WorkflowNodeConfig;
 };
 
+export type LayoutDirection = "vertical" | "horizontal";
+
 export type WorkflowEditorState = {
   workflowId: string | null;
   videoRunId: string | null;
@@ -83,6 +86,8 @@ export type WorkflowEditorState = {
   isDirty: boolean;
   isRunning: boolean;
   focusRequest: { nodeIds: string[]; token: number } | null;
+  layoutDirection: LayoutDirection;
+  setLayoutDirection: (direction: LayoutDirection) => void;
   clipboard: NodeClipboard | null;
   loadWorkflow: (workflow: WorkflowDetail) => void;
   onNodesChange: (changes: NodeChange<WorkflowNode>[]) => void;
@@ -159,6 +164,7 @@ const INITIAL_STATE = {
   isDirty: false,
   isRunning: false,
   focusRequest: null,
+  layoutDirection: "vertical" as LayoutDirection,
 };
 
 let dragSnapshot: HistorySnapshot | null = null;
@@ -259,6 +265,7 @@ export const useWorkflowStore = create<WorkflowEditorState>((set, get) => ({
       description: workflow.description,
       nodes,
       edges,
+      layoutDirection: inferLayoutDirection(nodes, edges),
       savedGraph: { nodes, edges },
     });
   },
@@ -644,6 +651,8 @@ export const useWorkflowStore = create<WorkflowEditorState>((set, get) => ({
     set((state) => (state.designScope ? { designScope: { ...state.designScope, sharedConfig: config } } : state)),
 
   setRunning: (isRunning) => set({ isRunning }),
+
+  setLayoutDirection: (layoutDirection) => set({ layoutDirection }),
 
   markSaved: (workflow) =>
     set((state) => {

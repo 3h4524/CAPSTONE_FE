@@ -118,6 +118,20 @@ export const applyCanvasPatch = (
           },
         };
       }
+      case "move_node": {
+        const nodeId = resolve(operation.nodeId);
+        if (!nodeId) return { reason: i18n.t("workflowEditor.canvasPatch.stepNotFound") };
+        if (typeof operation.x !== "number" || typeof operation.y !== "number" || !Number.isFinite(operation.x) || !Number.isFinite(operation.y)) {
+          return { reason: i18n.t("workflowEditor.canvasPatch.positionMissing") };
+        }
+        const { x, y } = operation;
+        return {
+          state: {
+            nodes: state.nodes.map((node) => (node.id === nodeId ? { ...node, position: { x, y } } : node)),
+            edges: state.edges,
+          },
+        };
+      }
       case "rename_node":
         return { reason: i18n.t("workflowEditor.canvasPatch.renamingOff") };
     }
@@ -164,6 +178,8 @@ export const describeCanvasOperation = (
       return `Disconnect "${known(operation.source)}" from "${known(operation.target)}"`;
     case "update_config":
       return `Change settings of "${known(operation.nodeId)}"`;
+    case "move_node":
+      return `Move "${known(operation.nodeId)}"`;
     case "rename_node":
       return `Rename "${known(operation.nodeId)}" to "${operation.label ?? ""}"`;
   }

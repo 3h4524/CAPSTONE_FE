@@ -17,7 +17,7 @@ export type AssistantChoiceOption = { label: string; value: string };
 
 export type AssistantChoices = { question: string | null; options: AssistantChoiceOption[]; allowFreeText: boolean };
 
-export type AssistantCanvasOperationKind = "add_node" | "remove_node" | "connect" | "disconnect" | "update_config" | "rename_node";
+export type AssistantCanvasOperationKind = "add_node" | "remove_node" | "connect" | "disconnect" | "update_config" | "move_node" | "rename_node";
 
 export type AssistantCanvasOperation = {
   op: AssistantCanvasOperationKind;
@@ -29,6 +29,8 @@ export type AssistantCanvasOperation = {
   source?: string | null;
   target?: string | null;
   config?: Record<string, unknown> | null;
+  x?: number | null;
+  y?: number | null;
 };
 
 export type AssistantCanvasPatchPayload = { workflowId: string; operations: AssistantCanvasOperation[]; warnings: string[] };

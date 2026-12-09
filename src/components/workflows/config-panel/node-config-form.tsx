@@ -38,6 +38,7 @@ import { VideoSourcesHeader } from "@/components/workflows/media/video-sources-h
 import { WORKFLOW_NODE_DEFINITIONS } from "@/constants/workflow";
 import { NODE_PANEL_SECTIONS } from "@/constants/workflow-panel";
 import { getVideoOutputFormat } from "@/helpers/video-output-formats";
+import { applyVideoTransition } from "@/helpers/video-transitions";
 import { readString } from "@/helpers/workflow-config";
 import { groupPanelFields } from "@/helpers/workflow-panel";
 import { hasVideoSteps, isVideoRunNode, runsPerDesign, showsInputProduct } from "@/helpers/workflow-run";
@@ -46,6 +47,7 @@ import { useNodeOverview } from "@/hooks/use-node-overview";
 import { workflowNodeConfigSchemas } from "@/schemas/workflow";
 import { useWorkflowStore } from "@/stores/workflow";
 import { useWorkflowContentIssuesStore } from "@/stores/workflow-content-issues";
+import type { GenerateVideoConfig } from "@/types/video-workflow";
 import type { WorkflowField, WorkflowNode, WorkflowNodeConfig, WorkflowNodeType } from "@/types/workflow";
 import { zodResolver } from "@hookform/resolvers/zod";
 
@@ -155,7 +157,12 @@ export const NodeConfigForm = ({ node, showHeader = true, showResults = true }: 
       const root = name.split(".")[0];
       const current = useWorkflowStore.getState().nodes.find((n) => n.id === node.id);
       if (root && current) {
-        updateNodeConfig(node.id, { ...current.data.config, [root]: values[root] });
+        let next = { ...current.data.config, [root]: values[root] };
+        if (current.data.type === "generate-video" && name === "standardOptions.transition") {
+          const videoConfig = next as GenerateVideoConfig;
+          next = applyVideoTransition(videoConfig, videoConfig.standardOptions.transition);
+        }
+        updateNodeConfig(node.id, next);
         if (root === "batchId" && current.data.config.batchId !== values.batchId)
           setValue("productId", "", { shouldDirty: true, shouldValidate: true });
       }

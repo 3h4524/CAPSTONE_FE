@@ -206,7 +206,7 @@ export const RunResultsPanel = ({ node }: { node: WorkflowNode }) => {
   return (
     <ScrollArea className="h-full [&>[data-radix-scroll-area-viewport]>div]:block!">
       <div className="@container space-y-6 p-5">
-        <JobProgressCard job={job} bare />
+        {!showsApproval && <JobProgressCard job={job} bare />}
         {showsApproval ? (
           <ApprovalReviewPanel job={job} />
         ) : showsMockups ? (

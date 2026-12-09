@@ -1,5 +1,6 @@
 "use client";
 
+import { ChevronDown } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import { StatusBadge } from "@/components/commons/data-display/status-badge";
@@ -29,15 +30,55 @@ type JobProgressCardProps = {
   job: BatchJobDetail;
   /** Renders without the card frame and with tighter counters, for a side panel. */
   bare?: boolean;
+  /** A short summary above review actions; counters and timing remain available by expanding it. */
+  compact?: boolean;
 };
 
 // SRS 3.4.10 Batch Job Dashboard: status, progress, counters and the retry for failed products.
-export const JobProgressCard = ({ job, bare = false }: JobProgressCardProps) => {
+export const JobProgressCard = ({ job, bare = false, compact = false }: JobProgressCardProps) => {
   const { t, i18n: i18next } = useTranslation("common");
   const statusClass = i18next.language.startsWith("en") ? "capitalize" : undefined;
   const retry = useRetryFailedBatchJob();
   const active = ACTIVE_STATUSES.includes(job.status);
   const canRetry = FINISHED_STATUSES.includes(job.status) && job.counters.failed > 0;
+
+  if (compact) return (
+    <div className="space-y-1.5" data-review-job-status>
+      <details className="group">
+        <summary className="focus-visible:ring-ring/50 flex cursor-pointer list-none items-center gap-2 rounded-sm outline-none focus-visible:ring-2 [&::-webkit-details-marker]:hidden">
+          <span className="min-w-0 flex-1 truncate text-xs font-semibold" title={job.batchName}>{job.batchName}</span>
+          <StatusBadge status={job.status} className={cn("shrink-0 px-2 py-0 text-[11px]", statusClass)}>
+            {jobStatusText(job.status)}
+          </StatusBadge>
+          <ChevronDown className="text-muted-foreground size-3.5 shrink-0 transition-transform group-open:rotate-180" aria-hidden="true" />
+        </summary>
+        <div className="space-y-2 pt-2">
+          <dl className="text-muted-foreground flex flex-wrap gap-x-3 gap-y-1 text-xs">
+            {(["pending", "processing", "completed", "failed"] as const).map((key) => (
+              <div key={key} className="flex items-center gap-1">
+                <dt>{t(`batchJobs.progress.${key}`)}</dt>
+                <dd className="text-foreground font-medium tabular-nums">{job.counters[key]}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className="text-muted-foreground text-[11px] leading-relaxed">
+            {t("batchJobs.progress.timeline", { started: formatTime(job.startedAt), finished: formatTime(job.completedAt), count: job.variationCount })} · {job.aspectRatio}
+          </p>
+        </div>
+      </details>
+      <div className="text-muted-foreground flex items-center justify-between gap-2 text-[11px] tabular-nums">
+        <span>{t("batchJobs.progress.processed", { processed: job.processedProducts, total: job.totalProducts })}</span>
+        <span>{Math.round(job.progressPercentage)}%</span>
+      </div>
+      <Progress value={job.progressPercentage} className="h-1" />
+      {canRetry && (
+        <Button type="button" variant="outline" size="sm" className="h-7 px-2 text-xs hover:translate-y-0"
+          disabled={retry.isPending} onClick={() => void retry.mutateAsync(job.id).catch(() => undefined)}>
+          {retry.isPending ? t("batchJobs.progress.retrying") : t("batchJobs.progress.retry", { count: job.counters.failed })}
+        </Button>
+      )}
+    </div>
+  );
 
   const body = (
     <div className={bare ? "space-y-4" : "space-y-5"}>

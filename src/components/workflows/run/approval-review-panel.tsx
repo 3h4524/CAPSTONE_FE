@@ -6,12 +6,17 @@ import { Check, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import { DesignTextCheckNote } from "@/components/batch-jobs/design-text-check-note";
+import { JobProgressCard } from "@/components/batch-jobs/job-progress-card";
 import { ImageLightbox } from "@/components/commons/data-display/image-lightbox";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { PanelNotice } from "@/components/workflows/config-panel/layout/panel-notice";
+import { ScrollStrip } from "@/components/workflows/run/mockup-strip";
+import { REVIEW_CARD_CLASSNAME, REVIEW_CARD_FOOTER_CLASSNAME, REVIEW_PRODUCT_CLASSNAME, ReviewActionBar } from "@/components/workflows/run/review-ui";
+import { getErrorMessage } from "@/helpers/error-message";
 import { designLightboxImages } from "@/helpers/lightbox-images";
 import { productTypeLabel } from "@/helpers/mockup-template";
+import { showWorkflowActionToast } from "@/helpers/toast";
 import {
   countApprovals,
   DESIGNS_READY_STATUSES,
@@ -47,12 +52,13 @@ const toStatus = (value: string): ImageApprovalStatus =>
   value === "approved" || value === "rejected" ? value : "pending";
 
 // SRS 3.5.12: where the person looks at every generated design and decides which ones continue to the
-// mock-up step. Decisions are saved on the server as they are made; "Continue" then asks for the mock-ups.
+// mock-up step. Decisions are saved as they are made; Continue saves the selected templates and makes the mock-ups.
 export const ApprovalReviewPanel = ({ job }: { job: BatchJobDetail }) => {
   const { t } = useTranslation("common");
-  const queryClient = useAppQueryClient();
   const approval = useSetImageApproval();
+  const queryClient = useAppQueryClient();
   const mockupState = useWorkflowRunStore((state) => state.mockupState);
+  const [isContinuing, setIsContinuing] = useState(false);
   const nodes = useWorkflowStore((state) => state.nodes);
   const { data: templates } = useMockupTemplates();
   const [viewing, setViewing] = useState<number | null>(null);
@@ -67,7 +73,20 @@ export const ApprovalReviewPanel = ({ job }: { job: BatchJobDetail }) => {
   const mockupNode = nodes.find((node) => node.data.type === "apply-mockup");
   const selection = mockupNode ? extractMockupSelection(mockupNode.data.config) : null;
   const estimate = selection && templates ? estimateMockupCount(reviewed, selection, templates) : null;
-  const makingMockups = mockupState === "running";
+  const makingMockups = isContinuing || mockupState === "running";
+  const canContinue = designsReady && counts.approved > 0 && Boolean(selection?.templateIds.length) &&
+    !approval.isPending && !makingMockups;
+  const continueToMockups = async () => {
+    if (!canContinue) return;
+    setIsContinuing(true);
+    try {
+      await applySelectionAndGenerateMockups(job.id, queryClient);
+    } catch (error) {
+      showWorkflowActionToast("error", getErrorMessage(error));
+    } finally {
+      setIsContinuing(false);
+    }
+  };
 
   const decide = (designImageIds: string[] | null, status: ImageApprovalStatus) =>
     approval.mutate({ batchJobId: job.id, designImageIds, status });
@@ -78,6 +97,7 @@ export const ApprovalReviewPanel = ({ job }: { job: BatchJobDetail }) => {
         className="space-y-3 border-t pt-5"
         aria-label={t("workflowEditor.approvalReview.approval")}
       >
+        <JobProgressCard job={job} compact />
         <h3 className="text-ink-900 text-sm font-semibold">
           {t("workflowEditor.approvalReview.approval")}
         </h3>
@@ -96,6 +116,7 @@ export const ApprovalReviewPanel = ({ job }: { job: BatchJobDetail }) => {
         className="space-y-3 border-t pt-5"
         aria-label={t("workflowEditor.approvalReview.approval")}
       >
+        <JobProgressCard job={job} compact />
         <h3 className="text-ink-900 text-sm font-semibold">
           {t("workflowEditor.approvalReview.reviewDesigns")}
         </h3>
@@ -109,64 +130,19 @@ export const ApprovalReviewPanel = ({ job }: { job: BatchJobDetail }) => {
 
   return (
     <section className="space-y-4" aria-label={t("workflowEditor.approvalReview.reviewDesigns")}>
+      <h3 className="text-sm font-semibold">{t("workflowEditor.approvalReview.reviewDesigns")}</h3>
       {held.length > 0 && (
         <PanelNotice tone="warning">
           {t("workflowEditor.approvalReview.heldForReview", { count: held.length })}
         </PanelNotice>
       )}
-      <div className="bg-card/95 sticky top-0 z-10 -mx-5 space-y-3 border-y px-5 py-3 backdrop-blur">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-ink-900 text-sm font-semibold">
-            {t("workflowEditor.approvalReview.reviewDesigns")}
-          </h3>
-          <p
-            className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-xs tabular-nums"
-            aria-live="polite"
-          >
-            <span className="flex items-center gap-1.5">
-              <span className="size-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
-              {t("workflowEditor.approvalReview.approvedCount", { count: counts.approved })}
-            </span>
-            <span className="flex items-center gap-1.5">
-              <span className="size-1.5 rounded-full bg-rose-500" aria-hidden="true" />
-              {t("workflowEditor.approvalReview.rejectedCount", { count: counts.rejected })}
-            </span>
-            <span className="flex items-center gap-1.5">
-              <span className="bg-ink-400 size-1.5 rounded-full" aria-hidden="true" />
-              {t("workflowEditor.runGroup.toReviewCount", { count: counts.pending })}
-            </span>
-          </p>
-        </div>
-        <div className="grid grid-cols-1 gap-2 @xs:grid-cols-2">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="h-8 px-3 hover:translate-y-0"
-            disabled={counts.pending === 0 || approval.isPending}
-            onClick={() => decide(null, "approved")}
-          >
-            {t("workflowEditor.approvalReview.approveRemaining", { count: counts.pending })}
-          </Button>
-          {mockupNode && (
-            <Button
-              type="button"
-              size="sm"
-              className="h-8 px-3 hover:translate-y-0"
-              disabled={
-                counts.approved === 0 || makingMockups || (selection?.templateIds.length ?? 0) === 0
-              }
-              onClick={() => void applySelectionAndGenerateMockups(job.id, queryClient)}
-            >
-              {makingMockups
-                ? t("workflowEditor.approvalReview.makingMockups")
-                : mockupState === "idle"
-                  ? t("workflowEditor.approvalReview.continueToMockups")
-                  : t("workflowEditor.approvalReview.updateMockups")}
-            </Button>
-          )}
-        </div>
-        <p className="text-muted-foreground text-xs">
+      <ReviewActionBar counts={counts} approving={approval.isPending}
+        status={<JobProgressCard job={job} compact />}
+        onApproveRemaining={() => decide(null, "approved")}
+        onContinue={() => void continueToMockups()}
+        continueDisabled={!canContinue}
+        continuing={makingMockups}
+        hint={<>
           {!mockupNode
             ? t("workflowEditor.approvalReview.addApplyMockup")
             : (selection?.templateIds.length ?? 0) === 0
@@ -185,8 +161,7 @@ export const ApprovalReviewPanel = ({ job }: { job: BatchJobDetail }) => {
                         count: counts.approved,
                       }),
                     })}
-        </p>
-      </div>
+        </>} />
 
       {productsWithImages.length === 0 && (
         <p className="text-muted-foreground text-xs">
@@ -196,8 +171,8 @@ export const ApprovalReviewPanel = ({ job }: { job: BatchJobDetail }) => {
       {productsWithImages.map((product) => {
         const allApproved = product.images.every((image) => image.approvalStatus === "approved");
         return (
-          <div key={product.id} className="space-y-2">
-            <div className="flex flex-wrap items-center justify-between gap-2">
+          <div key={product.id} className={REVIEW_PRODUCT_CLASSNAME}>
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b px-3 py-2.5">
               <div className="flex min-w-0 items-center gap-2">
                 <h4 className="truncate text-sm font-medium">{product.productName}</h4>
                 {product.productType && (
@@ -211,7 +186,7 @@ export const ApprovalReviewPanel = ({ job }: { job: BatchJobDetail }) => {
                 variant="link"
                 size="sm"
                 className="h-auto px-0 text-xs"
-                disabled={allApproved || approval.isPending}
+                disabled={allApproved || approval.isPending || makingMockups}
                 onClick={() =>
                   decide(
                     product.images.map((image) => image.id),
@@ -222,7 +197,7 @@ export const ApprovalReviewPanel = ({ job }: { job: BatchJobDetail }) => {
                 {t("workflowEditor.runGroup.approveAll")}
               </Button>
             </div>
-            <div className="grid grid-cols-1 gap-2 @sm:grid-cols-2 @2xl:grid-cols-3">
+            <ScrollStrip label={product.productName} itemCount={product.images.length}>
               {product.images.map((image, position) => {
                 const status = toStatus(image.approvalStatus);
                 const badge = STATUS_BADGES[status];
@@ -231,82 +206,83 @@ export const ApprovalReviewPanel = ({ job }: { job: BatchJobDetail }) => {
                   number: position + 1,
                 });
                 return (
-                  <div
-                    key={image.id}
-                    className={cn(
-                      "overflow-hidden rounded-lg border",
-                      status === "approved" && "border-emerald-300 dark:border-emerald-500/40",
-                      status === "rejected" && "border-rose-300 opacity-70 dark:border-rose-500/40"
-                    )}
-                  >
-                    {/* Opens the design large on the page rather than in a new tab. */}
-                    <Button
-                      type="button"
-                      variant="none"
-                      aria-label={t("workflowEditor.approvalReview.viewLarger", { label })}
-                      onClick={() => setViewing(gallery.findIndex((item) => item.id === image.id))}
-                      className="block h-auto w-full cursor-zoom-in overflow-hidden rounded-none p-0 hover:translate-y-0"
+                  <li key={image.id} className="w-44 shrink-0 snap-start">
+                    <div
+                      className={cn(
+                        REVIEW_CARD_CLASSNAME,
+                        status === "approved" && "border-emerald-300 dark:border-emerald-500/40",
+                        status === "rejected" && "border-rose-300 opacity-70 dark:border-rose-500/40"
+                      )}
                     >
-                      <Image
-                        src={image.imageUrl}
-                        alt={label}
-                        width={image.widthPx || 512}
-                        height={image.heightPx || 512}
-                        unoptimized
-                        className="bg-muted aspect-square w-full object-cover"
-                      />
-                    </Button>
-                    <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 p-2">
-                      <span
-                        className={cn(
-                          "rounded-full px-2 py-0.5 text-[11px] font-medium whitespace-nowrap",
-                          badge.className
-                        )}
+                      {/* Opens the design large on the page rather than in a new tab. */}
+                      <Button
+                        type="button"
+                        variant="none"
+                        aria-label={t("workflowEditor.approvalReview.viewLarger", { label })}
+                        onClick={() => setViewing(gallery.findIndex((item) => item.id === image.id))}
+                        className="block h-auto w-full cursor-zoom-in overflow-hidden rounded-none p-0 hover:translate-y-0"
                       >
-                        {t(badge.labelKey)}
-                      </span>
-                      <div className="flex gap-1.5">
-                        <Button
-                          type="button"
-                          variant={status === "approved" ? "default" : "outline"}
-                          size="icon-sm"
-                          aria-label={
-                            status === "approved"
-                              ? t("workflowEditor.approvalReview.takeBackApproval", { label })
-                              : t("workflowEditor.approvalReview.approveLabel", { label })
-                          }
-                          aria-pressed={status === "approved"}
-                          disabled={approval.isPending}
-                          onClick={() =>
-                            decide([image.id], status === "approved" ? "pending" : "approved")
-                          }
+                        <Image
+                          src={image.imageUrl}
+                          alt={label}
+                          width={image.widthPx || 512}
+                          height={image.heightPx || 512}
+                          unoptimized
+                          className="bg-muted aspect-square w-full object-contain p-1"
+                        />
+                      </Button>
+                      <div className={REVIEW_CARD_FOOTER_CLASSNAME}>
+                        <span
+                          className={cn(
+                            "rounded-full px-2 py-0.5 text-[11px] font-medium whitespace-nowrap",
+                            badge.className
+                          )}
                         >
-                          <Check aria-hidden="true" />
-                        </Button>
-                        <Button
-                          type="button"
-                          variant={status === "rejected" ? "destructive" : "outline"}
-                          size="icon-sm"
-                          aria-label={
-                            status === "rejected"
-                              ? t("workflowEditor.approvalReview.takeBackRejection", { label })
-                              : t("workflowEditor.approvalReview.rejectLabel", { label })
-                          }
-                          aria-pressed={status === "rejected"}
-                          disabled={approval.isPending}
-                          onClick={() =>
-                            decide([image.id], status === "rejected" ? "pending" : "rejected")
-                          }
-                        >
-                          <X aria-hidden="true" />
-                        </Button>
+                          {t(badge.labelKey)}
+                        </span>
+                        <div className="flex gap-1.5">
+                          <Button
+                            type="button"
+                            variant={status === "approved" ? "default" : "outline"}
+                            size="icon-sm"
+                            aria-label={
+                              status === "approved"
+                                ? t("workflowEditor.approvalReview.takeBackApproval", { label })
+                                : t("workflowEditor.approvalReview.approveLabel", { label })
+                            }
+                            aria-pressed={status === "approved"}
+                            disabled={approval.isPending || makingMockups}
+                            onClick={() =>
+                              decide([image.id], status === "approved" ? "pending" : "approved")
+                            }
+                          >
+                            <Check aria-hidden="true" />
+                          </Button>
+                          <Button
+                            type="button"
+                            variant={status === "rejected" ? "destructive" : "outline"}
+                            size="icon-sm"
+                            aria-label={
+                              status === "rejected"
+                                ? t("workflowEditor.approvalReview.takeBackRejection", { label })
+                                : t("workflowEditor.approvalReview.rejectLabel", { label })
+                            }
+                            aria-pressed={status === "rejected"}
+                            disabled={approval.isPending || makingMockups}
+                            onClick={() =>
+                              decide([image.id], status === "rejected" ? "pending" : "rejected")
+                            }
+                          >
+                            <X aria-hidden="true" />
+                          </Button>
+                        </div>
                       </div>
+                      <DesignTextCheckNote check={image.textCheck} className="px-2 pb-2" />
                     </div>
-                    <DesignTextCheckNote check={image.textCheck} className="px-2 pb-2" />
-                  </div>
+                  </li>
                 );
               })}
-            </div>
+            </ScrollStrip>
           </div>
         );
       })}

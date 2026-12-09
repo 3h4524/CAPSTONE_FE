@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NodeConfigPanel } from "@/components/workflows/config-panel/node-config-panel";
 import { useWorkflowStore } from "@/stores/workflow";
 import { buildWorkflowNode } from "@/test/factories";
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 const mocks = vi.hoisted(() => ({ groupId: null as string | null, run: undefined as { id: string } | undefined }));
@@ -57,5 +57,18 @@ describe("NodeConfigPanel for Mockup Approval", () => {
     render(<NodeConfigPanel />);
 
     expect(screen.getByRole("button", { name: /Settings/ })).toBeInTheDocument();
+  });
+
+  it("switches from Settings to Results when manual review arrives", async () => {
+    mocks.groupId = "group-1";
+    useWorkflowStore.setState({ nodes: [{ ...gate, data: { ...gate.data, config: { mode: "manual" } } }] });
+    render(<NodeConfigPanel />);
+    await userEvent.click(screen.getByRole("button", { name: /Settings/ }));
+    expect(screen.getByRole("button", { name: /Settings/ })).toHaveAttribute("aria-pressed", "true");
+
+    act(() => useWorkflowStore.getState().setNodeStatus("gate", "waiting_for_input"));
+
+    expect(screen.getByRole("button", { name: /Results/ })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByText("mock-ups to review")).toBeInTheDocument();
   });
 });

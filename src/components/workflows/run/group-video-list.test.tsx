@@ -15,6 +15,7 @@ const mocks = vi.hoisted(() => ({
   listRunVideos: vi.fn(),
   getWorkflowRun: vi.fn(),
   act: vi.fn(),
+  approveAsync: vi.fn(),
   download: vi.fn(),
   continueReview: vi.fn(),
 }));
@@ -27,7 +28,7 @@ vi.mock("@/hooks/use-workflow-runtime", () => ({
   useWorkflowRuntime: () => ({ runId: mocks.runId, selectRun: mocks.selectRun }),
 }));
 vi.mock("@/hooks/mutations/use-workflow-run-action", () => ({
-  useWorkflowRunAction: () => ({ mutate: mocks.act }),
+  useWorkflowRunAction: () => ({ mutate: mocks.act, mutateAsync: mocks.approveAsync }),
 }));
 vi.mock("@/hooks/mutations/use-run-group-actions", () => ({
   useContinueRunGroupReview: () => ({ mutate: mocks.continueReview, isPending: false }),
@@ -143,6 +144,39 @@ describe("GroupVideoList approval", () => {
     id: "run-1", revision: 9, status: "waiting_for_review", nodes: [{ nodeType: "review-video", output: { videoId } }],
   });
 
+  it("approves only remaining videos using their fresh review revisions", async () => {
+    mocks.group = group([target(0, "waiting_for_review"), target(1, "waiting_for_review"), target(2, "waiting_for_review")]);
+    mocks.listRunVideos.mockImplementation((id: string) => Promise.resolve([{
+      id: `v-${id}`, version: 2, outputFormat: "square", reviewRevision: 12,
+      approvalStatus: id === "run-1" ? "rejected" : id === "run-2" ? "approved" : "pending",
+    }]));
+    mocks.getWorkflowRun.mockImplementation((id: string) => Promise.resolve({ ...waitingRun(`v-${id}`), id, revision: 16 }));
+    mocks.approveAsync.mockResolvedValue({});
+    withQuery(<GroupVideoList />);
+
+    const approveAll = await screen.findByRole("button", { name: "Approve all remaining (1)" });
+    await vi.waitFor(() => expect(approveAll).toBeEnabled());
+    await userEvent.click(approveAll);
+
+    await vi.waitFor(() => expect(mocks.approveAsync).toHaveBeenCalledExactlyOnceWith({
+      runId: "run-0", expectedRevision: 16, action: "approve_video", videoId: "v-run-0", reviewRevision: 12,
+    }));
+    expect(mocks.continueReview).not.toHaveBeenCalled();
+  });
+
+  it("does not bulk approve a video replaced since the list loaded", async () => {
+    mocks.group = group([target(0, "waiting_for_review")]);
+    mocks.getWorkflowRun.mockResolvedValue(waitingRun("a-new-video"));
+    withQuery(<GroupVideoList />);
+    const approveAll = await screen.findByRole("button", { name: "Approve all remaining (1)" });
+    await vi.waitFor(() => expect(approveAll).toBeEnabled());
+    await userEvent.click(approveAll);
+
+    await vi.waitFor(() => expect(mocks.getWorkflowRun).toHaveBeenCalled());
+    expect(mocks.approveAsync).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Continue" })).toBeDisabled();
+  });
+
   it("approves the video waiting for review, on the run's current revision", async () => {
     mocks.group = group([target(0, "completed"), target(1, "waiting_for_review")]);
     mocks.getWorkflowRun.mockResolvedValue(waitingRun("v"));
@@ -235,7 +269,7 @@ describe("GroupVideoList approval", () => {
     expect(await within(screen.getByRole("list")).findByText("Rejected")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Approve video" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Reject video" })).toBeDisabled();
-    expect(screen.queryByRole("button", { name: "Continue" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Continue" })).toBeDisabled();
   });
 
   it("downloads a finished video's MP4, approved or still waiting for review", async () => {

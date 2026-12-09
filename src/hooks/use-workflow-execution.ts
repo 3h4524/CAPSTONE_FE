@@ -35,6 +35,7 @@ import { useCancelRunGroup, useStartRunGroup } from "@/hooks/mutations/use-run-g
 import { ACTIVE_RUN_GROUP_STATUSES, useRunGroup } from "@/hooks/queries/use-run-group";
 import { useShopConnections } from "@/hooks/queries/use-shop-connections";
 import { applySelectionAndGenerateMockups, BATCH_JOB_PARAM, NEXT_PART_PARAM, useBatchRun } from "@/hooks/use-batch-run";
+import { useOpenReviewPanel } from "@/hooks/use-open-review-panel";
 import { useRunGroupSync } from "@/hooks/use-run-group-sync";
 import { type MockupApprovalPhase, useVideoRunSync, useWorkflowRuntime, VIDEO_RUN_PARAM } from "@/hooks/use-workflow-runtime";
 import { askCostConfirm } from "@/stores/cost-confirm";
@@ -208,6 +209,13 @@ export const useWorkflowExecution = (activeWorkflowId: string | null, isEditorRe
       // Started with the designs, it goes on approving the mock-ups of the designs still being made.
       : pastApproval ? (automaticApproval && batch.isBusy ? "approving" : "done") : null;
   useVideoRunSync(hasBatchRun, approvalPhase);
+  useOpenReviewPanel({
+    workflowId: activeWorkflowId,
+    enabled: isEditorReady,
+    designJobId: openJobId ?? batchJobId,
+    runGroupId: ownGroup?.id ?? null,
+    videoRunId: video.runId,
+  });
   useEffect(() => {
     setRunning(isRunning);
     if (isRunning) useRunSimulationStore.getState().clearImages();

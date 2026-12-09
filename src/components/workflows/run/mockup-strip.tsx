@@ -9,6 +9,7 @@ import { ImageLightbox } from "@/components/commons/data-display/image-lightbox"
 import { MockupSidesStrip } from "@/components/mockups/mockup-sides-strip";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { REVIEW_CARD_CLASSNAME } from "@/components/workflows/run/review-ui";
 import { garmentColorName } from "@/helpers/garment-colors";
 import { sideOfTemplate, type TemplateSide, viewOrder } from "@/helpers/mockup-sides";
 import { mockupViewLabel } from "@/helpers/mockup-template";
@@ -203,7 +204,7 @@ export const MockupStripCard = ({
   return (
     <li
       className={cn(
-        "bg-card flex w-44 shrink-0 snap-start flex-col overflow-hidden rounded-lg border",
+        REVIEW_CARD_CLASSNAME, "w-44 shrink-0 snap-start",
         approved && "border-emerald-300",
         rejected && "border-rose-300 opacity-70"
       )}
@@ -431,7 +432,7 @@ export const ProductMockupCard = ({
   return (
     <li
       className={cn(
-        "bg-card flex w-44 shrink-0 snap-start flex-col overflow-hidden rounded-lg border",
+        REVIEW_CARD_CLASSNAME, "w-44 shrink-0 snap-start",
         status === "approved" && onColors.length > 0 && "border-emerald-300",
         (onColors.length === 0 || status === "rejected") && "border-rose-300"
       )}

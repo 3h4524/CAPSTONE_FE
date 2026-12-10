@@ -1,7 +1,7 @@
 "use client";
 
 import { type ReactNode, useMemo, useState } from "react";
-import { CalendarClock, ChevronRight, Info, Map as MapIcon, Sparkles, Tag, Target, TriangleAlert } from "lucide-react";
+import { CalendarClock, ChevronRight, ExternalLink, Info, Map as MapIcon, Sparkles, Tag, Target, TriangleAlert } from "lucide-react";
 import { Popover as PopoverPrimitive } from "radix-ui";
 import { useTranslation } from "react-i18next";
 
@@ -833,6 +833,13 @@ const listNowFromDays = 75;
 const lastCallFromDays = 21;
 const horizonDays = 120;
 
+const etsySearchUrl = (query: string) => `https://www.etsy.com/search?q=${encodeURIComponent(query)}`;
+
+const opportunityEtsyUrl = (item: SellerOpportunity) => {
+  const listingUrl = item.insights.evidence.find((evidence) => evidence.sourceUrl)?.sourceUrl;
+  return listingUrl?.includes("etsy.com") ? listingUrl : etsySearchUrl(item.title);
+};
+
 /** Keeps the first and last timeline labels inside a phone's narrow card. */
 const phoneLabelEdge = (days: number) =>
   days / horizonDays < 0.2 ? "max-md:left-0 max-md:translate-x-0" : days / horizonDays > 0.8 ? "max-md:right-0 max-md:left-auto max-md:translate-x-0" : "";
@@ -878,6 +885,7 @@ const phaseStyle: Record<SeasonalWindow["phase"], string> = {
  */
 export function SeasonalWindowCard({ opportunities, titles, locale }: { opportunities: SellerOpportunity[]; titles: Map<string, string>; locale: string }) {
   const { t } = useTranslation("common");
+  const [expandedSeasonIds, setExpandedSeasonIds] = useState<string[]>([]);
   // The day changes at most once per visit, so the windows only depend on the opportunities.
   const windows = useMemo(() => buildSeasonalWindows(opportunities, new Date()), [opportunities]);
   if (windows.length === 0) return null;
@@ -951,27 +959,43 @@ export function SeasonalWindowCard({ opportunities, titles, locale }: { opportun
               <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ${phaseStyle[window.phase]}`}>{phaseLabel[window.phase]}</span>
             </div>
             {window.matches.length === 0 ? (
-              <p className="text-ink-400 text-xs">
-                {window.phase === "lastCall"
-                  ? t("marketRadar.seasonNoMatchLate", { defaultValue: "No product in your radar, and too late to start one." })
-                  : t("marketRadar.seasonNoMatchGap", { defaultValue: "No product in your radar yet: a gap worth filling." })}
-              </p>
+              <div className="flex min-w-0 flex-wrap items-center gap-2">
+                <p className="text-ink-400 text-xs">
+                  {window.phase === "lastCall"
+                    ? t("marketRadar.seasonNoMatchLate", { defaultValue: "No product in your radar, and too late to start one." })
+                    : t("marketRadar.seasonNoMatchGap", { defaultValue: "No product in your radar yet: a gap worth filling." })}
+                </p>
+                <a href={etsySearchUrl(window.name)} target="_blank" rel="noreferrer" className="inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-1 text-[11px] font-semibold text-blue-700 ring-1 ring-blue-200 transition-colors hover:bg-blue-50 hover:underline dark:text-blue-300 dark:ring-blue-500/30">
+                  {t("marketRadar.exploreOnEtsy", { defaultValue: "Explore on Etsy" })}
+                  <ExternalLink className="size-3" aria-hidden="true" />
+                </a>
+              </div>
             ) : (
               <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-                {window.matches.slice(0, 3).map((item) => {
+                {(expandedSeasonIds.includes(window.id) ? window.matches : window.matches.slice(0, 3)).map((item) => {
                   const title = titles.get(item.id) ?? item.title;
                   const score = Math.round(item.finalScore);
                   return (
-                    <span key={item.id} title={title} className="bg-ink-50 text-ink-700 ring-ink-200 inline-flex max-w-full items-center gap-1.5 rounded-full py-0.5 pr-0.5 pl-2.5 text-xs ring-1 sm:max-w-80">
+                    <a key={item.id} title={`${title} · Etsy`} href={opportunityEtsyUrl(item)} target="_blank" rel="noreferrer" className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-ink-50 py-0.5 pr-0.5 pl-2.5 text-xs text-ink-700 ring-1 ring-ink-200 transition-colors hover:bg-blue-50 hover:text-blue-800 sm:max-w-80">
                       <span className="truncate">{title}</span>
                       <span className={`shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums ${score >= 75 ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300" : "bg-ink-200 text-ink-700"}`}>
                         {t("marketRadar.seasonScore", { defaultValue: "score {{value}}", value: score })}
                       </span>
-                    </span>
+                      <ExternalLink className="size-3 shrink-0 text-blue-600" aria-hidden="true" />
+                    </a>
                   );
                 })}
-                {window.matches.length > 3 && (
-                  <span className="text-ink-400 text-[11px]">{t("marketRadar.seasonMore", { defaultValue: "+{{count}} more", count: window.matches.length - 3 })}</span>
+                {window.matches.length > 3 && !expandedSeasonIds.includes(window.id) && (
+                  <button type="button" onClick={() => setExpandedSeasonIds((current) => [...current, window.id])} className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-[11px] font-semibold text-blue-700 ring-1 ring-blue-200 transition-colors hover:bg-blue-50 hover:underline dark:text-blue-300 dark:ring-blue-500/30">
+                    {t("marketRadar.seasonMore", { defaultValue: "+{{count}} more", count: window.matches.length - 3 })}
+                    <ChevronRight className="size-3 rotate-90" aria-hidden="true" />
+                  </button>
+                )}
+                {window.matches.length > 3 && expandedSeasonIds.includes(window.id) && (
+                  <button type="button" onClick={() => setExpandedSeasonIds((current) => current.filter((id) => id !== window.id))} className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-[11px] font-semibold text-blue-700 ring-1 ring-blue-200 transition-colors hover:bg-blue-50 hover:underline dark:text-blue-300 dark:ring-blue-500/30">
+                    {t("marketRadar.seasonShowLess", { defaultValue: "Show less" })}
+                    <ChevronRight className="size-3 -rotate-90" aria-hidden="true" />
+                  </button>
                 )}
               </div>
             )}

@@ -434,8 +434,6 @@ export function OpportunityRadarPage() {
     [localizedAllOpportunities, compareIds],
   );
   const newCount = stateCounts.new ?? 0;
-  const savedCount = stateCounts.saved ?? 0;
-  const actedCount = stateCounts.acted ?? 0;
   const updateList = (key: keyof SellerResearchProfileInput, value: string) =>
     setProfile((current) => ({ ...current, [key]: splitValues(value) }));
   const actionsFor = (item: SellerOpportunity): CardActions => ({
@@ -480,37 +478,38 @@ export function OpportunityRadarPage() {
 
         <section className="relative overflow-hidden rounded-2xl bg-[#17263f] px-5 py-4 text-white shadow-[0_16px_40px_rgba(23,38,63,0.2)] max-md:p-3 sm:px-6">
           <div className="absolute -top-24 -right-20 size-72 rounded-full bg-blue-400/20 blur-3xl" />
-          <div className="relative flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="bg-card/[0.06] grid grid-cols-3 divide-x divide-white/10 rounded-xl border border-white/10">
+          <div className="relative grid gap-3 lg:grid-cols-[minmax(0,31rem)_minmax(0,1fr)_auto] lg:items-center">
+            <div className="bg-card/[0.06] grid w-fit max-w-full grid-cols-3 divide-x divide-white/10 rounded-xl border border-white/10">
               <HeroStat
-                label={t("marketRadar.heroStrongFit", { defaultValue: "Strong fit" })}
+                label={t("marketRadar.heroStrongMatches", { defaultValue: "Strong matches" })}
                 value={allOpportunities.length ? String(heroStats.strong) : "—"}
                 suffix={allOpportunities.length ? `/${allOpportunities.length}` : undefined}
                 accent={heroStats.strong > 0 ? "text-emerald-300" : undefined}
                 hint={t("marketRadar.heroStrongFitHint", { defaultValue: "Opportunities scoring 75+ for market potential and fit with your profile." })}
               />
               <HeroStat
-                label={t("marketRadar.heroRising", { defaultValue: "Rising demand" })}
+                label={t("marketRadar.heroDemandRising", { defaultValue: "Demand rising" })}
                 value={allOpportunities.length ? String(heroStats.rising) : "—"}
                 accent={heroStats.rising > 0 ? "text-sky-300" : undefined}
                 hint={t("marketRadar.heroRisingHint", { defaultValue: "Niches whose buyer engagement is trending up across recent observations." })}
               />
               <HeroStat
-                label={t("marketRadar.heroToReview", { defaultValue: "To review" })}
+                label={t("marketRadar.heroReadyToReview", { defaultValue: "Ready to review" })}
                 value={allOpportunities.length ? String(newCount) : "—"}
                 accent={newCount > 0 ? "text-amber-300" : undefined}
                 hint={t("marketRadar.heroToReviewHint", { defaultValue: "New opportunities you have not saved, ignored or acted on yet." })}
                 onClick={newCount > 0 ? () => { setTab("radar"); setActiveState("new"); } : undefined}
               />
             </div>
-            <div className="flex flex-col gap-1">
+            <HeroNextMove opportunity={topOpportunity} />
+            <div className="flex flex-col gap-1 lg:items-end">
               {rankingIsStale && lastEvaluatedAt ? (
-                <p className="flex items-center justify-center gap-1.5 text-[11px] font-medium text-amber-300">
+                <p className="flex items-center justify-center gap-1.5 text-[11px] font-medium text-amber-300 lg:justify-end">
                   <span className="size-1.5 rounded-full bg-amber-300" />
                   {t("marketRadar.newDataAvailable", { defaultValue: "New market data · ranked {{value}}", value: timeAgo(lastEvaluatedAt, locale) })}
                 </p>
               ) : lastEvaluatedAt && (
-                <p className="text-ink-400 flex items-center justify-center gap-1 text-[11px]"><Clock className="size-3" />{t("marketRadar.updated", { value: timeAgo(lastEvaluatedAt, locale) })}</p>
+                <p className="flex items-center justify-center gap-1 text-ink-300 text-[11px] lg:justify-end"><Clock className="size-3" />{t("marketRadar.updated", { value: timeAgo(lastEvaluatedAt, locale) })}</p>
               )}
             </div>
           </div>
@@ -653,9 +652,7 @@ export function OpportunityRadarPage() {
         {topOpportunity && (
           <RadarSnapshot
             topOpportunity={topOpportunity}
-            newCount={newCount}
-            savedCount={savedCount}
-            actedCount={actedCount}
+            analysis={analysis[topOpportunity.id] ?? persistedAnalysis[topOpportunity.id]}
             onAnalyze={() => analyze(topOpportunity.id)}
             onState={(state) => stateMutation.mutate({ id: topOpportunity.id, state })}
             analyzing={analysisMutation.isPending && analysisMutation.variables === topOpportunity.id}
@@ -775,6 +772,25 @@ export function OpportunityRadarPage() {
       </div>
       <ProPaywallDialog topic={paywall} benefits={paywallBenefits} featureCode="market_radar_full" onClose={() => setPaywall(null)} onUnlocked={readRadarAgain} />
     </TooltipProvider>
+  );
+}
+
+function HeroNextMove({ opportunity }: { opportunity?: SellerOpportunity }) {
+  const { t } = useTranslation("common");
+  if (!opportunity) return null;
+  return (
+    <div className="hidden min-w-0 rounded-xl border border-white/10 bg-white/[0.05] px-4 py-3 lg:block">
+      <p className="flex items-center gap-1.5 text-[10px] font-bold tracking-[0.12em] text-blue-200 uppercase">
+        <Zap className="size-3.5" />
+        {t("marketRadar.nextMove", { defaultValue: "Next best move" })}
+      </p>
+      <p className="mt-1 truncate text-sm font-semibold text-white">{opportunityName(opportunity)}</p>
+      <p className="mt-1 truncate text-xs text-ink-300">{opportunity.fitExplanation ?? t("marketRadar.strongestMatch", { defaultValue: "Strongest current match for your seller profile." })}</p>
+      <a href="#radar-opportunities" className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-blue-200 hover:text-white">
+        {t("marketRadar.openTopOpportunity", { defaultValue: "Open top opportunity" })}
+        <ArrowRight className="size-3.5" />
+      </a>
+    </div>
   );
 }
 
@@ -911,7 +927,10 @@ function LegacyMarketSignalSection({
               <Card key={insight.query} className="border-ink-200 bg-card gap-0 overflow-hidden py-0 shadow-sm">
                 <div className="border-ink-100 flex items-start justify-between gap-3 border-b px-5 py-4">
                   <div className="min-w-0">
-                    <p className="text-ink-400 text-[10px] font-bold tracking-[0.12em] uppercase">{t("marketRadar.keywordSignal", { defaultValue: "Keyword signal" })}</p>
+                    <p className="text-ink-400 flex items-center gap-1 text-[10px] font-bold tracking-[0.12em] uppercase">
+                      {t("marketRadar.keywordSignal", { defaultValue: "Keyword signal" })}
+                      <InfoTip text={t("marketRadar.keywordSignalInfo", { defaultValue: "This insight is built from public Etsy listings matching the tracked keyword or niche." })} />
+                    </p>
                     <h3 className="text-ink-900 mt-1 truncate text-base font-semibold capitalize" title={insight.query}>{insight.query}</h3>
                   </div>
                   <span className="shrink-0 rounded-full bg-blue-50 px-2 py-1 text-[11px] font-semibold text-blue-700 dark:bg-blue-500/10 dark:text-blue-300">{formatInsightType(insight.insightType)}</span>
@@ -941,13 +960,13 @@ function LegacyMarketSignalSection({
                   </div>
                 </div>
                 <div className="grid gap-4 px-5 py-4 sm:grid-cols-2 lg:grid-cols-3">
-                  <InsightMetric label={t("marketRadar.listingTrend", { defaultValue: "Listing trend" })} value={insight.listingTrend} detail={`${listingGrowth} listings`} tone={insight.listingTrend === "growing" ? "up" : insight.listingTrend === "reducing" ? "down" : undefined} />
-                  <InsightMetric label={t("marketRadar.engagement")} value={insight.engagementTrend} detail={`${engagementChange} ${t("marketRadar.engagement").toLowerCase()}`} tone={insight.engagementTrend} />
-                  <InsightMetric label={t("marketRadar.demandProxy", { defaultValue: "Demand proxy" })} value={insight.demandProxy} detail={`${insight.averageFavorites?.toLocaleString() ?? "—"} favorites`} />
-                  <InsightMetric label={t("marketRadar.competition")} value={insight.competitionLevel} detail={`${insight.distinctSellerCount} sellers`} />
-                  <InsightMetric label={t("marketRadar.typicalPrice")} value={price} detail={t("marketRadar.observedPrice")} />
-                  <InsightMetric label={t("marketRadar.evidenceQuality")} value={insight.evidenceQuality} detail={`${insight.observationPeriodCount} periods`} />
-                  <InsightMetric label={t("marketRadar.seasonality", { defaultValue: "Seasonality" })} value={insight.seasonality} detail={insight.newListingCount.toLocaleString() + " new listings"} />
+                  <InsightMetric label={t("marketRadar.listingTrend", { defaultValue: "Listing trend" })} info={t("marketRadar.listingTrendInfo", { defaultValue: "Whether the number of matching listings is growing, stable or reducing across observations." })} value={insight.listingTrend} detail={`${listingGrowth} listings`} tone={insight.listingTrend === "growing" ? "up" : insight.listingTrend === "reducing" ? "down" : undefined} />
+                  <InsightMetric label={t("marketRadar.engagement")} info={t("marketRadar.engagementInfo", { defaultValue: "The direction of buyer interest, based on changes in public favorites on matching listings." })} value={insight.engagementTrend} detail={`${engagementChange} ${t("marketRadar.engagement").toLowerCase()}`} tone={insight.engagementTrend} />
+                  <InsightMetric label={t("marketRadar.demandProxy", { defaultValue: "Demand proxy" })} info={t("marketRadar.demandProxyInfo", { defaultValue: "A public-interest estimate using favorites; it is not sales or revenue." })} value={insight.demandProxy} detail={`${insight.averageFavorites?.toLocaleString() ?? "—"} favorites`} />
+                  <InsightMetric label={t("marketRadar.competition")} info={t("marketRadar.competitionInfo", { defaultValue: "How crowded the niche is based on the number and strength of competing shops." })} value={insight.competitionLevel} detail={`${insight.distinctSellerCount} sellers`} />
+                  <InsightMetric label={t("marketRadar.typicalPrice")} info={t("marketRadar.typicalPriceInfo", { defaultValue: "The typical observed listing price in this opportunity's evidence." })} value={price} detail={t("marketRadar.observedPrice")} />
+                  <InsightMetric label={t("marketRadar.evidenceQuality")} info={t("marketRadar.evidenceQualityInfo", { defaultValue: "How sufficient and reliable the collected listing observations are for making a decision." })} value={insight.evidenceQuality} detail={`${insight.observationPeriodCount} periods`} />
+                  <InsightMetric label={t("marketRadar.seasonality", { defaultValue: "Seasonality" })} info={t("marketRadar.seasonalityInfo", { defaultValue: "Whether buyer interest or listing activity changes around recurring seasons or events." })} value={insight.seasonality} detail={insight.newListingCount.toLocaleString() + " new listings"} />
                 </div>
                 {insight.topTags.length > 0 && (
                   <div className="border-ink-100 border-t px-5 py-3">
@@ -1085,6 +1104,18 @@ function NicheConclusionCard({ insight: source, minimumPrice, maximumPrice, lock
     low: { label: t("marketRadar.demandLow", { defaultValue: "Low demand" }), tone: "warn" as const },
     insufficient: { label: t("marketRadar.demandUnknown", { defaultValue: "Not enough data" }), tone: undefined },
   }[insight.demandProxy];
+  const typicalPrice = signals.priceP25 != null && signals.priceP75 != null
+    ? `${formatMoney(signals.priceP25)}–${formatMoney(signals.priceP75)}${signals.priceCurrency ? ` ${signals.priceCurrency}` : ""}`
+    : unavailable;
+  const entryValue = signals.risingNewListingCount > 0
+    ? t("marketRadar.entryOpen", { defaultValue: "Open to newcomers" })
+    : t("marketRadar.entryUnclear", { defaultValue: "No clear opening yet" });
+  const entryDetail = signals.risingNewListingCount > 0
+    ? t("marketRadar.nicheOpenForNewSellers", {
+      defaultValue: "{{count}} newer listing(s) already gain attention.",
+      count: signals.risingNewListingCount,
+    })
+    : t("marketRadar.entryUnclearDetail", { defaultValue: "No newer listing has a strong public signal yet." });
 
   return (
     <Card className="border-ink-200 bg-card gap-0 overflow-hidden py-0 shadow-sm">
@@ -1102,7 +1133,7 @@ function NicheConclusionCard({ insight: source, minimumPrice, maximumPrice, lock
         </div>
         <Button type="button" variant="outline" size="sm" className="shrink-0 self-start" onClick={() => setShowWhy((open) => !open)}>
           <BarChart3 className="size-3.5" />
-          {showWhy ? t("marketRadar.hideWhy", { defaultValue: "Hide breakdown" }) : t("marketRadar.showWhy", { defaultValue: "Why this verdict" })}
+          {showWhy ? t("marketRadar.hideEvidence", { defaultValue: "Hide evidence" }) : t("marketRadar.seeEvidence", { defaultValue: "See evidence" })}
           <ChevronRight className={`size-3.5 transition-transform ${showWhy ? "rotate-90" : ""}`} />
         </Button>
       </div>
@@ -1122,22 +1153,35 @@ function NicheConclusionCard({ insight: source, minimumPrice, maximumPrice, lock
             <span><span className="text-ink-900 font-semibold">{t("marketRadar.nextStepLabel", { defaultValue: "Next step:" })}</span> {nextStep}</span>
           </p>
         )}
-        {(insight.highlights.length > 0 || insight.risks.length > 0) && (
-          <div className="mt-3 flex flex-wrap gap-1.5">
-            {insight.highlights.slice(0, 2).map((item) => (
-              <span key={item} title={item} className="bg-card inline-flex max-w-full items-center gap-1 rounded-full px-2.5 py-1 text-xs text-emerald-800 ring-1 ring-emerald-200 max-md:items-start max-md:rounded-lg dark:text-emerald-300 dark:ring-emerald-500/30">
-                <Check className="size-3 shrink-0 max-md:mt-0.5" aria-hidden="true" /><span className="truncate max-md:whitespace-normal">{item}</span>
-              </span>
-            ))}
-            {insight.risks.slice(0, 2).map((item) => (
-              <span key={item} title={item} className="bg-card inline-flex max-w-full items-center gap-1 rounded-full px-2.5 py-1 text-xs text-amber-800 ring-1 ring-amber-200 max-md:items-start max-md:rounded-lg dark:text-amber-300 dark:ring-amber-500/30">
-                <TriangleAlert className="size-3 shrink-0 max-md:mt-0.5" aria-hidden="true" /><span className="truncate max-md:whitespace-normal">{item}</span>
-              </span>
-            ))}
-          </div>
-        )}
       </div>
 
+      <div className="grid gap-2 px-5 pb-5 max-md:grid-cols-1 max-md:px-4 sm:grid-cols-3">
+        <DecisionSignal
+          label={t("marketRadar.tileDemand", { defaultValue: "Buyer interest" })}
+          info={t("marketRadar.demandProxyInfo", { defaultValue: "A public-interest estimate using favorites; it is not sales or revenue." })}
+          value={demand.label}
+          detail={signals.medianFavoritesPer30Days == null
+            ? unavailable
+            : `${Math.round(signals.medianFavoritesPer30Days * 10) / 10} ${t("marketRadar.favoritesPerMonth", { defaultValue: "favorites / month" })}`}
+          tone={demand.tone}
+        />
+        <DecisionSignal
+          label={t("marketRadar.entrySignal", { defaultValue: "Room to enter" })}
+          info={t("marketRadar.entrySignalInfo", { defaultValue: "Whether newer listings are already gaining attention, a sign that newcomers can still compete." })}
+          value={entryValue}
+          detail={entryDetail}
+          tone={signals.risingNewListingCount > 0 ? "good" : "warn"}
+        />
+        <DecisionSignal
+          label={t("marketRadar.typicalPrice", { defaultValue: "Typical price" })}
+          info={t("marketRadar.typicalPriceInfo", { defaultValue: "The typical observed listing price in this opportunity's evidence." })}
+          value={typicalPrice}
+          detail={t("marketRadar.typicalPriceBand", { defaultValue: "Middle 50% of top listings" })}
+        />
+      </div>
+
+      {showWhy && (
+      <>
       <div className="grid gap-3 px-5 pb-3 max-md:grid-cols-2 max-md:gap-2 max-md:px-4 sm:grid-cols-2 xl:grid-cols-4">
         <MetricTile
           phoneBrief={!showTileDetails}
@@ -1277,7 +1321,6 @@ function NicheConclusionCard({ insight: source, minimumPrice, maximumPrice, lock
       />
       )}
 
-      {showWhy && (
         <div className="border-ink-100 space-y-5 border-t px-5 py-5">
           <p className="text-ink-600 text-sm leading-6">{insight.conclusion}</p>
           <div className="grid gap-4 lg:grid-cols-2">
@@ -1316,8 +1359,19 @@ function NicheConclusionCard({ insight: source, minimumPrice, maximumPrice, lock
             </div>
           )}
         </div>
+      </>
       )}
     </Card>
+  );
+}
+
+function DecisionSignal({ label, value, detail, tone, info }: { label: string; value: string; detail: string; tone?: "good" | "warn"; info?: string }) {
+  return (
+    <div className="border-ink-100 bg-ink-50/60 min-w-0 rounded-lg border px-3 py-2.5">
+      <p className="text-ink-500 flex items-center gap-1 text-[10px] font-bold tracking-[0.1em] uppercase">{label}{info && <InfoTip text={info} label={label} />}</p>
+      <p className={cn("mt-1 truncate text-sm font-semibold", tone === "good" ? "text-emerald-700 dark:text-emerald-300" : tone === "warn" ? "text-amber-700 dark:text-amber-300" : "text-ink-900")} title={value}>{value}</p>
+      <p className="text-ink-500 mt-0.5 truncate text-xs" title={detail}>{detail}</p>
+    </div>
   );
 }
 
@@ -1664,6 +1718,7 @@ function CompetitorPanel({
       <div className="grid gap-3 p-5 max-md:grid-cols-[minmax(0,1fr)] max-md:p-4 md:grid-cols-3">
         <MetricTile
           label={t("marketRadar.concentration", { defaultValue: "Who holds the top listings" })}
+          info={t("marketRadar.concentrationInfo", { defaultValue: "The share of top listings held by the five largest shops. A lower share usually means less concentration." })}
           value={topShare == null ? "—" : `${topShare}%`}
           caption={t("marketRadar.concentrationCaption", { defaultValue: "held by the 5 largest shops" })}
           progress={topShare}
@@ -1674,6 +1729,7 @@ function CompetitorPanel({
         />
         <MetricTile
           label={t("marketRadar.competitorMomentum", { defaultValue: "Shops at the top" })}
+          info={t("marketRadar.competitorMomentumInfo", { defaultValue: "Strong shops are shops with a top listing gaining 3+ favorites a month." })}
           value={signals.sellerCount > 0 ? `${signals.strongSellerCount} / ${signals.sellerCount}` : "—"}
           caption={t("marketRadar.competitorMomentumCaption", { defaultValue: "Strong shops / all shops in the top sample. A strong shop has a top listing gaining 3+ favorites a month." })}
           progress={null}
@@ -1709,6 +1765,7 @@ function CompetitorPanel({
         />
         <MetricTile
           label={t("marketRadar.listingAge", { defaultValue: "Typical listing age" })}
+          info={t("marketRadar.listingAgeInfo", { defaultValue: "The median age of the top listings in this niche. Younger listings suggest the niche can still reward new entrants." })}
           value={ageMonths == null ? "—" : t("marketRadar.months", { defaultValue: "{{value}} mo", value: ageMonths })}
           caption={t("marketRadar.listingAgeCaption", { defaultValue: "Median age of the top listings" })}
           progress={ageMonths == null ? null : Math.min(100, (ageMonths / 24) * 100)}
@@ -1793,6 +1850,7 @@ function NicheMarketMetrics({ item }: { item: SellerOpportunity }) {
     <>
       <LevelMetric
         label={t("marketRadar.competition")}
+        info={t("marketRadar.competitionInfo", { defaultValue: "How crowded the niche is based on the number and strength of competing shops." })}
         level={market ? market.competitionLevel : null}
         unavailable={unavailable}
         detail={market && market.sellerCount > 0
@@ -1801,6 +1859,7 @@ function NicheMarketMetrics({ item }: { item: SellerOpportunity }) {
       />
       <LevelMetric
         label={t("marketRadar.demandShort", { defaultValue: "Demand" })}
+        info={t("marketRadar.demandProxyInfo", { defaultValue: "A public-interest estimate using favorites; it is not sales or revenue." })}
         level={market ? market.demandProxy : null}
         unavailable={unavailable}
         detail={market?.medianFavoritesPer30Days != null ? `${market.medianFavoritesPer30Days} favorites / 30 days` : unavailable}
@@ -1810,11 +1869,11 @@ function NicheMarketMetrics({ item }: { item: SellerOpportunity }) {
 }
 
 /** A level shown as a three-step meter with its word, so it reads at a glance. */
-function LevelMetric({ label, level, detail, unavailable }: { label: string; level: string | null; detail: string; unavailable: string }) {
+function LevelMetric({ label, level, detail, unavailable, info }: { label: string; level: string | null; detail: string; unavailable: string; info?: string }) {
   const known = level === "low" || level === "medium" || level === "high";
   return (
     <div className="min-w-0">
-      <p className="text-ink-400 text-[10px] font-semibold tracking-[0.08em] uppercase">{label}</p>
+      <p className="text-ink-400 flex items-center gap-1 text-[10px] font-semibold tracking-[0.08em] uppercase">{label}{info && <InfoTip text={info} label={label} />}</p>
       <div className="mt-1 flex items-center gap-2">
         {known && <LevelMeter level={level} />}
         <span className="text-ink-800 truncate text-sm font-semibold capitalize">{known ? level : unavailable}</span>
@@ -1832,19 +1891,112 @@ function formatVerdict(value: SellerNicheMarketInsight["verdict"]) {
   return value.replaceAll("_", " ");
 }
 
+type OpportunityDecision = "test" | "watch" | "avoid";
+
+function opportunityDecision(item: SellerOpportunity): OpportunityDecision {
+  const insight = item.insights;
+  if (insight.evidenceQuality === "insufficient" || insight.freshnessLabel === "stale") return "watch";
+  if (insight.engagementTrend === "down" && insight.competitionLevel === "high") return "avoid";
+  if (item.finalScore >= 75 && item.sellerFitScore >= 70 && (
+    insight.engagementTrend === "up" || insight.competitionLevel === "low" || insight.competitionLevel === "medium"
+  )) return "test";
+  if (item.finalScore >= 60) return "watch";
+  return "avoid";
+}
+
+function opportunityWhyNow(item: SellerOpportunity, t: TFunction) {
+  const insight = item.insights;
+  const points: string[] = [];
+  if (insight.engagementTrend === "up") {
+    points.push(insight.engagementChangePercent == null
+      ? t("marketRadar.demandIsRising", { defaultValue: "Buyer engagement is rising." })
+      : t("marketRadar.demandIsRisingBy", { defaultValue: "Buyer engagement is up {{change}}.", change: `${insight.engagementChangePercent > 0 ? "+" : ""}${Math.round(insight.engagementChangePercent)}%` }));
+  }
+  if (item.nicheMarket?.risingNewListingCount) {
+    points.push(t("marketRadar.newListingsGainingAttention", { defaultValue: "{{count}} newer listings are already gaining attention.", count: item.nicheMarket.risingNewListingCount }));
+  }
+  if (insight.freshnessLabel === "fresh") {
+    points.push(t("marketRadar.evidenceIsFresh", { defaultValue: "The evidence is fresh." }));
+  }
+  return {
+    primary: points[0] ?? t("marketRadar.profileMatchIsStrong", { defaultValue: "Strong match with your shop profile." }),
+    secondary: points[1] ?? `${insight.evidenceCount} ${t("marketRadar.evidence").toLowerCase()} · ${insight.distinctListingCount} listings`,
+  };
+}
+
+function opportunityRisk(item: SellerOpportunity, t: TFunction) {
+  const insight = item.insights;
+  const points: string[] = [];
+  if (insight.evidenceQuality === "insufficient" || insight.evidenceQuality === "early") {
+    points.push(t("marketRadar.earlyEvidenceRisk", { defaultValue: "Evidence is still early." }));
+  }
+  if (insight.competitionLevel === "high") {
+    points.push(t("marketRadar.highCompetitionRisk", { defaultValue: "Competition is high." }));
+  }
+  if (insight.freshnessLabel === "stale") {
+    points.push(t("marketRadar.staleEvidenceRisk", { defaultValue: "The evidence may be out of date." }));
+  }
+  return {
+    primary: points[0] ?? t("marketRadar.noMajorRisk", { defaultValue: "No major warning signal." }),
+    secondary: points[1] ?? t("marketRadar.validateSmallTest", { defaultValue: "Validate with a small test before scaling." }),
+  };
+}
+
+function DecisionAssistant({
+  verdict,
+  verdictDetail,
+  whyNow,
+  risk,
+  nextAction,
+  tone,
+}: {
+  verdict: string;
+  verdictDetail: string;
+  whyNow: { primary: string; secondary: string };
+  risk: { primary: string; secondary: string };
+  nextAction: string;
+  tone: OpportunityDecision;
+}) {
+  const { t } = useTranslation("common");
+  const toneClass = tone === "test"
+    ? "border-emerald-200 bg-emerald-50/70 text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300"
+    : tone === "watch"
+      ? "border-amber-200 bg-amber-50/70 text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300"
+      : "border-rose-200 bg-rose-50/70 text-rose-800 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300";
+  return (
+    <div className="mt-4 border-t border-blue-100 pt-3 dark:border-blue-500/30">
+      <div className="grid gap-2 sm:grid-cols-3">
+        <DecisionAssistantCell label={t("marketRadar.verdictLabel", { defaultValue: "Verdict" })} info={t("marketRadar.verdictInfo", { defaultValue: "A practical recommendation based on the opportunity's score, evidence quality, freshness and competition." })} value={verdict} detail={verdictDetail} className={toneClass} />
+        <DecisionAssistantCell label={t("marketRadar.whyNowLabel", { defaultValue: "Why now" })} info={t("marketRadar.whyNowInfo", { defaultValue: "The strongest current signal explaining why this opportunity deserves attention now." })} value={whyNow.primary} detail={whyNow.secondary} />
+        <DecisionAssistantCell label={t("marketRadar.watchOutLabel", { defaultValue: "Watch-out" })} info={t("marketRadar.watchOutInfo", { defaultValue: "The main risk or limitation to validate before investing more time or money." })} value={risk.primary} detail={risk.secondary} tone="risk" />
+      </div>
+      <p className="text-ink-500 mt-3 flex items-start gap-1.5 text-xs leading-5">
+        <ArrowRight className="mt-0.5 size-3.5 shrink-0 text-blue-600 dark:text-blue-400" />
+        <span><strong className="text-ink-700">{t("marketRadar.nextLabel", { defaultValue: "Next:" })}</strong> {nextAction}</span>
+      </p>
+    </div>
+  );
+}
+
+function DecisionAssistantCell({ label, value, detail, className, tone, info }: { label: string; value: string; detail: string; className?: string; tone?: "risk"; info?: string }) {
+  return (
+    <div className={cn("min-w-0 rounded-lg border border-blue-100 bg-card/65 px-3 py-2.5 dark:border-blue-500/30", className)}>
+      <p className="text-ink-400 flex items-center gap-1 text-[10px] font-bold tracking-[0.1em] uppercase">{label}{info && <InfoTip text={info} label={label} />}</p>
+      <p className={cn("text-ink-800 mt-1 line-clamp-2 text-sm font-semibold", tone === "risk" && "text-amber-800 dark:text-amber-300")} title={value}>{value}</p>
+      <p className="text-ink-500 mt-0.5 line-clamp-2 text-[11px]" title={detail}>{detail}</p>
+    </div>
+  );
+}
+
 function RadarSnapshot({
   topOpportunity,
-  newCount,
-  savedCount,
-  actedCount,
+  analysis,
   onAnalyze,
   onState,
   analyzing,
 }: {
   topOpportunity: SellerOpportunity;
-  newCount: number;
-  savedCount: number;
-  actedCount: number;
+  analysis?: OpportunityAnalysis;
   onAnalyze: () => void;
   onState: (state: SellerOpportunity["state"]) => void;
   analyzing: boolean;
@@ -1861,19 +2013,43 @@ function RadarSnapshot({
     : isSaved
       ? t("marketRadar.nextActionSaved", { defaultValue: "Use the evidence to shape a differentiated listing concept." })
       : t("marketRadar.nextActionReview", { defaultValue: "Review the evidence and run the AI analyst before committing time." });
+  const demand = insight.engagementTrend === "up"
+    ? t("marketRadar.rising", { defaultValue: "Rising" })
+    : insight.engagementTrend === "down"
+      ? t("marketRadar.cooling", { defaultValue: "Cooling" })
+      : insight.engagementTrend === "flat"
+        ? t("marketRadar.steady", { defaultValue: "Steady" })
+        : t("marketRadar.unknown", { defaultValue: "Unknown" });
+  const demandDetail = insight.favoritesPerDay != null
+    ? `${Math.round(insight.favoritesPerDay * 10) / 10} ${t("marketRadar.favoritesPerDay", { defaultValue: "favorites/day" })}`
+    : t("marketRadar.demandSignal", { defaultValue: "Buyer engagement trend" });
+  const decision = opportunityDecision(topOpportunity);
+  const decisionLabel = decision === "test"
+    ? t("marketRadar.worthTesting", { defaultValue: "Worth testing" })
+    : decision === "watch"
+      ? t("marketRadar.watchAndDifferentiate", { defaultValue: "Watch and differentiate" })
+      : t("marketRadar.avoidForNow", { defaultValue: "Avoid for now" });
+  const decisionDetail = decision === "test"
+    ? t("marketRadar.worthTestingDetail", { defaultValue: "Good enough signal for a small listing test." })
+    : decision === "watch"
+      ? t("marketRadar.watchAndDifferentiateDetail", { defaultValue: "Promising, but validate the weak signal before scaling." })
+      : t("marketRadar.avoidForNowDetail", { defaultValue: "The current evidence does not justify committing time yet." });
+  const whyNow = opportunityWhyNow(topOpportunity, t);
+  const risk = opportunityRisk(topOpportunity, t);
+  const recommendedAction = analysis?.recommendation ?? analysis?.actionPlan?.[0] ?? nextAction;
 
   const metrics = (
-    <>
-      <SnapshotMetric label={t("marketRadar.newToReview")} value={String(newCount)} detail={t("marketRadar.opportunities")} />
-      <SnapshotMetric label={t("marketRadar.saved")} value={String(savedCount)} detail={t("marketRadar.shortlisted")} />
-      <SnapshotMetric label={t("marketRadar.acted")} value={String(actedCount)} detail={t("marketRadar.inProgress")} />
-      <SnapshotMetric label={t("marketRadar.evidence")} value={String(insight.evidenceCount)} detail={`${insight.confidenceLabel} ${t("marketRadar.confidence").toLowerCase()}`} />
-    </>
+    <div className="grid grid-cols-2 gap-2">
+      <SnapshotMetric label={t("marketRadar.sellerFit")} info={t("marketRadar.sellerFitInfo", { defaultValue: "How closely this opportunity matches your shop categories, keywords and price range." })} value={`${Math.round(topOpportunity.sellerFitScore)}/100`} detail={t("marketRadar.profileFit", { defaultValue: "Fit with your shop" })} />
+      <SnapshotMetric label={t("marketRadar.demandShort", { defaultValue: "Demand" })} info={t("marketRadar.demandProxyInfo", { defaultValue: "A public-interest estimate using favorites; it is not sales or revenue." })} value={demand} detail={demandDetail} tone={insight.engagementTrend === "up" ? "up" : insight.engagementTrend === "down" ? "down" : undefined} />
+      <SnapshotMetric label={t("marketRadar.evidence")} info={t("marketRadar.evidenceInfo", { defaultValue: "The number of observed listing signals behind this opportunity and its confidence label." })} value={String(insight.evidenceCount)} detail={`${insight.confidenceLabel} ${t("marketRadar.confidence").toLowerCase()}`} />
+      <SnapshotMetric label={t("marketRadar.typicalPrice")} info={t("marketRadar.typicalPriceInfo", { defaultValue: "The typical observed listing price in this opportunity's evidence." })} value={price} detail={insight.priceLabel} />
+    </div>
   );
 
   return (
     <Card className="via-card to-card gap-0 overflow-hidden border-blue-100 bg-gradient-to-br from-blue-50/80 py-0 shadow-sm dark:border-blue-500/30 dark:from-blue-500/10">
-      <div className="flex flex-col gap-4 p-5 max-md:p-4 lg:flex-row lg:items-stretch lg:justify-between">
+      <div className="grid gap-5 p-5 max-md:p-4 lg:grid-cols-[minmax(0,1fr)_28rem] lg:items-start">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <span className="flex items-center gap-1.5 text-xs font-bold tracking-[0.12em] text-blue-700 uppercase dark:text-blue-300"><Target className="size-3.5" />{t("marketRadar.todayRadar")}</span>
@@ -1882,9 +2058,21 @@ function RadarSnapshot({
           <div className="mt-3 flex items-start gap-3">
             <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-sm font-bold text-white">#{topOpportunity.rank ?? 1}</span>
             <div className="min-w-0">
-              <h2 className="text-ink-900 truncate text-lg font-semibold max-md:line-clamp-3 max-md:text-base max-md:whitespace-normal">{topOpportunity.title}</h2>
+              <h2 className="text-ink-900 line-clamp-2 text-lg font-semibold max-md:text-base">{opportunityName(topOpportunity)}</h2>
               <p className="text-ink-600 mt-1 text-sm leading-5">{topOpportunity.fitExplanation ?? t("marketRadar.strongestMatch", { defaultValue: "Strongest current match for your seller profile." })}</p>
-              <p className="text-ink-500 mt-2 flex items-start gap-1.5 text-xs leading-5"><ArrowRight className="mt-0.5 size-3.5 shrink-0 text-blue-600 dark:text-blue-400" />{nextAction}</p>
+              <div className="mt-3 flex flex-wrap items-center gap-1.5 text-[11px]">
+                <span className="bg-card text-ink-600 rounded-full px-2 py-1 ring-1 ring-blue-100 dark:ring-blue-500/30">{Math.round(topOpportunity.sellerFitScore)}/100 shop fit</span>
+                <span className="bg-card text-ink-600 rounded-full px-2 py-1 capitalize ring-1 ring-blue-100 dark:ring-blue-500/30">{demand.toLowerCase()}</span>
+                <span className="text-ink-400">{t("marketRadar.basedOn", { defaultValue: "based on" })} {insight.distinctListingCount} {t("marketRadar.evidenceListings", { defaultValue: "evidence listings" })}</span>
+              </div>
+              <DecisionAssistant
+                verdict={decisionLabel}
+                verdictDetail={decisionDetail}
+                whyNow={whyNow}
+                risk={risk}
+                nextAction={recommendedAction}
+                tone={decision}
+              />
             </div>
           </div>
           <div className="mt-4 flex flex-wrap gap-2 max-md:grid max-md:grid-cols-2">
@@ -1893,23 +2081,23 @@ function RadarSnapshot({
             <Button type="button" variant="ghost" size="sm" onClick={() => onState(isSaved ? "new" : "saved")}><Bookmark className={isSaved ? "size-3.5 fill-current" : "size-3.5"} />{isSaved ? t("marketRadar.saved") : t("marketRadar.saveTopPick")}</Button>
           </div>
         </div>
-        {/* These counts repeat the hero and the filter, so a phone keeps them in the details below. */}
-        <div className="grid shrink-0 grid-cols-2 gap-2 max-md:hidden sm:grid-cols-4 lg:w-[28rem] lg:grid-cols-2">{metrics}</div>
+        {/* These four signals explain the recommendation without repeating the page-level status counts. */}
+        <div className="max-md:hidden">{metrics}</div>
       </div>
       <details className="group border-t border-blue-100 dark:border-blue-500/30">
         <summary className="text-ink-600 flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-3 text-xs font-semibold marker:hidden [&::-webkit-details-marker]:hidden">
-          <span className="group-open:hidden">{t("marketRadar.viewTopDetails", { defaultValue: "View top opportunity details" })}</span>
+          <span className="group-open:hidden">{t("marketRadar.viewTopDetails", { defaultValue: "See evidence and scoring" })}</span>
           <span className="hidden group-open:inline">{t("marketRadar.collapse")}</span>
           <ChevronRight className="size-4 transition-transform group-open:rotate-90" />
         </summary>
-      <div className="grid grid-cols-2 gap-2 border-t border-blue-100 px-4 py-4 md:hidden dark:border-blue-500/30">{metrics}</div>
+      <div className="border-t border-blue-100 px-4 py-4 md:hidden dark:border-blue-500/30">{metrics}</div>
       <div className="grid gap-3 border-t border-blue-100 px-5 py-4 max-md:grid-cols-2 max-md:px-4 sm:grid-cols-2 lg:grid-cols-7 dark:border-blue-500/30">
         <NicheMarketMetrics item={topOpportunity} />
-        <InsightMetric label={t("marketRadar.typicalPrice")} value={price} detail={insight.priceLabel} />
-        <InsightMetric label={t("marketRadar.confidence", { defaultValue: "Confidence" })} value={insight.evidenceQuality} detail={`${insight.distinctListingCount} listings · ${insight.observationPeriodCount} day(s)`} />
-        <InsightMetric label={t("marketRadar.freshness", { defaultValue: "Freshness" })} value={formatFreshness(insight.freshnessLabel, t)} detail={freshnessDetail(insight, t)} tone={insight.freshnessLabel === "fresh" ? "up" : insight.freshnessLabel === "stale" ? "down" : undefined} />
-        <InsightMetric label={t("marketRadar.sellerFit")} value={`${Math.round(topOpportunity.sellerFitScore)}/100`} detail={t("marketRadar.profile")} />
-        <InsightMetric label={t("marketRadar.fitScore")} value={`${Math.round(topOpportunity.finalScore)}/100`} detail={`#${topOpportunity.rank ?? 1} ${t("marketRadar.recommended").toLowerCase()}`} />
+        <InsightMetric label={t("marketRadar.typicalPrice")} info={t("marketRadar.typicalPriceInfo", { defaultValue: "The typical observed listing price in this opportunity's evidence." })} value={price} detail={insight.priceLabel} />
+        <InsightMetric label={t("marketRadar.confidence", { defaultValue: "Confidence" })} info={t("marketRadar.confidenceExplanation", { defaultValue: "Confidence shows how much evidence backs the market score. It does not change the fit score." })} value={insight.evidenceQuality} detail={`${insight.distinctListingCount} listings · ${insight.observationPeriodCount} day(s)`} />
+        <InsightMetric label={t("marketRadar.freshness", { defaultValue: "Freshness" })} info={t("marketRadar.freshnessInfo", { defaultValue: "How recently the supporting market observations were collected." })} value={formatFreshness(insight.freshnessLabel, t)} detail={freshnessDetail(insight, t)} tone={insight.freshnessLabel === "fresh" ? "up" : insight.freshnessLabel === "stale" ? "down" : undefined} />
+        <InsightMetric label={t("marketRadar.sellerFit")} info={t("marketRadar.sellerFitInfo", { defaultValue: "How closely this opportunity matches your shop categories, keywords and price range." })} value={`${Math.round(topOpportunity.sellerFitScore)}/100`} detail={t("marketRadar.profile")} />
+        <InsightMetric label={t("marketRadar.fitScore")} info={t("marketRadar.fitScoreInfo", { defaultValue: "The combined opportunity score: 60% market potential and 40% fit with your shop." })} value={`${Math.round(topOpportunity.finalScore)}/100`} detail={`#${topOpportunity.rank ?? 1} ${t("marketRadar.recommended").toLowerCase()}`} />
       </div>
       <ScoreComposition item={topOpportunity} />
       </details>
@@ -1917,11 +2105,12 @@ function RadarSnapshot({
   );
 }
 
-function SnapshotMetric({ label, value, detail }: { label: string; value: string; detail: string }) {
+function SnapshotMetric({ label, value, detail, tone, info }: { label: string; value: string; detail: string; tone?: "up" | "down"; info?: string }) {
+  const valueTone = tone === "up" ? "text-emerald-700 dark:text-emerald-300" : tone === "down" ? "text-rose-700 dark:text-rose-300" : "text-ink-900";
   return (
     <div className="bg-card/80 rounded-xl border border-blue-100 px-3 py-2.5 dark:border-blue-500/30">
-      <p className="text-ink-400 text-[10px] font-semibold tracking-[0.08em] uppercase">{label}</p>
-      <p className="text-ink-900 mt-1 text-xl font-semibold tabular-nums">{value}</p>
+      <p className="text-ink-400 flex items-center gap-1 text-[10px] font-semibold tracking-[0.08em] uppercase">{label}{info && <InfoTip text={info} label={label} />}</p>
+      <p className={`${valueTone} mt-1 text-xl font-semibold capitalize tabular-nums`}>{value}</p>
       <p className="text-ink-500 text-[11px]">{detail}</p>
     </div>
   );
@@ -2327,12 +2516,20 @@ function OpportunitySkeleton() {
   );
 }
 
+/** The opportunity is a niche/concept; the long Etsy title is kept for evidence listings below. */
+function opportunityName(item: SellerOpportunity) {
+  const niche = item.niche.trim();
+  if (!niche) return item.title;
+  return niche.replace(/\b\w/g, (letter) => letter.toUpperCase());
+}
+
 function OpportunityMeta({ item, featured = false }: { item: SellerOpportunity; featured?: boolean }) {
   const { t } = useTranslation("common");
   return (
     <div className="flex flex-wrap items-center gap-2">
       <span className="rounded-md bg-[#17263f] px-1.5 py-0.5 text-[11px] font-semibold text-white tabular-nums">#{item.rank ?? "—"}</span>
       {featured && <span className="flex items-center gap-1 rounded-full bg-gradient-to-r from-amber-400 to-orange-400 px-2 py-0.5 text-[11px] font-semibold text-white"><Trophy className="size-3" />{t("marketRadar.topPick")}</span>}
+      <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-blue-700 ring-1 ring-blue-200 dark:bg-blue-500/10 dark:text-blue-300 dark:ring-blue-500/30">{t("marketRadar.opportunityLabel", { defaultValue: "Opportunity" })}</span>
       <span className="text-ink-400 text-[11px] font-semibold tracking-[0.12em] uppercase">{item.platform}</span>
       <span className={"rounded-full px-2 py-0.5 text-[11px] font-medium ring-1 " + stateStyle[item.state]}>{t(stateLabelKey[item.state])}</span>
     </div>
@@ -2378,8 +2575,11 @@ function OpportunityCard({ item, featured, ...actions }: CardActions & { item: S
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0">
             <OpportunityMeta item={item} featured={featured} />
-            <ClampedTitle as="h3" title={item.title} lines={2} className={"mt-2 leading-snug font-semibold text-ink-900 max-md:text-base " + (featured ? "text-xl" : "text-lg")} />
-            <p className="text-ink-500 mt-0.5 text-sm capitalize">{item.category ?? item.niche}</p>
+            <ClampedTitle as="h3" title={opportunityName(item)} lines={2} className={"mt-2 leading-snug font-semibold text-ink-900 max-md:text-base " + (featured ? "text-xl" : "text-lg")} />
+            <p className="text-ink-500 mt-0.5 text-sm capitalize">
+              {item.category ?? t("marketRadar.marketConcept", { defaultValue: "Market concept" })}
+              <span className="text-ink-400"> · {item.insights.distinctListingCount} {t("marketRadar.evidenceListings", { defaultValue: "evidence listings" })}</span>
+            </p>
           </div>
           <ScoreRing item={item} />
         </div>
@@ -2442,9 +2642,9 @@ function OpportunityInsights({ item, compact = false }: { item: SellerOpportunit
     <div className={(compact ? "" : "space-y-3 ") + "rounded-xl border border-ink-100 bg-ink-50/80 p-3"}>
         <div className="grid gap-3 max-md:grid-cols-2 sm:grid-cols-5">
         <NicheMarketMetrics item={item} />
-        <InsightMetric className={compact ? "max-md:col-span-2" : undefined} label={insight.priceLabel === "observed" ? t("marketRadar.observedPrice") : t("marketRadar.typicalPrice")} value={priceText} detail={insight.minimumPrice == null || insight.maximumPrice == null ? t("marketRadar.limitedPriceData") : `${insight.minimumPrice.toFixed(0)}–${insight.maximumPrice.toFixed(0)} range`} />
-        <InsightMetric className={compact ? "max-md:hidden" : undefined} label={t("marketRadar.confidence", { defaultValue: "Confidence" })} value={insight.evidenceQuality} detail={`${insight.distinctListingCount} listings · ${insight.observationPeriodCount} day(s)`} />
-        <InsightMetric className={compact ? "max-md:hidden" : undefined} label={t("marketRadar.freshness", { defaultValue: "Freshness" })} value={formatFreshness(insight.freshnessLabel, t)} detail={freshnessDetail(insight, t)} tone={insight.freshnessLabel === "fresh" ? "up" : insight.freshnessLabel === "stale" ? "down" : undefined} />
+        <InsightMetric className={compact ? "max-md:col-span-2" : undefined} label={insight.priceLabel === "observed" ? t("marketRadar.observedPrice") : t("marketRadar.typicalPrice")} info={t("marketRadar.typicalPriceInfo", { defaultValue: "The typical observed listing price in this opportunity's evidence." })} value={priceText} detail={insight.minimumPrice == null || insight.maximumPrice == null ? t("marketRadar.limitedPriceData") : `${insight.minimumPrice.toFixed(0)}–${insight.maximumPrice.toFixed(0)} range`} />
+        <InsightMetric className={compact ? "max-md:hidden" : undefined} label={t("marketRadar.confidence", { defaultValue: "Confidence" })} info={t("marketRadar.confidenceExplanation", { defaultValue: "Confidence shows how much evidence backs the market score. It does not change the fit score." })} value={insight.evidenceQuality} detail={`${insight.distinctListingCount} listings · ${insight.observationPeriodCount} day(s)`} />
+        <InsightMetric className={compact ? "max-md:hidden" : undefined} label={t("marketRadar.freshness", { defaultValue: "Freshness" })} info={t("marketRadar.freshnessInfo", { defaultValue: "How recently the supporting market observations were collected." })} value={formatFreshness(insight.freshnessLabel, t)} detail={freshnessDetail(insight, t)} tone={insight.freshnessLabel === "fresh" ? "up" : insight.freshnessLabel === "stale" ? "down" : undefined} />
       </div>
       {!compact && <>
       {insight.favoritesPerDay != null && (
@@ -2481,6 +2681,7 @@ function OpportunityInsights({ item, compact = false }: { item: SellerOpportunit
         </div>
         <div className="text-ink-500 mt-2 space-y-1 text-xs">
           <p>{t("marketRadar.observedFrom", { from: new Date(insight.firstObservedAt).toLocaleDateString(), to: new Date(insight.lastObservedAt).toLocaleDateString() })}</p>
+          <p className="text-ink-700 pt-1 font-semibold">{t("marketRadar.evidenceListingsTitle", { defaultValue: "Evidence listings" })}</p>
           {insight.evidence.slice(0, 3).map((evidence) => (
             <p key={`${evidence.title}-${evidence.observedAt}`} className="truncate">
               {evidence.sourceUrl ? <a className="text-blue-600 hover:underline dark:text-blue-400" href={evidence.sourceUrl} target="_blank" rel="noreferrer">{evidence.title}</a> : evidence.title}
@@ -2525,11 +2726,11 @@ function ListingOverview({ summary }: { summary: string | null }) {
   );
 }
 
-function InsightMetric({ label, value, detail, tone, className }: { label: string; value: string; detail: string; tone?: string; className?: string }) {
+function InsightMetric({ label, value, detail, tone, className, info }: { label: string; value: string; detail: string; tone?: string; className?: string; info?: string }) {
   const valueTone = tone === "up" ? "text-emerald-700 dark:text-emerald-300" : tone === "down" ? "text-rose-700 dark:text-rose-300" : "text-ink-800";
   return (
     <div className={cn("min-w-0", className)}>
-      <p className="text-ink-400 text-[10px] font-semibold tracking-[0.08em] uppercase">{label}</p>
+      <p className="text-ink-400 flex items-center gap-1 text-[10px] font-semibold tracking-[0.08em] uppercase">{label}{info && <InfoTip text={info} label={label} />}</p>
       <p className={`mt-0.5 truncate text-sm font-semibold capitalize ${valueTone}`}>{value}</p>
       <p className="text-ink-500 truncate text-[11px] max-md:whitespace-normal">{detail}</p>
     </div>
@@ -2554,7 +2755,10 @@ function ScoreComposition({ item }: { item: SellerOpportunity }) {
   const sellerContribution = item.sellerFitScore * 0.4;
   return (
     <div className="border-t border-blue-100 bg-blue-50/30 px-5 py-4 dark:border-blue-500/30 dark:bg-blue-500/10">
-      <p className="text-ink-500 text-[10px] font-bold tracking-[0.12em] uppercase">{t("marketRadar.scoreComposition", { defaultValue: "Score composition" })}</p>
+      <p className="text-ink-500 flex items-center gap-1 text-[10px] font-bold tracking-[0.12em] uppercase">
+        {t("marketRadar.scoreComposition", { defaultValue: "Score composition" })}
+        <InfoTip text={t("marketRadar.scoreCompositionInfo", { defaultValue: "The opportunity score combines 60% market potential and 40% fit with your shop." })} />
+      </p>
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
         <ContributionBar label={`${t("marketRadar.market")} · 60%`} value={marketContribution} detail={`${Math.round(adjustedMarket)}/100`} tone="blue" />
         <ContributionBar label={`${t("marketRadar.sellerFit")} · 40%`} value={sellerContribution} detail={`${Math.round(item.sellerFitScore)}/100`} tone="green" />
@@ -2622,7 +2826,7 @@ function OpportunityRow({ item, ...actions }: CardActions & { item: SellerOpport
       <div className="border-ink-100 hover:bg-ink-50/60 grid gap-3 border-b px-4 py-3 last:border-b-0 md:grid-cols-[minmax(0,1fr)_3.5rem_minmax(0,16rem)_auto] md:items-center md:gap-5">
         <div className="min-w-0">
           <OpportunityMeta item={item} />
-          <ClampedTitle as="p" title={item.title} lines={1} className="text-ink-900 mt-1 font-semibold" />
+          <ClampedTitle as="p" title={opportunityName(item)} lines={1} className="text-ink-900 mt-1 font-semibold" />
           <p className="text-ink-500 truncate text-xs"><span className="capitalize">{item.category ?? item.niche}</span>{item.fitExplanation ? ` · ${item.fitExplanation}` : ` · ${t("marketRadar.rankedContext")}`}</p>
         </div>
         <FitScoreTooltip item={item}>
@@ -2709,18 +2913,18 @@ function ScoreBars({ item, compact = false }: { item: SellerOpportunity; compact
   const { t } = useTranslation("common");
   return (
     <div className={"grid grid-cols-3 " + (compact ? "gap-3" : "gap-4 rounded-xl bg-ink-50 p-3")}>
-      <ScoreBar label={t("marketRadar.market")} value={item.marketOpportunityScore} />
-      <ScoreBar label={compact ? t("marketRadar.fitShort", { defaultValue: "Fit" }) : t("marketRadar.sellerFit")} value={item.sellerFitScore} />
-      <ScoreBar label={compact ? t("marketRadar.confidenceShort", { defaultValue: "Conf." }) : t("marketRadar.confidence")} value={item.confidence * 100} />
+      <ScoreBar label={t("marketRadar.market")} hint={t("marketRadar.marketScoreInfo", { defaultValue: "Market potential based on listing heat, demand, competition and evidence." })} value={item.marketOpportunityScore} />
+      <ScoreBar label={compact ? t("marketRadar.fitShort", { defaultValue: "Fit" }) : t("marketRadar.sellerFit")} hint={t("marketRadar.sellerFitInfo", { defaultValue: "How closely this opportunity matches your shop categories, keywords and price range." })} value={item.sellerFitScore} />
+      <ScoreBar label={compact ? t("marketRadar.confidenceShort", { defaultValue: "Conf." }) : t("marketRadar.confidence")} hint={t("marketRadar.confidenceExplanation", { defaultValue: "Confidence shows how much evidence backs the market score. It does not change the fit score." })} value={item.confidence * 100} />
     </div>
   );
 }
 
-function ScoreBar({ label, value }: { label: string; value: number }) {
+function ScoreBar({ label, value, hint }: { label: string; value: number; hint?: string }) {
   const score = Math.round(value);
   return (
     <div className="min-w-0">
-      <div className="flex items-baseline justify-between gap-1"><p className="text-ink-500 truncate text-[11px]">{label}</p><p className="text-ink-800 text-sm font-semibold tabular-nums">{score}</p></div>
+      <div className="flex items-baseline justify-between gap-1"><p className="text-ink-500 flex min-w-0 items-center gap-1 truncate text-[11px]">{label}{hint && <InfoTip text={hint} label={label} />}</p><p className="text-ink-800 text-sm font-semibold tabular-nums">{score}</p></div>
       <div className="bg-ink-200 mt-1.5 h-1.5 overflow-hidden rounded-full"><div className={"h-full rounded-full " + scoreTone(score).bar} style={{ width: `${Math.min(Math.max(score, 0), 100)}%` }} /></div>
     </div>
   );

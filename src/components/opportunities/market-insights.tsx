@@ -976,7 +976,7 @@ export function SeasonalWindowCard({ opportunities, titles, locale }: { opportun
                   const title = titles.get(item.id) ?? item.title;
                   const score = Math.round(item.finalScore);
                   return (
-                    <a key={item.id} title={`${title} · Etsy`} href={opportunityEtsyUrl(item)} target="_blank" rel="noreferrer" className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-ink-50 py-0.5 pr-0.5 pl-2.5 text-xs text-ink-700 ring-1 ring-ink-200 transition-colors hover:bg-blue-50 hover:text-blue-800 sm:max-w-80">
+                    <a key={item.id} title={`${title} · Etsy`} href={opportunityEtsyUrl(item)} target="_blank" rel="noreferrer" className="bg-ink-50 text-ink-700 ring-ink-200 inline-flex max-w-full items-center gap-1.5 rounded-full py-0.5 pr-0.5 pl-2.5 text-xs ring-1 transition-colors hover:bg-blue-50 hover:text-blue-800 sm:max-w-80">
                       <span className="truncate">{title}</span>
                       <span className={`shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums ${score >= 75 ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300" : "bg-ink-200 text-ink-700"}`}>
                         {t("marketRadar.seasonScore", { defaultValue: "score {{value}}", value: score })}

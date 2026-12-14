@@ -509,7 +509,7 @@ export function OpportunityRadarPage() {
                   {t("marketRadar.newDataAvailable", { defaultValue: "New market data · ranked {{value}}", value: timeAgo(lastEvaluatedAt, locale) })}
                 </p>
               ) : lastEvaluatedAt && (
-                <p className="flex items-center justify-center gap-1 text-ink-300 text-[11px] lg:justify-end"><Clock className="size-3" />{t("marketRadar.updated", { value: timeAgo(lastEvaluatedAt, locale) })}</p>
+                <p className="text-ink-300 flex items-center justify-center gap-1 text-[11px] lg:justify-end"><Clock className="size-3" />{t("marketRadar.updated", { value: timeAgo(lastEvaluatedAt, locale) })}</p>
               )}
             </div>
           </div>
@@ -785,7 +785,7 @@ function HeroNextMove({ opportunity }: { opportunity?: SellerOpportunity }) {
         {t("marketRadar.nextMove", { defaultValue: "Next best move" })}
       </p>
       <p className="mt-1 truncate text-sm font-semibold text-white">{opportunityName(opportunity)}</p>
-      <p className="mt-1 truncate text-xs text-ink-300">{opportunity.fitExplanation ?? t("marketRadar.strongestMatch", { defaultValue: "Strongest current match for your seller profile." })}</p>
+      <p className="text-ink-300 mt-1 truncate text-xs">{opportunity.fitExplanation ?? t("marketRadar.strongestMatch", { defaultValue: "Strongest current match for your seller profile." })}</p>
       <a href="#radar-opportunities" className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-blue-200 hover:text-white">
         {t("marketRadar.openTopOpportunity", { defaultValue: "Open top opportunity" })}
         <ArrowRight className="size-3.5" />
@@ -1980,7 +1980,7 @@ function DecisionAssistant({
 
 function DecisionAssistantCell({ label, value, detail, className, tone, info }: { label: string; value: string; detail: string; className?: string; tone?: "risk"; info?: string }) {
   return (
-    <div className={cn("min-w-0 rounded-lg border border-blue-100 bg-card/65 px-3 py-2.5 dark:border-blue-500/30", className)}>
+    <div className={cn("bg-card/65 min-w-0 rounded-lg border border-blue-100 px-3 py-2.5 dark:border-blue-500/30", className)}>
       <p className="text-ink-400 flex items-center gap-1 text-[10px] font-bold tracking-[0.1em] uppercase">{label}{info && <InfoTip text={info} label={label} />}</p>
       <p className={cn("text-ink-800 mt-1 line-clamp-2 text-sm font-semibold", tone === "risk" && "text-amber-800 dark:text-amber-300")} title={value}>{value}</p>
       <p className="text-ink-500 mt-0.5 line-clamp-2 text-[11px]" title={detail}>{detail}</p>

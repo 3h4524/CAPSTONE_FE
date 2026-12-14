@@ -89,6 +89,21 @@ describe("a run that starts with its designs", () => {
     mocks.getRunGroup.mockResolvedValue({ ...started, revision: 7 });
   });
 
+  it("restores run focus when a running group loads before the workflow graph", () => {
+    open("manual");
+    useWorkflowStore.setState({ isRunning: false });
+    mocks.group.current = { ...started, status: "running" };
+    const { result, rerender } = renderHook((ready) => useWorkflowExecution("wf", ready), {
+      wrapper, initialProps: false,
+    });
+    expect(result.current.isRunning).toBe(true);
+    expect(useWorkflowStore.getState().isRunning).toBe(false);
+
+    rerender(true);
+
+    expect(useWorkflowStore.getState().isRunning).toBe(true);
+  });
+
   it("starts the run of the job at once and follows it from the URL", async () => {
     open("auto");
     const { result } = render();

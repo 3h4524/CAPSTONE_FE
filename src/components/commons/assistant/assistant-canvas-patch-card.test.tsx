@@ -66,17 +66,35 @@ describe("AssistantCanvasPatchCard", () => {
     expect(screen.getByRole("button", { name: "Apply to canvas" })).toBeDisabled();
   });
 
-  it("applies the patch to the canvas, marks it dirty and confirms with a toast", async () => {
+  it("auto-applies a safe patch to the canvas, marks it dirty and confirms with a toast", async () => {
     openWorkflow();
     renderWithQuery(<AssistantCanvasPatchCard messageId="m1" actionId="x1" payload={payload()} state="idle" />);
 
-    await userEvent.click(screen.getByRole("button", { name: "Apply to canvas" }));
-
+    await vi.waitFor(() => expect(useWorkflowStore.getState().nodes).toHaveLength(2));
     const workflow = useWorkflowStore.getState();
-    expect(workflow.nodes).toHaveLength(2);
     expect(workflow.isDirty).toBe(true);
     expect(useAssistantStore.getState().messages[0]?.clientActionStates["x1"]).toBe("applied");
     expect(showToast).toHaveBeenCalledWith("success", expect.stringContaining("save"));
+  });
+
+  it("does not auto-apply a destructive patch", () => {
+    openWorkflow();
+    renderWithQuery(
+      <AssistantCanvasPatchCard messageId="m1" actionId="x1" payload={payload({ operations: [{ op: "remove_node", nodeId: "a" }] })} state="idle" />
+    );
+
+    expect(useWorkflowStore.getState().nodes).toHaveLength(1);
+    expect(screen.getByRole("button", { name: "Apply to canvas" })).toBeEnabled();
+  });
+
+  it("does not auto-apply while warnings are present", () => {
+    openWorkflow();
+    renderWithQuery(
+      <AssistantCanvasPatchCard messageId="m1" actionId="x1" payload={payload({ warnings: ["Missing approval step"] })} state="idle" />
+    );
+
+    expect(useWorkflowStore.getState().nodes).toHaveLength(1);
+    expect(screen.getByRole("button", { name: "Apply to canvas" })).toBeEnabled();
   });
 
   it("warns about skipped operations", async () => {
@@ -91,7 +109,7 @@ describe("AssistantCanvasPatchCard", () => {
 
   it("dismisses the proposal", async () => {
     openWorkflow();
-    renderWithQuery(<AssistantCanvasPatchCard messageId="m1" actionId="x1" payload={payload()} state="idle" />);
+    renderWithQuery(<AssistantCanvasPatchCard messageId="m1" actionId="x1" payload={payload({ warnings: ["Missing approval step"] })} state="idle" />);
 
     await userEvent.click(screen.getByRole("button", { name: "Dismiss" }));
 
@@ -114,8 +132,6 @@ describe("AssistantCanvasPatchCard", () => {
     openWorkflow();
     renderWithQuery(<AssistantCanvasPatchCard messageId="m1" actionId="x1" payload={payload()} state="idle" />);
 
-    await userEvent.click(screen.getByRole("button", { name: "Apply to canvas" }));
-
     await vi.waitFor(() => expect(stateRequests).toHaveLength(1));
     expect(stateRequests[0]?.url).toContain("/messages/m1/client-actions/x1");
     expect(stateRequests[0]?.body).toEqual({ state: "applied" });
@@ -123,7 +139,7 @@ describe("AssistantCanvasPatchCard", () => {
 
   it("saves the dismissed state to the backend", async () => {
     openWorkflow();
-    renderWithQuery(<AssistantCanvasPatchCard messageId="m1" actionId="x1" payload={payload()} state="idle" />);
+    renderWithQuery(<AssistantCanvasPatchCard messageId="m1" actionId="x1" payload={payload({ warnings: ["Missing approval step"] })} state="idle" />);
 
     await userEvent.click(screen.getByRole("button", { name: "Dismiss" }));
 
@@ -142,7 +158,7 @@ describe("AssistantCanvasPatchCard", () => {
       <AssistantCanvasPatchCard
         messageId="m1"
         actionId="x1"
-        payload={payload({ operations: [{ op: "update_config", nodeId: "l", config: { tone: "playful" } }] })}
+        payload={payload({ warnings: ["Missing approval step"], operations: [{ op: "update_config", nodeId: "l", config: { tone: "playful" } }] })}
         state="idle"
       />
     );
@@ -165,8 +181,7 @@ describe("AssistantCanvasPatchCard", () => {
     openWorkflow();
     renderWithQuery(<AssistantCanvasPatchCard messageId="m1" actionId="x1" payload={payload()} state="idle" />);
 
-    await userEvent.click(screen.getByRole("button", { name: "Apply to canvas" }));
-
+    await vi.waitFor(() => expect(useWorkflowStore.getState().focusRequest).not.toBeNull());
     const request = useWorkflowStore.getState().focusRequest;
     const addedId = useWorkflowStore.getState().nodes.find((node) => node.id !== "a")?.id;
     expect(request?.nodeIds).toEqual([addedId]);

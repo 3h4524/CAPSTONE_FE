@@ -365,9 +365,9 @@ export const deriveNodeStatuses = (nodes: WorkflowNode[], run: RunSnapshot): Rec
           return waiting || held ? "waiting_for_review" : "success";
         }
         if (underWay) return "running";
-        return status === "failed" ? "skipped" : "idle";
+        return "idle";
       case "apply-mockup":
-        if (status === "failed") return "skipped";
+        if (status === "failed") return "idle";
         if (!designsReady) return underWay ? "running" : "idle";
         if (run.mockupState === "running") return "running";
         if (run.mockupState === "done") return "success";

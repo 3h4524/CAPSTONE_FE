@@ -34,6 +34,9 @@ vi.mock("@/hooks/mutations/use-preview-video-storyboard", () => ({
 vi.mock("@/hooks/mutations/use-workflow-run-action", () => ({
   useWorkflowRunAction: () => ({ mutateAsync: mocks.action, isPending: false }),
 }));
+vi.mock("@/hooks/mutations/use-review-mockup-asset", () => ({
+  useReviewMockupAsset: () => ({ mutateAsync: vi.fn() }),
+}));
 vi.mock("@/hooks/queries/use-mockup-assets", () => ({
   useMockupAssets: () => ({ data: undefined, isPending: false, isError: false, refetch: vi.fn() }),
 }));
@@ -90,7 +93,7 @@ describe("MockupPanel", () => {
     const user = userEvent.setup();
     render(<MockupPanel review />);
 
-    await user.click(screen.getByRole("button", { name: "Review prompt before creating video" }));
+    await user.click(screen.getByRole("button", { name: "Continue" }));
 
     expect(mocks.showToast).not.toHaveBeenCalled();
     await waitFor(() => expect(mocks.previewStoryboard).toHaveBeenCalledWith(expect.objectContaining({ productId: "product-1" })));

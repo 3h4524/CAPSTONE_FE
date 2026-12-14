@@ -43,12 +43,13 @@ export type BatchJobProductResult = {
 
 /** What a product is made from when it is generated again: empty clears the field. */
 export type RegenerateProductInput = {
-  customPrompt: string;
-  designText: string;
+  /** Omitted keeps the product's current prompt and printed words. */
+  customPrompt?: string;
+  designText?: string;
   /** How many new designs to make (1-4); the job keeps its own count. */
   variationCount: number;
   /** Empty means none, rather than the job's. */
-  instructions: string;
+  instructions?: string;
   /** Left out keeps the product's template. */
   designTemplateId?: string;
   /** Left out keeps the product's art style; empty removes it. */
@@ -78,6 +79,7 @@ export type BatchJobDetail = {
   requireApproval?: boolean | null;
   /** The workflow the job was started from; null when it was started outside one. */
   workflowId?: string | null;
+  imageProvider?: ImageProvider | null;
 };
 
 export type BatchJobSummary = {

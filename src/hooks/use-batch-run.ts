@@ -227,13 +227,17 @@ export const useBatchRun = (activeWorkflowId: string | null, isEditorReady: bool
       } else if (held && status !== "failed") showWorkflowActionToast("warning", i18n.t("workflowEditor.approvalReview.heldToast"));
       else if (status === "completed") showWorkflowActionToast("success", "Image generation finished.");
       else if (status === "partially_completed") showWorkflowActionToast("warning", "Image generation finished, but some products failed. Open the Design image node to retry them.");
-      else showWorkflowActionToast("error", "Image generation failed.");
+      else {
+        showWorkflowActionToast("error", "Image generation failed.");
+        const design = useWorkflowStore.getState().nodes.find((node) => node.data.type === "design-image");
+        if (design) selectNode(design.id);
+      }
       // The "Previous runs" list shows each run's status, so it must not keep the old one.
       const finishedBatchId = useWorkflowRunStore.getState().job?.batchId;
       if (finishedBatchId) void queryClient.invalidateQueries({ queryKey: batchJobKeys.byBatch(finishedBatchId) });
     }
     previousStatus.current = status;
-  }, [job?.status, queryClient]);
+  }, [job?.status, queryClient, selectNode]);
 
   // Closing the open job forgets its mock-ups, so a job opened again must show them again
   // (choosing another batch and coming back would otherwise leave the panel empty).

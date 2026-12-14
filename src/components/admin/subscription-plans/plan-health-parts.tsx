@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 
 import type { PlanAiAction, PlanAiFeatureKind, PlanAiStatus } from "@/types/plan-ai-review";
 import { cn } from "@/utils/cn";
+import { formatVnd } from "@/utils/format-currency";
 
 // The same palette as the rest of Plan Insights: teal goes well, amber needs a look, coral goes badly.
 export const STATUS_STYLE: Record<PlanAiStatus, { chip: string; selected: string; ring: string; score: string; stroke: string }> = {
@@ -124,11 +125,62 @@ export function Section({
 // Figures in the AI's sentences: counts, percentages and amounts.
 const FIGURE = /(\d[\d.,]*\d%?|\d%?)/g;
 
+function isAmountCharacter(character: string): boolean {
+  return (character >= "0" && character <= "9") || character === "," || character === ".";
+}
+
+function isWhitespace(character: string): boolean {
+  return character.trim() === "";
+}
+
+function normalizeAmount(raw: string): string {
+  if (raw.includes(",")) return raw.replaceAll(",", "");
+
+  const dotParts = raw.split(".");
+  if (dotParts.length === 1) return raw;
+
+  const decimalPart = dotParts[dotParts.length - 1];
+  if (decimalPart.length <= 2) {
+    return `${dotParts.slice(0, -1).join("")}.${decimalPart}`;
+  }
+
+  return dotParts.join("");
+}
+
+/** AI review text stores monetary figures in VND; render those figures in the selected locale. */
+function localizeAiCurrency(text: string, language: string): string {
+  const marker = /VND\b/gi;
+  let result = "";
+  let cursor = 0;
+  let match: RegExpExecArray | null;
+
+  while ((match = marker.exec(text)) !== null) {
+    const markerStart = match.index;
+    let numberEnd = markerStart;
+    while (numberEnd > 0 && isWhitespace(text[numberEnd - 1])) numberEnd -= 1;
+
+    let numberStart = numberEnd;
+    while (numberStart > 0 && isAmountCharacter(text[numberStart - 1])) numberStart -= 1;
+
+    const raw = text.slice(numberStart, numberEnd);
+    const amount = Number(normalizeAmount(raw));
+
+    if (raw && Number.isFinite(amount)) {
+      result += text.slice(cursor, numberStart) + formatVnd(amount, language);
+      cursor = markerStart + match[0].length;
+    }
+  }
+
+  return result + text.slice(cursor);
+}
+
 /** A sentence with its figures in bold, so it can be skimmed for the numbers. */
 export function Figures({ text, className = "font-semibold text-ink-900" }: { text: string; className?: string }) {
+  const { i18n } = useTranslation("common");
+  const localizedText = localizeAiCurrency(text, i18n.language);
   return (
     <>
-      {text.split(FIGURE).map((part, index) =>
+      {localizedText.split(FIGURE).map((part, index) =>
         index % 2 === 1 ? (
           <strong key={index} className={cn("tabular-nums", className)}>
             {part}

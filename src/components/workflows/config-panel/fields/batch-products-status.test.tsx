@@ -1,8 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { BatchProductsStatus } from "@/components/workflows/config-panel/fields/batch-products-status";
 import type { Product } from "@/types/batches";
 import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 
 const product = (id: string, name: string, status: string, productType: Product["productType"] = "tote_bag"): Product => ({
   id,
@@ -48,5 +49,20 @@ describe("BatchProductsStatus", () => {
   it("shows nothing for an empty batch", () => {
     const { container } = render(<BatchProductsStatus products={[]} />);
     expect(container).toBeEmptyDOMElement();
+  });
+
+  it("prepares only the failed product selected for retry", async () => {
+    const onRetry = vi.fn();
+    render(<BatchProductsStatus products={[product("1", "Cherry Mug", "failed", "mug"), product("2", "Lemon Tote", "pending")]} onRetry={onRetry} />);
+
+    await userEvent.click(screen.getByRole("button", { name: "Prepare Cherry Mug for retry" }));
+
+    expect(onRetry).toHaveBeenCalledExactlyOnceWith("1");
+    expect(screen.queryByRole("button", { name: "Prepare Lemon Tote for retry" })).not.toBeInTheDocument();
+  });
+
+  it("disables retry while a run or reset is in progress", () => {
+    render(<BatchProductsStatus products={[product("1", "Cherry Mug", "failed", "mug")]} onRetry={vi.fn()} retryDisabled />);
+    expect(screen.getByRole("button", { name: "Prepare Cherry Mug for retry" })).toBeDisabled();
   });
 });

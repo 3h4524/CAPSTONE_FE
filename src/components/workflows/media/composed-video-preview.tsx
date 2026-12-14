@@ -60,13 +60,13 @@ const Notice = ({ video, children, busy, maxHeightRem }: { video: PromoVideo; ch
  * transitions, overlays and music. It is drawn by the very composition the media worker renders (`video-composition.tsx`), so what
  * the seller sees here is what the final video will be.
  */
-export const ComposedVideoPreview = ({ video, compact = false }: {
+export const ComposedVideoPreview = ({ video, compact = false, maxHeightRem = compact ? 22 : 34 }: {
   video: PromoVideo;
   /** Smaller, without the note under the player: for the preview beside a node on the canvas. */
   compact?: boolean;
+  maxHeightRem?: number;
 }) => {
   const { t } = useTranslation("common");
-  const maxHeightRem = compact ? 22 : 34;
   const queryClient = useQueryClient();
   const preview = video.preview;
   const soundtrack = useSoundtrackPreview(preview?.storyboard.videoEdit);

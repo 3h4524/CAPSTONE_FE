@@ -24,8 +24,8 @@ export const listBatchJobs = async (batchId: string): Promise<BatchJobSummary[]>
 export const startBatchJob = async ({ batchJobId, ...input }: StartBatchJobInput & { batchJobId: string }): Promise<StartBatchJobResult> =>
   (await api.post<StartBatchJobResult>(`/api/batch-jobs/${batchJobId}/start`, input)).data;
 
-export const retryFailedBatchJob = async (batchJobId: string): Promise<StartBatchJobResult> =>
-  (await api.post<StartBatchJobResult>(`/api/batch-jobs/${batchJobId}/retry-failed`)).data;
+export const retryFailedBatchJob = async ({ batchJobId, useOwnKey = false }: { batchJobId: string; useOwnKey?: boolean }): Promise<StartBatchJobResult> =>
+  (await api.post<StartBatchJobResult>(`/api/batch-jobs/${batchJobId}/retry-failed`, undefined, { params: { useOwnKey } })).data;
 
 // Saves a product's image prompt and design text, then generates it again within its finished job. The designs it
 // already has are kept; the new ones are added after them.

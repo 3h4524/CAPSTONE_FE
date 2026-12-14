@@ -15,6 +15,7 @@ import { lifestyleGarmentsOf, LifestyleMockupForm } from "@/components/workflows
 import { MockupCard } from "@/components/workflows/media/mockup-card";
 import { MockupUploadForm } from "@/components/workflows/media/mockup-upload-form";
 import { ModelPhotoMockupForm } from "@/components/workflows/media/model-photo-mockup-form";
+import { ReviewActionBar } from "@/components/workflows/run/review-ui";
 import { MAX_VIDEO_MOCKUPS } from "@/constants/workflow-panel";
 import { artworkGroupLabel } from "@/helpers/artwork-groups";
 import { confirmAiShot } from "@/helpers/confirm-ai-shot";
@@ -22,6 +23,7 @@ import { getErrorMessage } from "@/helpers/error-message";
 import { showToast } from "@/helpers/toast";
 import { readString, readStringArray } from "@/helpers/workflow-config";
 import { usePreviewVideoStoryboard } from "@/hooks/mutations/use-preview-video-storyboard";
+import { useReviewMockupAsset } from "@/hooks/mutations/use-review-mockup-asset";
 import { useWorkflowRunAction } from "@/hooks/mutations/use-workflow-run-action";
 import { useMockupAssets } from "@/hooks/queries/use-mockup-assets";
 import { usePrintWithoutAi } from "@/hooks/queries/use-print-without-ai";
@@ -43,6 +45,8 @@ export const MockupPanel = ({ review }: { review: boolean }) => {
   const { mutateAsync: previewStoryboard, isPending: isPreviewing } = usePreviewVideoStoryboard();
   const [promptReview, setPromptReview] = useState<{ config: GenerateVideoConfig; fingerprint: string; prompts: { sceneOrder: number; trace: AiPromptTrace }[] } | null>(null);
   const [isConfirming, setIsConfirming] = useState(false);
+  const [isApproving, setIsApproving] = useState(false);
+  const { mutateAsync: reviewAsset } = useReviewMockupAsset();
   const selected = readStringArray(mockup?.data.config.mockupIds);
   const artworkGroups = useMemo(() => [...new Set((assets ?? []).map(asset => asset.artworkGroupKey).filter((group): group is string => Boolean(group)))], [assets]);
   const configuredGroup = readString(mockup?.data.config.artworkGroupKey);
@@ -53,6 +57,23 @@ export const MockupPanel = ({ review }: { review: boolean }) => {
   const activeGroup = artworkGroups.includes(configuredGroup) ? configuredGroup : suggestedGroup;
   // One of a template used before is only shown while it is chosen.
   const visibleAssets = assets?.filter(asset => (!activeGroup || asset.artworkGroupKey === activeGroup) && (!asset.outdated || selected.includes(asset.id)));
+  const reviewAssets = (visibleAssets ?? []).filter(asset => !asset.outdated && asset.role !== "VideoScene");
+  const counts = {
+    approved: reviewAssets.filter(asset => asset.approvalStatus === "approved").length,
+    rejected: reviewAssets.filter(asset => asset.approvalStatus === "rejected").length,
+    pending: reviewAssets.filter(asset => asset.approvalStatus === "pending").length,
+  };
+  const approveRemaining = async () => {
+    setIsApproving(true);
+    try {
+      for (const asset of reviewAssets.filter(item => item.approvalStatus === "pending"))
+        await reviewAsset({ id: asset.id, revision: asset.revision, approved: true });
+    } catch (error) {
+      showToast("error", getErrorMessage(error));
+    } finally {
+      setIsApproving(false);
+    }
+  };
 
   useEffect(() => {
     if (!mockup || isPending || !assets) return;
@@ -111,13 +132,17 @@ export const MockupPanel = ({ review }: { review: boolean }) => {
       setPromptReview({ config: parsed.data, fingerprint: board.fingerprint, prompts });
     } catch (error) { showToast("error", getErrorMessage(error)); }
   };
-  usePanelContinueCommand(review && run?.status === "waiting_for_input" && !isActing && !isPreviewing, () => void continueWithMockups());
+  usePanelContinueCommand(review && run?.status === "waiting_for_input" && !isActing && !isPreviewing && !isApproving, () => void continueWithMockups());
   if (!productId && !run) {
     return review
       ? <PanelEmptyState icon={PackageSearch} title={t("workflowMedia.mockupPanel.reviewEmptyTitle")} description={t("workflowMedia.mockupPanel.reviewEmptyDescription")} />
       : <PanelEmptyState icon={PackageSearch} title={t("workflowMedia.modelPhotoSection.emptyTitle")} description={t("workflowMedia.mockupPanel.emptyDescription")} />;
   }
   return <div className="@container space-y-5">
+    {review && <ReviewActionBar counts={counts} onApproveRemaining={() => void approveRemaining()}
+      approving={isApproving} approveDisabled={isActing || isPreviewing || isPending}
+      onContinue={() => void continueWithMockups()} continueDisabled={run?.status !== "waiting_for_input" || isActing || isPreviewing}
+      continuing={isConfirming} />}
     {!review && <MockupUploadForm productId={run?.productId ?? productId} />}
     {printWithoutAi && <ModelPhotoMockupForm productId={run?.productId ?? productId} assets={visibleAssets ?? []} />}
     <LifestyleMockupForm garments={lifestyleGarmentsOf(visibleAssets ?? [])} />
@@ -133,11 +158,6 @@ export const MockupPanel = ({ review }: { review: boolean }) => {
           : !visibleAssets?.length ? <PanelEmptyState icon={ImageOff} title={t("workflowMedia.mockupPanel.emptyList")} />
             : <div className="grid gap-3 @md:grid-cols-2">{visibleAssets.map(asset => <MockupCard key={asset.id} asset={asset} review={review} selectable={!review && !isRunning} selected={selected.includes(asset.id)} onSelect={choose} />)}</div>}
     </div>
-    {review && run?.status === "waiting_for_input" && (
-      <div className="bg-card/95 sticky bottom-0 -mx-5 border-t px-5 py-3 backdrop-blur">
-        <Button type="button" className="w-full hover:translate-y-0" disabled={isActing || isPreviewing} onClick={() => void continueWithMockups()}>{isPreviewing ? t("workflowMedia.mockupPanel.preparingPreview") : t("workflowMedia.mockupPanel.reviewPrompt")}</Button>
-      </div>
-    )}
     {promptReview && <AiPromptReviewDialog open prompts={promptReview.prompts} isContinuing={isConfirming || isActing} onOpenChange={open => { if (!open && !isConfirming && !isActing) setPromptReview(null); }} onContinue={() => void resumeWithCostConfirmation(promptReview.config, promptReview.fingerprint)} />}
   </div>;
 };

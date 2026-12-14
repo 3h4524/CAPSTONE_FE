@@ -68,6 +68,7 @@ import { OverlayText } from "@/components/workflows/media/video-composition";
 import { sceneStartImage } from "@/helpers/main-mockup";
 import { loadMusicPreview } from "@/helpers/music-preview";
 import { getVideoOutputFormat } from "@/helpers/video-output-formats";
+import { resolveTimelineTransitions, setSceneTransition } from "@/helpers/video-transitions";
 import { parseAspectRatio } from "@/helpers/workflow-config";
 import type {
   AiSceneVideo,
@@ -1256,10 +1257,7 @@ export function VideoTimelineEditor({
   );
   const retryMusicPreparation = () => setMusicLoadAttempt((attempt) => attempt + 1);
   const start = () => {
-    const next = clone(config);
-    next.aiScenes = next.aiScenes?.map((scene) =>
-      scene.transitionIn === "cut" ? { ...scene, transitionIn: "none" } : scene
-    );
+    const next = resolveTimelineTransitions(clone(config));
     setDraft(next);
     setPast([]);
     setFuture([]);
@@ -1406,7 +1404,11 @@ export function VideoTimelineEditor({
     commit((current) => ({
       ...current,
       aiScenes: (current.aiScenes ?? []).map((scene, index) =>
-        index === transitionIndex ? { ...scene, ...changes } : scene
+        index === transitionIndex
+          ? changes.transitionIn
+            ? setSceneTransition({ ...scene, ...changes }, changes.transitionIn)
+            : { ...scene, ...changes }
+          : scene
       ),
     }));
   };
@@ -1415,7 +1417,7 @@ export function VideoTimelineEditor({
     commit((current) => ({
       ...current,
       aiScenes: (current.aiScenes ?? []).map((scene, index) =>
-        index === sceneIndex ? { ...scene, transitionIn } : scene
+        index === sceneIndex ? setSceneTransition(scene, transitionIn) : scene
       ),
     }));
     setSelection({ kind: "transition", sceneIndex });
@@ -1426,7 +1428,7 @@ export function VideoTimelineEditor({
       commit((current) => ({
         ...current,
         aiScenes: (current.aiScenes ?? []).map((scene, index) =>
-          index === sceneIndex ? { ...scene, transitionIn: "none" } : scene
+          index === sceneIndex ? setSceneTransition(scene, "none") : scene
         ),
       }));
       setSelection(null);

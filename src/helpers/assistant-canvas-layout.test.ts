@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { ASSISTANT_LAYOUT_GAPS } from "@/constants/assistant";
 import { NODE_CARD_WIDTHS } from "@/constants/workflow";
-import { arrangeNodes, describeArrangement } from "@/helpers/assistant-canvas-layout";
+import { arrangeNodes, describeArrangement, inferLayoutDirection } from "@/helpers/assistant-canvas-layout";
 import { buildWorkflowEdge, buildWorkflowNode } from "@/test/factories";
 import type { WorkflowNode, WorkflowNodeType } from "@/types/workflow";
 
@@ -56,13 +56,24 @@ describe("arrangeNodes", () => {
     expect(new Set(["a", "b", "c", "d"].map((id) => position(arranged, id).x)).size).toBe(1);
   });
 
-  it("wraps into rows of the requested size", () => {
+  it("wraps into rows of the requested size, snaking back so the flow stays continuous", () => {
     const arranged = arrangeNodes(chain, chainEdges, { layout: "grid", spacing: "comfortable", perRow: 2 });
 
     expect(position(arranged, "a").y).toBe(position(arranged, "b").y);
     expect(position(arranged, "c").y).toBe(position(arranged, "d").y);
     expect(position(arranged, "c").y).toBeGreaterThan(position(arranged, "a").y);
-    expect(position(arranged, "a").x).toBe(position(arranged, "c").x);
+    expect(position(arranged, "a").x).toBe(position(arranged, "d").x);
+    expect(position(arranged, "b").x).toBe(position(arranged, "c").x);
+  });
+
+  it("aligns each step under the step it follows even when branches cross in the current drawing", () => {
+    const nodes = [node("r", 0, 0), node("p", 0, 100), node("q", 300, 100), node("t", 0, 500), node("s", 300, 500)];
+    const edges = [edge("r", "p"), edge("r", "q"), edge("p", "s"), edge("q", "t")];
+
+    const arranged = arrangeNodes(nodes, edges, { layout: "vertical", spacing: "comfortable", perRow: 3 });
+
+    expect(position(arranged, "s").x).toBe(position(arranged, "p").x);
+    expect(position(arranged, "t").x).toBe(position(arranged, "q").x);
   });
 
   it("stacks branches that share a step in the same column without overlapping", () => {
@@ -153,6 +164,21 @@ describe("arrangeNodes", () => {
     expect(arrangeNodes(single, [], { layout: "grid", spacing: "wide", perRow: 3 })).toBe(single);
     arrangeNodes(chain, chainEdges, { layout: "vertical", spacing: "wide", perRow: 3 });
     expect(JSON.stringify(chain)).toBe(before);
+  });
+});
+
+describe("inferLayoutDirection", () => {
+  it("detects a left-to-right drawing", () => {
+    const nodes = [node("a", 0, 0), node("b", 400, 0)];
+
+    expect(inferLayoutDirection(nodes, [edge("a", "b")])).toBe("horizontal");
+  });
+
+  it("detects a top-to-bottom drawing and defaults to it without edges", () => {
+    const nodes = [node("a", 0, 0), node("b", 0, 400)];
+
+    expect(inferLayoutDirection(nodes, [edge("a", "b")])).toBe("vertical");
+    expect(inferLayoutDirection(nodes, [])).toBe("vertical");
   });
 });
 

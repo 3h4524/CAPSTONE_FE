@@ -12,7 +12,9 @@ import { MultiSelectPanel } from "@/components/workflows/config-panel/multi-sele
 import { NodeConfigForm } from "@/components/workflows/config-panel/node-config-form";
 import { ReviewVideoResults } from "@/components/workflows/config-panel/review-video-results";
 import { ValidationIssues } from "@/components/workflows/config-panel/validation-issues";
+import { ReviewActionDock } from "@/components/workflows/run/review-ui";
 import { RunResultsPanel } from "@/components/workflows/run/run-results-panel";
+import { isManualReviewWaiting } from "@/helpers/workflow-review";
 import { useRunGroupId } from "@/hooks/queries/use-run-group";
 import { useWorkflowRuntime } from "@/hooks/use-workflow-runtime";
 import { useWorkflowStore } from "@/stores/workflow";
@@ -34,6 +36,12 @@ const SelectedNodePanel = ({ node }: { node: WorkflowNode }) => {
   const { run } = useWorkflowRuntime();
   const selectNode = useWorkflowStore((state) => state.selectNode);
   const [view, setView] = useState<PanelView>("results");
+  const waiting = isManualReviewWaiting(node.data);
+  const [wasWaiting, setWasWaiting] = useState(waiting);
+  if (waiting !== wasWaiting) {
+    setWasWaiting(waiting);
+    if (waiting) setView("results");
+  }
   const isVideoResult = VIDEO_RESULT_NODE_TYPES.includes(node.data.type);
   const hasResults = isVideoResult ? Boolean(groupId || run) : hasJob && RESULT_NODE_TYPES.includes(node.data.type);
 
@@ -62,17 +70,19 @@ const SelectedNodePanel = ({ node }: { node: WorkflowNode }) => {
           ))}
         </div>
       </PanelHeader>
-      <div className="min-h-0 flex-1">
-        {view === "settings" ? (
-          <NodeConfigForm node={node} showHeader={false} showResults={false} />
-        ) : isVideoResult ? (
-          <ScrollArea className="h-full [&>[data-radix-scroll-area-viewport]>div]:block!">
-            {node.data.type === "review-video" ? <ReviewVideoResults className="p-5" /> : <MockupApprovalResults />}
-          </ScrollArea>
-        ) : (
-          <RunResultsPanel node={node} />
-        )}
-      </div>
+      <ReviewActionDock key={view}>
+        <div className="min-h-0 flex-1">
+          {view === "settings" ? (
+            <NodeConfigForm node={node} showHeader={false} showResults={false} />
+          ) : isVideoResult ? (
+            <ScrollArea className="h-full [&>[data-radix-scroll-area-viewport]>div]:block!">
+              {node.data.type === "review-video" ? <ReviewVideoResults className="p-5" /> : <MockupApprovalResults />}
+            </ScrollArea>
+          ) : (
+            <RunResultsPanel node={node} />
+          )}
+        </div>
+      </ReviewActionDock>
     </div>
   );
 };

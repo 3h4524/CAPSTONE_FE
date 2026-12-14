@@ -58,7 +58,7 @@ export const failedProductsBlockRun = (products: Pick<Product, "status">[]): str
   if (products.some((product) => product.status === "pending")) return null;
   const failed = products.filter((product) => product.status === "failed").length;
   if (failed === 0) return null;
-  return `${failed} ${failed === 1 ? "product" : "products"} of this batch failed in an earlier run, so ${failed === 1 ? "it has" : "they have"} no design yet. Open that run under Previous runs in Product input, then choose Retry failed products in Design image.`;
+  return `${failed} ${failed === 1 ? "product" : "products"} of this batch failed in an earlier run. In Product input, prepare the failed products for the next run, then press Run.`;
 };
 
 // Why a batch's products cannot run as one line, or null when they can. A run makes one product line: its designs
@@ -107,7 +107,7 @@ export const prepareRun = async (plan: RunPlan, queryClient: QueryClient, printi
   const pending = products.filter((product) => product.status === "pending");
   if (pending.length === 0) {
     throw new NothingPendingError(
-      "This batch has no pending products. Add products to it, or open an earlier run from the Jobs menu on the Batches page."
+      "This batch has no pending products. Add products to it, or prepare failed products for retry in Product input."
     );
   }
   const pendingIds = new Set(pending.map((product) => product.id));

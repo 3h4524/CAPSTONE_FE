@@ -45,6 +45,7 @@ export type AssistantArrangePayload = {
   spacing: AssistantArrangeSpacing;
   perRow: number;
   nodeCount: number;
+  autoApply?: boolean;
 };
 
 export type AssistantNavigatePayload = { path: string; label: string };

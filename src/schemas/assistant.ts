@@ -78,6 +78,7 @@ const arrangePayloadSchema = z.object({
   spacing: z.enum(["compact", "comfortable", "wide"]),
   perRow: z.number(),
   nodeCount: z.number(),
+  autoApply: z.boolean().optional(),
 });
 
 const clientActionSchema = z.discriminatedUnion("kind", [

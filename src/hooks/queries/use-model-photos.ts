@@ -26,5 +26,8 @@ export const useModelPhotos = (
       scope === "admin" ? listLibraryModelPhotos(filter) : listModelPhotos(productType, filter),
     enabled,
     staleTime: 5 * 60_000,
+    // A model photo can be made in another page or browser tab. The picker mounts when it opens,
+    // so always check the server then instead of showing its potentially five-minute-old list.
+    refetchOnMount: "always",
     suppressErrorToast: true,
   });

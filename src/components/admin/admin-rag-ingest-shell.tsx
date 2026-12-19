@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { ArrowRight, CheckCircle2, ChevronDown, FileText, Info, Loader2, RotateCcw, Upload } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
+import type { RagIngestResponse } from "@/api/rag";
 import { AdminMarketResearchPanel } from "@/components/admin/admin-market-research-panel";
 import { AdminRagDocumentsPanel } from "@/components/admin/admin-rag-documents-panel";
 import { RagSearchPlayground } from "@/components/admin/rag-search-playground";
@@ -22,7 +23,6 @@ import { RAG_MANUAL_CONTENT_TYPE_OPTIONS } from "@/constants/rag";
 import { showToast } from "@/helpers/toast";
 import { useIngestRagDocument } from "@/hooks/mutations/use-ingest-rag-document";
 import { useAdminShellOptions } from "@/hooks/use-admin-shell-options";
-import { useIsPhone } from "@/hooks/use-is-phone";
 import { cn } from "@/utils/cn";
 
 const ACCEPTED_FILES = ".txt,.md,.csv,.json,.html,.htm";
@@ -41,12 +41,18 @@ type AdminRagIngestShellProps = {
   initialTab?: AdminRagTab;
 };
 
+const getIngestMessageKey = ({ alreadyExists }: RagIngestResponse) => {
+  if (alreadyExists === true) return "admin.dashboard.ragIngest.ingestAlreadyExists";
+  if (alreadyExists === false) return "admin.dashboard.ragIngest.ingestQueued";
+  return "admin.dashboard.ragIngest.ingestSuccess";
+};
+
 const AdminRagIngestShell = ({ initialTab = "ingest" }: AdminRagIngestShellProps) => {
   const { t } = useTranslation("common");
   const inputRef = useRef<HTMLInputElement>(null);
   const [activeTab, setActiveTab] = useState<AdminRagTab>(initialTab);
   const [selectedDocumentId, setSelectedDocumentId] = useState<string | null>(null);
-  const [submittedDocumentId, setSubmittedDocumentId] = useState<string | null>(null);
+  const [ingestResult, setIngestResult] = useState<RagIngestResponse | null>(null);
   const [isDraggingFile, setIsDraggingFile] = useState(false);
   const [fileName, setFileName] = useState("");
   const [title, setTitle] = useState("");
@@ -57,7 +63,6 @@ const AdminRagIngestShell = ({ initialTab = "ingest" }: AdminRagIngestShellProps
   const [language, setLanguage] = useState("en");
   const [contentType, setContentType] = useState<ManualRagContentType>("listing");
   const [content, setContent] = useState("");
-  const isPhone = useIsPhone();
   // Only the title and type are required, so a phone keeps the optional fields one tap away.
   const [isMoreOpen, setIsMoreOpen] = useState(false);
 
@@ -85,7 +90,7 @@ const AdminRagIngestShell = ({ initialTab = "ingest" }: AdminRagIngestShellProps
   };
 
   const resetForm = () => {
-    setSubmittedDocumentId(null);
+    setIngestResult(null);
     setIsDraggingFile(false);
     setFileName("");
     setTitle("");
@@ -104,7 +109,7 @@ const AdminRagIngestShell = ({ initialTab = "ingest" }: AdminRagIngestShellProps
       return;
     }
 
-    setSubmittedDocumentId(null);
+    setIngestResult(null);
     ingestDocument({
       title: title.trim(),
       sourceId: sourceId.trim() || undefined,
@@ -115,10 +120,11 @@ const AdminRagIngestShell = ({ initialTab = "ingest" }: AdminRagIngestShellProps
       content,
       contentType,
     }, {
-      onSuccess: ({ documentId }) => {
-        setSubmittedDocumentId(documentId);
+      onSuccess: (result) => {
+        setIngestResult(result);
         setFileName("");
         setContent("");
+        showToast(result.alreadyExists ? "info" : "success", t(getIngestMessageKey(result)), { duration: 5000 });
       },
     });
   };
@@ -357,13 +363,12 @@ const AdminRagIngestShell = ({ initialTab = "ingest" }: AdminRagIngestShellProps
                 <Input
                   value={sourceId}
                   onChange={(event) => setSourceId(event.target.value)}
-                  placeholder={
-                    isPhone
-                      ? t("admin.dashboard.ragIngest.sourceIdPlaceholder")
-                      : t("admin.dashboard.ragIngest.sourceIdPlaceholderLong")
-                  }
+                  placeholder={t("admin.dashboard.ragIngest.sourceIdPlaceholder")}
+                  aria-describedby="rag-ingest-source-id-hint"
                 />
-                <span className="text-ink-500 mt-1 block text-[11px] font-normal md:hidden">{t("admin.dashboard.ragIngest.sourceIdHint")}</span>
+                <span id="rag-ingest-source-id-hint" className="text-ink-500 mt-1 block text-[11px] font-normal">
+                  {t("admin.dashboard.ragIngest.sourceIdHint")}
+                </span>
               </Field>
               <Field label={t("admin.dashboard.ragIngest.fieldSourceType")}>
                 <Input
@@ -408,17 +413,17 @@ const AdminRagIngestShell = ({ initialTab = "ingest" }: AdminRagIngestShellProps
                 {isIngesting ? <Loader2 className="size-4 animate-spin" /> : <Upload className="size-4" />}
                 {t("admin.dashboard.ragIngest.ingestButton")}
               </Button>
-              {submittedDocumentId ? (
+              {ingestResult ? (
                 <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-md border p-2">
-                  <p role="status" className="text-ink-700 text-xs">
-                    {t("admin.dashboard.ragIngest.ingestSuccess")}
+                  <p className="text-ink-700 text-xs">
+                    {t(getIngestMessageKey(ingestResult))}
                   </p>
                   <Button
                     type="button"
                     size="sm"
                     variant="outline"
                     onClick={() => {
-                      setSelectedDocumentId(submittedDocumentId);
+                      setSelectedDocumentId(ingestResult.documentId);
                       setActiveTab("documents");
                     }}
                   >

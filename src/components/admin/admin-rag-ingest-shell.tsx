@@ -41,6 +41,12 @@ type AdminRagIngestShellProps = {
   initialTab?: AdminRagTab;
 };
 
+const getIngestMessageKey = ({ alreadyExists }: RagIngestResponse) => {
+  if (alreadyExists === true) return "admin.dashboard.ragIngest.ingestAlreadyExists";
+  if (alreadyExists === false) return "admin.dashboard.ragIngest.ingestQueued";
+  return "admin.dashboard.ragIngest.ingestSuccess";
+};
+
 const AdminRagIngestShell = ({ initialTab = "ingest" }: AdminRagIngestShellProps) => {
   const { t } = useTranslation("common");
   const inputRef = useRef<HTMLInputElement>(null);
@@ -118,6 +124,7 @@ const AdminRagIngestShell = ({ initialTab = "ingest" }: AdminRagIngestShellProps
         setIngestResult(result);
         setFileName("");
         setContent("");
+        showToast(result.alreadyExists ? "info" : "success", t(getIngestMessageKey(result)), { duration: 5000 });
       },
     });
   };
@@ -408,12 +415,8 @@ const AdminRagIngestShell = ({ initialTab = "ingest" }: AdminRagIngestShellProps
               </Button>
               {ingestResult ? (
                 <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-md border p-2">
-                  <p role="status" className="text-ink-700 text-xs">
-                    {ingestResult.alreadyExists === true
-                      ? t("admin.dashboard.ragIngest.ingestAlreadyExists")
-                      : ingestResult.alreadyExists === false
-                        ? t("admin.dashboard.ragIngest.ingestQueued")
-                        : t("admin.dashboard.ragIngest.ingestSuccess")}
+                  <p className="text-ink-700 text-xs">
+                    {t(getIngestMessageKey(ingestResult))}
                   </p>
                   <Button
                     type="button"

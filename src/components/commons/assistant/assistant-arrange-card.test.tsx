@@ -2,6 +2,7 @@ import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AssistantArrangeCard } from "@/components/commons/assistant/assistant-arrange-card";
+import { arrangeNodes } from "@/helpers/assistant-canvas-layout";
 import { showToast } from "@/helpers/toast";
 import { useAssistantStore } from "@/stores/assistant";
 import { useWorkflowStore } from "@/stores/workflow";
@@ -91,6 +92,20 @@ describe("AssistantArrangeCard", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Apply layout" }));
     expect(useWorkflowStore.getState().past).toHaveLength(1);
+  });
+
+  it("marks a layout that already matches the canvas as applied without moving nodes again", () => {
+    openWorkflow();
+    const { nodes, edges } = useWorkflowStore.getState();
+    const arranged = arrangeNodes(nodes, edges, payload);
+    useWorkflowStore.setState({ nodes: arranged });
+
+    render();
+
+    expect(useWorkflowStore.getState().nodes).toBe(arranged);
+    expect(useWorkflowStore.getState().past).toHaveLength(0);
+    expect(useAssistantStore.getState().messages[0]?.clientActionStates["x1"]).toBe("applied");
+    expect(showToast).not.toHaveBeenCalled();
   });
 
   it("waits for a pending canvas patch in the same message before auto-applying", async () => {

@@ -36,17 +36,28 @@ export const AssistantArrangeCard = ({ messageId, actionId, payload, state }: As
     const message = store.messages.find((item) => item.id === messageId);
     return message?.clientActions.some((action) => action.kind === "edit_workflow_canvas" && (message.clientActionStates[action.id] ?? "idle") === "idle") ?? false;
   });
-  const canAutoApply = state === "idle" && canApply && !hasPendingPatch;
-  const autoAppliedRef = useRef(false);
+  const canSettle = state === "idle" && canApply && !hasPendingPatch;
+  const appliedRef = useRef(false);
 
   const settle = useCallback(
     (next: AssistantClientActionDecision) => settleClientAction(messageId, actionId, next),
     [messageId, actionId, settleClientAction]
   );
 
-  const apply = useCallback(() => {
+  const apply = useCallback((allowMovement: boolean) => {
+    if (appliedRef.current) return;
     const { nodes, edges } = useWorkflowStore.getState();
+    if (nodes.length < 2) return;
     const arranged = arrangeNodes(nodes, edges, payload);
+    const alreadyArranged = arranged.every(({ position }, index) =>
+      position.x === nodes[index].position.x && position.y === nodes[index].position.y
+    );
+    if (!alreadyArranged && !allowMovement) return;
+    appliedRef.current = true;
+    if (alreadyArranged) {
+      settle("applied");
+      return;
+    }
     applyGraphPatch(arranged, edges, arranged.map((node) => node.id));
     setLayoutDirection(payload.layout === "vertical" ? "vertical" : "horizontal");
     settle("applied");
@@ -54,10 +65,8 @@ export const AssistantArrangeCard = ({ messageId, actionId, payload, state }: As
   }, [applyGraphPatch, payload, setLayoutDirection, settle, t]);
 
   useEffect(() => {
-    if (!canAutoApply || autoAppliedRef.current) return;
-    autoAppliedRef.current = true;
-    apply();
-  }, [canAutoApply, apply]);
+    if (canSettle) apply(payload.autoApply === true);
+  }, [canSettle, payload.autoApply, apply]);
 
   return (
     <Card className="gap-0 rounded-xl py-3 shadow-none">
@@ -71,7 +80,7 @@ export const AssistantArrangeCard = ({ messageId, actionId, payload, state }: As
               <Tooltip>
                 <TooltipTrigger asChild>
                   <span>
-                    <AssistantChip label={t("commons.assistant.cards.applyLayout")} variant="default" disabled={!canApply} onClick={apply} />
+                    <AssistantChip label={t("commons.assistant.cards.applyLayout")} variant="default" disabled={!canApply} onClick={() => apply(true)} />
                   </span>
                 </TooltipTrigger>
                 {canApply ? null : <TooltipContent>{t("commons.assistant.cards.openToApply")}</TooltipContent>}

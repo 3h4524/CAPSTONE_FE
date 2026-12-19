@@ -14,6 +14,8 @@ export type RagIngestRequest = {
 
 export type RagIngestResponse = {
   documentId: string;
+  status: RagDocumentStatus;
+  alreadyExists?: boolean;
 };
 
 export const ingestRagDocument = async (payload: RagIngestRequest) => {

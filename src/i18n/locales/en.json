@@ -2668,7 +2668,7 @@
         "usesSharedAgain": "{{name}} uses the shared video settings again.",
         "productSettings": "Product's settings",
         "everyProductShared": "Every product uses these settings. Choose a product to see its video settings and give it its own.",
-        "madeWith": "These are the settings {{name}}'s video was made with. Change them, then re-render this video from the review below."
+        "madeWith": "These are the saved video settings for {{name}}. Save your changes, then resume the stopped video or re-render it from the review below."
       },
       "listing": {
         "stageRegenerating": "Regenerating listing content",
@@ -6872,6 +6872,8 @@
             "searchShort": "Search"
           },
           "ingestSuccess": "Ingest request accepted. Check the document for indexing status.",
+          "ingestQueued": "New document queued for indexing.",
+          "ingestAlreadyExists": "This source already has the same content. You can open the existing document.",
           "viewDocument": "View document",
           "videoReviewHint": "Video knowledge comes from a confirmed Video Review in the workflow.",
           "fileTypeError": "Use a TXT, MD, CSV, JSON, or HTML file.",
@@ -6908,8 +6910,7 @@
           "moreDetails": "More details",
           "fieldSourceId": "Source id",
           "sourceIdPlaceholder": "faq-about-apcs",
-          "sourceIdPlaceholderLong": "faq-about-apcs (same id replaces the older version)",
-          "sourceIdHint": "The same id replaces the older version.",
+          "sourceIdHint": "Use a unique source ID for a separate document. Reuse the ID to add a version with different content.",
           "fieldSourceType": "Source type",
           "sourceTypePlaceholder": "manual, file, url…",
           "fieldSourceUrl": "Source URL",

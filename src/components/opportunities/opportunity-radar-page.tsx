@@ -34,6 +34,7 @@ import { ProLocked, ProPlaceholderChart, ProPlaceholderRows } from "@/components
 import { ProPaywallDialog, type ProPaywallTopic } from "@/components/subscription/pro-paywall/pro-paywall-dialog";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -126,6 +127,7 @@ type CardActions = {
   analysis?: OpportunityAnalysis;
   analyzing: boolean;
   onAnalyze: () => void;
+  onViewAnalysis: () => void;
   onState: (state: SellerOpportunity["state"]) => void;
   isCompared: boolean;
   onCompare: () => void;
@@ -141,6 +143,7 @@ export function OpportunityRadarPage() {
   const [profile, setProfile] = useState<SellerResearchProfileInput>(initialProfile);
   const [profileOpen, setProfileOpen] = useState(false);
   const [analysis, setAnalysis] = useState<Record<string, OpportunityAnalysis>>({});
+  const [visibleAnalysis, setVisibleAnalysis] = useState<OpportunityAnalysis | null>(null);
   const [compareIds, setCompareIds] = useState<string[]>([]);
   const [opportunityPage, setOpportunityPage] = useState(1);
   const [tab, setTab] = useState<RadarTab>("radar");
@@ -295,6 +298,7 @@ export function OpportunityRadarPage() {
     onSuccess: (result) => {
       setAnalysis((current) => ({ ...current, [result.sellerOpportunityId]: result }));
       queryClient.setQueryData(analysisQueryKey(result.sellerOpportunityId), result);
+      setVisibleAnalysis(result);
     },
     onError: (error) => {
       const code = planErrorCode(error);
@@ -303,7 +307,7 @@ export function OpportunityRadarPage() {
       else if (code === "Plan.AllowanceReached") toast.error(t("marketRadar.analysisAllowanceReached", { defaultValue: "You’ve used all AI opportunity analyses included in your plan. Upgrade your plan to continue." }));
       // Today's cap: the server says when it resets.
       else if (code === "Plan.DailyCapReached") toast.error(problemDetail(error) ?? t("marketRadar.analyzeError", { defaultValue: "Could not analyze this opportunity" }));
-      else toast.error(t("marketRadar.analyzeError", { defaultValue: "Could not analyze this opportunity" }));
+      else toast.error(problemDetail(error) ?? t("marketRadar.analyzeError", { defaultValue: "Could not analyze this opportunity" }));
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: ["market-radar-access"] }),
   });
@@ -373,10 +377,17 @@ export function OpportunityRadarPage() {
   useEffect(() => {
     setOpportunityPage((current) => Math.min(current, opportunityPageCount));
   }, [opportunityPageCount]);
-  // A saved analysis is only shown on the cards of the current page, so only those are fetched;
+  const topOpportunity = localizedAllOpportunities[0];
+  const analysisOpportunities = useMemo(
+    () => topOpportunity && !pagedOpportunities.some((item) => item.id === topOpportunity.id)
+      ? [topOpportunity, ...pagedOpportunities]
+      : pagedOpportunities,
+    [pagedOpportunities, topOpportunity],
+  );
+  // Fetch saved analyses for the snapshot and the cards on the current page;
   // each is cached, so paging back does not request it again.
   const savedAnalysisQueries = useQueries({
-    queries: pagedOpportunities.map((item) => ({
+    queries: analysisOpportunities.map((item) => ({
       queryKey: analysisQueryKey(item.id),
       queryFn: () => getLatestSellerOpportunityAnalysis(item.id),
       // Analyses are Pro: without it there is none to read.
@@ -386,12 +397,12 @@ export function OpportunityRadarPage() {
   });
   const persistedAnalysis = useMemo(() => {
     const result: Record<string, OpportunityAnalysis> = {};
-    pagedOpportunities.forEach((item, index) => {
+    analysisOpportunities.forEach((item, index) => {
       const saved = savedAnalysisQueries[index]?.data;
       if (saved) result[item.id] = saved;
     });
     return result;
-  }, [pagedOpportunities, savedAnalysisQueries]);
+  }, [analysisOpportunities, savedAnalysisQueries]);
   // The hero counts what a seller can act on, not totals: strong fits, rising demand, and what is still unreviewed.
   const heroStats = useMemo(() => ({
     strong: allOpportunities.filter((item) => item.finalScore >= 75).length,
@@ -406,7 +417,6 @@ export function OpportunityRadarPage() {
     () => allOpportunities.reduce<string | null>((latest, item) => (!latest || item.lastEvaluatedAt > latest ? item.lastEvaluatedAt : latest), null),
     [allOpportunities],
   );
-  const topOpportunity = localizedAllOpportunities[0];
   const localizedTitles = useMemo(
     () => new Map(localizedAllOpportunities.map((item) => [item.id, item.title])),
     [localizedAllOpportunities],
@@ -436,11 +446,16 @@ export function OpportunityRadarPage() {
   const newCount = stateCounts.new ?? 0;
   const updateList = (key: keyof SellerResearchProfileInput, value: string) =>
     setProfile((current) => ({ ...current, [key]: splitValues(value) }));
+  const viewAnalysis = (id: string) => {
+    const saved = analysis[id] ?? persistedAnalysis[id];
+    if (saved) setVisibleAnalysis(saved);
+  };
   const actionsFor = (item: SellerOpportunity): CardActions => ({
     busy: stateMutation.isPending,
     analysis: analysis[item.id] ?? persistedAnalysis[item.id],
     analyzing: analysisMutation.isPending && analysisMutation.variables === item.id,
     onAnalyze: () => analyze(item.id),
+    onViewAnalysis: () => viewAnalysis(item.id),
     onState: (state) => stateMutation.mutate({ id: item.id, state }),
     isCompared: compareIds.includes(item.id),
     onCompare: () => {
@@ -654,6 +669,7 @@ export function OpportunityRadarPage() {
             topOpportunity={topOpportunity}
             analysis={analysis[topOpportunity.id] ?? persistedAnalysis[topOpportunity.id]}
             onAnalyze={() => analyze(topOpportunity.id)}
+            onViewAnalysis={() => viewAnalysis(topOpportunity.id)}
             onState={(state) => stateMutation.mutate({ id: topOpportunity.id, state })}
             analyzing={analysisMutation.isPending && analysisMutation.variables === topOpportunity.id}
           />
@@ -771,6 +787,18 @@ export function OpportunityRadarPage() {
         )}
       </div>
       <ProPaywallDialog topic={paywall} benefits={paywallBenefits} featureCode="market_radar_full" onClose={() => setPaywall(null)} onUnlocked={readRadarAgain} />
+      <Dialog open={visibleAnalysis !== null} onOpenChange={(open) => { if (!open) setVisibleAnalysis(null); }}>
+        <DialogContent className="sm:max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>{t("marketRadar.aiAnalyst", { defaultValue: "AI analyst" })}</DialogTitle>
+            <DialogDescription>
+              {allOpportunities.find((item) => item.id === visibleAnalysis?.sellerOpportunityId)?.title
+                ?? t("marketRadar.opportunityLabel", { defaultValue: "Opportunity" })}
+            </DialogDescription>
+          </DialogHeader>
+          {visibleAnalysis && <AnalysisPanel analysis={visibleAnalysis} />}
+        </DialogContent>
+      </Dialog>
     </TooltipProvider>
   );
 }
@@ -1992,12 +2020,14 @@ function RadarSnapshot({
   topOpportunity,
   analysis,
   onAnalyze,
+  onViewAnalysis,
   onState,
   analyzing,
 }: {
   topOpportunity: SellerOpportunity;
   analysis?: OpportunityAnalysis;
   onAnalyze: () => void;
+  onViewAnalysis: () => void;
   onState: (state: SellerOpportunity["state"]) => void;
   analyzing: boolean;
 }) {
@@ -2077,6 +2107,7 @@ function RadarSnapshot({
           </div>
           <div className="mt-4 flex flex-wrap gap-2 max-md:grid max-md:grid-cols-2">
             <Button type="button" variant="primaryBlue" size="sm" className="max-md:col-span-2 max-md:min-h-11" onClick={onAnalyze} disabled={analyzing}><Sparkles className="size-3.5" />{analyzing ? t("marketRadar.analyzing") : t("marketRadar.analyzeTopPick", { defaultValue: "Analyze top pick" })}</Button>
+            {analysis && <Button type="button" variant="outline" size="sm" className="max-md:col-span-2 max-md:min-h-11" onClick={onViewAnalysis} aria-haspopup="dialog"><Sparkles className="size-3.5" />{t("marketRadar.viewAiAnalysis", { defaultValue: "View AI analysis" })}</Button>}
             <Button type="button" variant="outline" size="sm" onClick={() => onState(isActed ? "new" : "acted")}><Check className={isActed ? "size-3.5 fill-current" : "size-3.5"} />{isActed ? t("marketRadar.markedActed") : t("marketRadar.markActed")}</Button>
             <Button type="button" variant="ghost" size="sm" onClick={() => onState(isSaved ? "new" : "saved")}><Bookmark className={isSaved ? "size-3.5 fill-current" : "size-3.5"} />{isSaved ? t("marketRadar.saved") : t("marketRadar.saveTopPick")}</Button>
           </div>
@@ -2539,13 +2570,14 @@ function OpportunityMeta({ item, featured = false }: { item: SellerOpportunity; 
 // Four equal actions under a full-width Analyze, each with its icon above a short label.
 const PHONE_ACTION = "max-md:h-auto max-md:min-h-12 max-md:flex-col max-md:gap-0.5 max-md:px-0 max-md:text-[11px] max-md:leading-tight max-md:whitespace-normal";
 
-function OpportunityActions({ item, busy, analysis, analyzing, onAnalyze, onState, isCompared, onCompare, compact = false }: CardActions & { item: SellerOpportunity; compact?: boolean }) {
+function OpportunityActions({ item, busy, analysis, analyzing, onAnalyze, onViewAnalysis, onState, isCompared, onCompare, compact = false }: CardActions & { item: SellerOpportunity; compact?: boolean }) {
   const { t } = useTranslation("common");
   const isSaved = item.state === "saved";
   const isActed = item.state === "acted";
   return (
     <>
       <Button type="button" variant="primaryBlue" size="sm" className="px-3 max-md:col-span-4 max-md:min-h-11 sm:px-4" disabled={analyzing} onClick={onAnalyze}><Sparkles className="size-3.5" />{analyzing ? t("marketRadar.analyzing") : compact ? t("marketRadar.analyze") : analysis ? t("marketRadar.analyzeAgain") : <>{t("marketRadar.analyze")}<span>&nbsp;{t("marketRadar.withAi", { defaultValue: "with AI" })}</span></>}</Button>
+      {analysis && <Button type="button" variant="outline" size="sm" className="px-3 max-md:col-span-4 max-md:min-h-11 sm:px-4" onClick={onViewAnalysis} aria-haspopup="dialog"><Sparkles className="size-3.5" />{t("marketRadar.viewAiAnalysis", { defaultValue: "View AI analysis" })}</Button>}
       <Button type="button" variant="outline" size="sm" className={PHONE_ACTION + " px-3 sm:px-4 " + (isSaved ? "border-amber-300 dark:border-amber-500/40 bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-300 hover:border-amber-400 hover:text-amber-800 dark:hover:text-amber-300" : "")} disabled={busy} onClick={() => onState(isSaved ? "new" : "saved")}><Bookmark className={isSaved ? "size-3.5 fill-current" : "size-3.5"} />{isSaved ? t("marketRadar.saved") : t("marketRadar.save")}</Button>
       <Button type="button" variant="outline" size="sm" className={PHONE_ACTION + " px-3 sm:px-4 " + (isActed ? "border-emerald-300 dark:border-emerald-500/40 bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300" : "")} disabled={busy} onClick={() => onState(isActed ? "new" : "acted")}><Check className={isActed ? "size-3.5 fill-current" : "size-3.5"} />{isActed ? t("marketRadar.acted") : <><span className="max-md:hidden">{t("marketRadar.markActed")}</span><span className="md:hidden">{t("marketRadar.acted")}</span></>}</Button>
       <Button type="button" variant="ghost" size="sm" className={PHONE_ACTION + " px-3 sm:px-4 " + (isCompared ? "bg-blue-50 dark:bg-blue-500/10 text-blue-700 dark:text-blue-300" : "text-ink-500")} onClick={onCompare}><GitCompareArrows className="size-3.5" />{isCompared ? t("marketRadar.compared") : t("marketRadar.compare")}</Button>

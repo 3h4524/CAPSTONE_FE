@@ -28,6 +28,16 @@ describe("createAssistantStreamParser", () => {
     expect(event).toEqual({ type: "client_action", data: { id: "a", kind: "continue_run", payload } });
   });
 
+  it.each([undefined, false, true])("preserves optional auto-apply permission for a layout proposal (%s)", (autoApply) => {
+    const parser = createAssistantStreamParser();
+    const payload = { workflowId: "w", layout: "vertical", spacing: "comfortable", perRow: 3, nodeCount: 3 };
+    const action = { id: "a", kind: "arrange_workflow_canvas", payload: autoApply === undefined ? payload : { ...payload, autoApply } };
+
+    expect(parser.push(`event: client_action\ndata: ${JSON.stringify(action)}\n\n`)).toEqual([
+      { type: "client_action", data: action },
+    ]);
+  });
+
   it("parses run and save workflow actions", () => {
     const parser = createAssistantStreamParser();
     const run = { id: "r", kind: "run_workflow", payload: { workflowId: "w", workflowName: "Flow", saveFirst: true, warnings: [] } };

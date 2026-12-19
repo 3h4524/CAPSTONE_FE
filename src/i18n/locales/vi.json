@@ -2666,7 +2666,7 @@
         "usesSharedAgain": "{{name}} đã dùng lại cài đặt video chung.",
         "productSettings": "Cài đặt của sản phẩm",
         "everyProductShared": "Mọi sản phẩm đều dùng cài đặt này. Chọn một sản phẩm để xem cài đặt video và đặt cài đặt riêng cho nó.",
-        "madeWith": "Đây là cài đặt đã dùng để tạo video của {{name}}. Hãy thay đổi rồi dựng lại video này từ phần duyệt bên dưới."
+        "madeWith": "Đây là cài đặt video đã lưu của {{name}}. Hãy lưu thay đổi, rồi tiếp tục video đã dừng hoặc dựng lại từ phần duyệt bên dưới."
       },
       "listing": {
         "stageRegenerating": "Đang tạo lại nội dung listing",
@@ -6869,6 +6869,8 @@
             "searchShort": "Tìm kiếm"
           },
           "ingestSuccess": "Đã tiếp nhận yêu cầu nạp. Mở tài liệu để xem trạng thái lập chỉ mục.",
+          "ingestQueued": "Đã đưa tài liệu mới vào hàng đợi lập chỉ mục.",
+          "ingestAlreadyExists": "Nguồn này đã có nội dung giống hệt. Bạn có thể mở tài liệu hiện có.",
           "viewDocument": "Xem tài liệu",
           "videoReviewHint": "Tri thức video được tạo khi xác nhận bước Đánh giá video trong workflow.",
           "fileTypeError": "Hãy dùng tệp TXT, MD, CSV, JSON hoặc HTML.",
@@ -6905,8 +6907,7 @@
           "moreDetails": "Thêm chi tiết",
           "fieldSourceId": "ID nguồn",
           "sourceIdPlaceholder": "faq-about-apcs",
-          "sourceIdPlaceholderLong": "faq-about-apcs (cùng id sẽ thay thế phiên bản cũ hơn)",
-          "sourceIdHint": "Cùng id sẽ thay thế phiên bản cũ hơn.",
+          "sourceIdHint": "Dùng mã nguồn riêng cho tài liệu độc lập. Dùng lại mã nguồn khi muốn thêm phiên bản có nội dung mới.",
           "fieldSourceType": "Loại nguồn",
           "sourceTypePlaceholder": "manual, file, url…",
           "fieldSourceUrl": "URL nguồn",

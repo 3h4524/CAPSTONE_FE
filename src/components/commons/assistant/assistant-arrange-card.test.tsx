@@ -2,6 +2,7 @@ import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AssistantArrangeCard } from "@/components/commons/assistant/assistant-arrange-card";
+import { arrangeNodes } from "@/helpers/assistant-canvas-layout";
 import { showToast } from "@/helpers/toast";
 import { useAssistantStore } from "@/stores/assistant";
 import { useWorkflowStore } from "@/stores/workflow";
@@ -30,8 +31,8 @@ const openWorkflow = () => {
   usePathname.mockReturnValue("/workflows");
 };
 
-const render = (state: "idle" | "applied" | "dismissed" = "idle") =>
-  renderWithQuery(<AssistantArrangeCard messageId="m1" actionId="x1" payload={payload} state={state} />);
+const render = (state: "idle" | "applied" | "dismissed" = "idle", arrangement = payload) =>
+  renderWithQuery(<AssistantArrangeCard messageId="m1" actionId="x1" payload={arrangement} state={state} />);
 
 describe("AssistantArrangeCard", () => {
   beforeEach(() => {
@@ -55,7 +56,7 @@ describe("AssistantArrangeCard", () => {
 
   it("auto-applies the layout in connection order as one undoable step and brings the nodes into view", async () => {
     openWorkflow();
-    render();
+    render("idle", { ...payload, autoApply: true });
 
     await vi.waitFor(() => expect(useWorkflowStore.getState().past).toHaveLength(1));
     const state = useWorkflowStore.getState();
@@ -72,12 +73,39 @@ describe("AssistantArrangeCard", () => {
   it("can be undone in one step", async () => {
     openWorkflow();
     const before = useWorkflowStore.getState().nodes.map((node) => node.position);
-    render();
+    render("idle", { ...payload, autoApply: true });
 
     await vi.waitFor(() => expect(useWorkflowStore.getState().past).toHaveLength(1));
     useWorkflowStore.getState().undo();
 
     expect(useWorkflowStore.getState().nodes.map((node) => node.position)).toEqual(before);
+  });
+
+  it.each([undefined, false])("leaves a proposal pending without auto-apply permission (%s)", async (autoApply) => {
+    openWorkflow();
+    const before = useWorkflowStore.getState().nodes.map((node) => node.position);
+    render("idle", autoApply === undefined ? payload : { ...payload, autoApply });
+
+    expect(useWorkflowStore.getState().nodes.map((node) => node.position)).toEqual(before);
+    expect(useWorkflowStore.getState().past).toHaveLength(0);
+    expect(showToast).not.toHaveBeenCalled();
+
+    await userEvent.click(screen.getByRole("button", { name: "Apply layout" }));
+    expect(useWorkflowStore.getState().past).toHaveLength(1);
+  });
+
+  it("marks a layout that already matches the canvas as applied without moving nodes again", () => {
+    openWorkflow();
+    const { nodes, edges } = useWorkflowStore.getState();
+    const arranged = arrangeNodes(nodes, edges, payload);
+    useWorkflowStore.setState({ nodes: arranged });
+
+    render();
+
+    expect(useWorkflowStore.getState().nodes).toBe(arranged);
+    expect(useWorkflowStore.getState().past).toHaveLength(0);
+    expect(useAssistantStore.getState().messages[0]?.clientActionStates["x1"]).toBe("applied");
+    expect(showToast).not.toHaveBeenCalled();
   });
 
   it("waits for a pending canvas patch in the same message before auto-applying", async () => {
@@ -107,7 +135,7 @@ describe("AssistantArrangeCard", () => {
       ],
     });
     const before = useWorkflowStore.getState().nodes.map((node) => node.position);
-    render();
+    render("idle", { ...payload, autoApply: true });
 
     expect(useWorkflowStore.getState().nodes.map((node) => node.position)).toEqual(before);
     expect(useWorkflowStore.getState().past).toHaveLength(0);

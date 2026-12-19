@@ -50,8 +50,6 @@ const EDGE_TYPES: EdgeTypes = { process: WorkflowEdge };
 
 const DEFAULT_EDGE_OPTIONS = { type: "process" };
 
-const DELETE_KEYS = ["Backspace", "Delete"];
-
 const FOCUS_DELAY_MS = 60;
 
 const getNodeIdAtPoint = (x: number, y: number) =>
@@ -238,7 +236,7 @@ export const WorkflowCanvas = () => {
         connectionRadius={44}
         elementsSelectable
         selectionKeyCode="Shift"
-        deleteKeyCode={isRunning ? null : DELETE_KEYS}
+        deleteKeyCode={null}
         fitView
         fitViewOptions={{ padding: 0.2, maxZoom: 1 }}
         minZoom={0.3}

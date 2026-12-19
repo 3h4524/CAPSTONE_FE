@@ -36,7 +36,7 @@ export const AssistantArrangeCard = ({ messageId, actionId, payload, state }: As
     const message = store.messages.find((item) => item.id === messageId);
     return message?.clientActions.some((action) => action.kind === "edit_workflow_canvas" && (message.clientActionStates[action.id] ?? "idle") === "idle") ?? false;
   });
-  const canAutoApply = state === "idle" && canApply && !hasPendingPatch;
+  const canAutoApply = payload.autoApply === true && state === "idle" && canApply && !hasPendingPatch;
   const autoAppliedRef = useRef(false);
 
   const settle = useCallback(

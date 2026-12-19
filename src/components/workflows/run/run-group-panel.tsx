@@ -998,7 +998,7 @@ const GroupProgress = ({ group }: { group: RunGroup }) => {
               ? t("workflowEditor.runGroup.resuming")
               : t("workflowEditor.runGroup.resume")}
           </Button>
-          {isDirty && <p className="text-amber-700 text-xs dark:text-amber-300">{t("workflowEditor.runGroup.saveFirst")}</p>}
+          {isDirty && <p className="text-xs text-amber-700 dark:text-amber-300">{t("workflowEditor.runGroup.saveFirst")}</p>}
         </div>
       )}
     </div>

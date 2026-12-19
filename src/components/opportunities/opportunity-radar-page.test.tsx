@@ -137,8 +137,8 @@ describe("seller opportunity analysis results", () => {
 
   it("keeps the top-pick analysis available when filtering it out of the cards", async () => {
     const savedOpportunity = { ...opportunity, id: "saved-opportunity", title: "Saved niche", state: "saved" as const };
-    vi.mocked(listSellerOpportunities).mockImplementation(async (state) => state === "saved" ? [savedOpportunity] : [opportunity, savedOpportunity]);
-    vi.mocked(getLatestSellerOpportunityAnalysis).mockImplementation(async (id) => id === opportunity.id ? analysis : null);
+    vi.mocked(listSellerOpportunities).mockImplementation((state) => Promise.resolve(state === "saved" ? [savedOpportunity] : [opportunity, savedOpportunity]));
+    vi.mocked(getLatestSellerOpportunityAnalysis).mockImplementation((id) => Promise.resolve(id === opportunity.id ? analysis : null));
     const user = userEvent.setup();
     renderRadar();
 

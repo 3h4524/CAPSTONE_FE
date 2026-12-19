@@ -388,6 +388,16 @@ describe("RunGroupPanel: once the videos started", () => {
 
     expect(screen.queryByRole("button", { name: "Resume" })).not.toBeInTheDocument();
   });
+
+  it("requires unsaved settings to be saved before resuming the stopped group", async () => {
+    mocks.group = { ...mocks.group!, status: "cancelled", revision: 6 };
+    useWorkflowStore.setState({ isDirty: true });
+    render(<RunGroupPanel />);
+
+    expect(screen.getByRole("button", { name: "Resume" })).toBeDisabled();
+    await userEvent.click(screen.getByRole("button", { name: "Resume" }));
+    expect(mocks.resume).not.toHaveBeenCalled();
+  });
 });
 
 describe("RunGroupPanel: while the run's products load", () => {

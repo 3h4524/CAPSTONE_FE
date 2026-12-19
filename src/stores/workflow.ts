@@ -142,7 +142,7 @@ export type WorkflowEditorState = {
   /** Replaces the shared settings kept aside while a product's or design's settings are shown (what Save writes). */
   setScopeSharedConfig: (config: WorkflowNodeConfig) => void;
   setRunning: (isRunning: boolean) => void;
-  markSaved: (workflow: WorkflowDetail) => void;
+  markSaved: (workflow: WorkflowDetail, snapshot?: Pick<WorkflowEditorState, "workflowId" | "nodes" | "edges" | "designScope">) => void;
   reset: () => void;
 };
 
@@ -643,7 +643,8 @@ export const useWorkflowStore = create<WorkflowEditorState>((set, get) => ({
       return {
         savedGraph,
         designScope: { ...scope, baseConfig: config },
-        isDirty: hasMeaningfulGraphChanges(savedGraph, { nodes: state.nodes, edges: state.edges }),
+        isDirty: hasMeaningfulGraphChanges(savedGraph, { nodes: state.nodes, edges: state.edges }) ||
+          JSON.stringify(scope.sharedConfig) !== JSON.stringify(scope.sharedSavedConfig),
       };
     }),
 
@@ -654,26 +655,31 @@ export const useWorkflowStore = create<WorkflowEditorState>((set, get) => ({
 
   setLayoutDirection: (layoutDirection) => set({ layoutDirection }),
 
-  markSaved: (workflow) =>
+  markSaved: (workflow, snapshot) =>
     set((state) => {
+      if (snapshot && snapshot.workflowId !== state.workflowId) return state;
       const scope = state.designScope;
+      const source = snapshot ?? state;
+      const sharedNodes = sharedGraphNodes(source);
       if (!scope)
         return {
           name: workflow.name,
           description: workflow.description,
           revision: workflow.revision,
-          savedGraph: { nodes: state.nodes, edges: state.edges },
-          isDirty: false,
+          savedGraph: { nodes: sharedNodes, edges: source.edges },
+          isDirty: hasMeaningfulGraphChanges({ nodes: sharedNodes, edges: source.edges }, state),
         };
       // Save wrote the shared settings; the design's unsaved changes are still unsaved.
-      const savedGraph = { nodes: withNodeConfig(state.nodes, scope.nodeId, scope.baseConfig), edges: state.edges };
+      const sharedSavedConfig = configOf(sharedNodes, scope.nodeId) ?? scope.sharedSavedConfig;
+      const savedGraph = { nodes: withNodeConfig(sharedNodes, scope.nodeId, scope.baseConfig), edges: source.edges };
       return {
         name: workflow.name,
         description: workflow.description,
         revision: workflow.revision,
         savedGraph,
-        designScope: { ...scope, sharedSavedConfig: scope.sharedConfig },
-        isDirty: hasMeaningfulGraphChanges(savedGraph, { nodes: state.nodes, edges: state.edges }),
+        designScope: { ...scope, sharedSavedConfig },
+        isDirty: hasMeaningfulGraphChanges(savedGraph, { nodes: state.nodes, edges: state.edges }) ||
+          JSON.stringify(scope.sharedConfig) !== JSON.stringify(sharedSavedConfig),
       };
     }),
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback } from "react";
+import { useCallback, useRef } from "react";
 
 import { getErrorMessage } from "@/helpers/error-message";
 import { sameConfig, withoutProductConfigs, withProductConfig } from "@/helpers/product-video-configs";
@@ -9,7 +9,9 @@ import { reportWorkflowContentIssues } from "@/helpers/workflow-content-issues";
 import { toWorkflowDefinition } from "@/helpers/workflow-graph";
 import { useUpdateRunGroupDesignConfig } from "@/hooks/mutations/use-run-group-actions";
 import { useUpdateWorkflow } from "@/hooks/mutations/use-update-workflow";
+import { useWorkflowRunAction } from "@/hooks/mutations/use-workflow-run-action";
 import { useRunGroup, useRunGroupId } from "@/hooks/queries/use-run-group";
+import { useWorkflowRun } from "@/hooks/queries/use-workflow-run";
 import type { WorkflowMetaFormValues } from "@/schemas/workflow";
 import { sharedGraphNodes, useWorkflowStore } from "@/stores/workflow";
 import { useWorkflowContentIssuesStore } from "@/stores/workflow-content-issues";
@@ -30,6 +32,10 @@ export const useWorkflowSave = () => {
   const { data: group } = useRunGroup(groupId);
   const { mutate: updateWorkflow, isPending: isSaving } = useUpdateWorkflow();
   const { mutate: storeProductConfig, isPending: isStoringProduct } = useUpdateRunGroupDesignConfig();
+  const scopeRunId = useWorkflowStore((state) => state.designScope?.runId ?? null);
+  const { data: scopeRun } = useWorkflowRun(scopeRunId);
+  const { mutate: storeRunConfig, isPending: isStoringRun } = useWorkflowRunAction();
+  const saving = useRef(false);
 
   const buildSaveInput = useCallback(
     (meta?: WorkflowMetaFormValues): SaveWorkflowInput => {
@@ -51,31 +57,47 @@ export const useWorkflowSave = () => {
       const state = useWorkflowStore.getState();
       const { workflowId, isDirty, designScope } = state;
       if (!workflowId) return;
+      if (saving.current) return;
       if (!meta && !isDirty) return;
 
+      const fail = (error: unknown) => {
+        saving.current = false;
+        showToast("error", getErrorMessage(error));
+        reportWorkflowContentIssues(error);
+      };
+      // Capture exactly what this Save sends: edits made while the request is pending stay unsaved.
+      let snapshot = state;
+      let input = buildSaveInput(meta);
       const writeWorkflow = (storedFor?: string, afterSaved?: () => void) =>
         updateWorkflow(
-          { id: workflowId, input: buildSaveInput(meta) },
+          { id: workflowId, input },
           {
             onSuccess: (saved) => {
+              saving.current = false;
+              if (useWorkflowStore.getState().workflowId !== workflowId) return;
               useWorkflowContentIssuesStore.getState().clear();
-              markSaved(saved);
+              markSaved(saved, snapshot);
               afterSaved?.();
-              options?.onSaved?.();
+              if (!useWorkflowStore.getState().isDirty) options?.onSaved?.();
               showWorkflowActionToast(
                 "success",
-                storedFor ? `${saved.name} was saved, with ${storedFor}'s own video settings.` : `${saved.name} was saved.`
+                useWorkflowStore.getState().isDirty
+                  ? `${saved.name} was saved. Newer changes are still unsaved.`
+                  : storedFor ? `${saved.name} was saved, with ${storedFor}'s own video settings.` : `${saved.name} was saved.`
               );
             },
-            onError: (error) => {
-              showToast("error", getErrorMessage(error));
-              // A content-policy refusal also marks the scene text it names.
-              reportWorkflowContentIssues(error);
-            },
+            onError: fail,
           }
         );
 
       const scopedConfig = designScope && state.nodes.find((node) => node.id === designScope.nodeId)?.data.config;
+      const markScopedSaved = () => {
+        const current = useWorkflowStore.getState();
+        if (scopedConfig && current.workflowId === workflowId && current.designScope?.key === designScope?.key &&
+          current.designScope?.kind === designScope?.kind && current.designScope?.runId === designScope?.runId)
+          markDesignSaved(scopedConfig);
+      };
+      saving.current = true;
 
       // Before a run, a product chosen on Generate Video keeps its settings in the workflow, beside the shared ones.
       // Settings that match the shared ones put the product back on them.
@@ -87,47 +109,55 @@ export const useWorkflowSave = () => {
         const { sharedConfig, productId, label } = designScope;
         const follows = sameConfig(scopedConfig, withoutProductConfigs(sharedConfig));
         setScopeSharedConfig(withProductConfig(sharedConfig, productId, follows ? null : scopedConfig));
-        writeWorkflow(follows ? undefined : label, () => markDesignSaved(scopedConfig));
+        snapshot = useWorkflowStore.getState();
+        input = buildSaveInput(meta);
+        writeWorkflow(follows ? undefined : label, markScopedSaved);
         return;
       }
 
-      // The design chosen on Generate Video keeps its settings in the run group, so the same Save stores those too.
-      // Only while the group waits: once the videos started the group refuses changes, and a re-render carries them.
-      const scoped =
-        designScope &&
-        scopedConfig &&
-        group?.status === "waiting_for_targets" &&
-        group.workflowId === workflowId &&
-        JSON.stringify(scopedConfig) !== JSON.stringify(designScope.baseConfig)
-          ? { group, scope: designScope, config: scopedConfig }
-          : null;
-      if (!scoped) {
+      if (!designScope || !scopedConfig || sameConfig(scopedConfig, designScope.baseConfig)) {
         writeWorkflow();
+        return;
+      }
+
+      // Once a design has its own run, Save must send its edited text to that run's guardrail and persistence path.
+      // Saving the shared workflow alone would omit the visible edits and leave them dirty despite a success toast.
+      if (designScope.runId) {
+        if (!scopeRun || scopeRun.id !== designScope.runId || scopeRun.workflowId !== workflowId) {
+          saving.current = false;
+          showWorkflowActionToast("warning", "The video's run is still loading. Try saving again.");
+          return;
+        }
+        storeRunConfig(
+          { runId: scopeRun.id, expectedRevision: scopeRun.revision, action: "save_config", config: scopedConfig as GenerateVideoConfig },
+          { onSuccess: () => { markScopedSaved(); writeWorkflow(designScope.label); }, onError: fail }
+        );
+        return;
+      }
+      if (!group || group.workflowId !== workflowId) {
+        saving.current = false;
+        showWorkflowActionToast("warning", "The design's run could not be loaded. Reload it before saving.");
         return;
       }
       storeProductConfig(
         {
-          groupId: scoped.group.id,
-          expectedRevision: scoped.group.revision,
-          productId: scoped.scope.productId,
-          artworkGroupKey: scoped.scope.artworkGroupKey,
-          config: scoped.config as GenerateVideoConfig,
+          groupId: group.id,
+          expectedRevision: group.revision,
+          productId: designScope.productId,
+          artworkGroupKey: designScope.artworkGroupKey,
+          config: scopedConfig as GenerateVideoConfig,
         },
         {
           onSuccess: () => {
-            markDesignSaved(scoped.config);
-            writeWorkflow(scoped.scope.label);
+            markScopedSaved();
+            writeWorkflow(designScope.label);
           },
-          onError: (error) => {
-            showToast("error", getErrorMessage(error));
-            // The design's own scene text is checked when it is stored, like the workflow's.
-            reportWorkflowContentIssues(error);
-          },
+          onError: fail,
         }
       );
     },
-    [buildSaveInput, group, markDesignSaved, markSaved, setScopeSharedConfig, storeProductConfig, updateWorkflow]
+    [buildSaveInput, group, markDesignSaved, markSaved, scopeRun, setScopeSharedConfig, storeProductConfig, storeRunConfig, updateWorkflow]
   );
 
-  return { saveWorkflow, buildSaveInput, isSaving: isSaving || isStoringProduct };
+  return { saveWorkflow, buildSaveInput, isSaving: isSaving || isStoringProduct || isStoringRun };
 };

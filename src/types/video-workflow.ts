@@ -701,6 +701,8 @@ export interface RunAction {
   expectedRevision: number;
   action:
     | "cancel"
+    /** Stores checked settings on a stopped or waiting run without starting video generation. */
+    | "save_config"
     /** Goes on with a stopped run from where it stopped; a config sent with it replaces the video's settings. */
     | "resume"
     | "resume_mockups"

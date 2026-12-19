@@ -22,16 +22,16 @@ const FIELD_ID = "video-design-scope";
 
 /** The designs that get a video: before the videos start, the ones with an approved mock-up; then each one's run. */
 export const videoDesigns = (group: RunGroup) =>
-  group.status === "waiting_for_targets"
-    ? group.targets.filter((target) => target.selected)
-    : group.targets.filter((target) => target.runId);
+  group.targets.filter((target) => group.status === "waiting_for_targets"
+    ? target.selected
+    : group.status === "cancelled" ? target.selected || target.runId : target.runId);
 
 /**
  * At the top of Generate Video while a batch video run is open: whose video settings the panel shows. "All products"
  * is the workflow's shared settings; a product shows its own, every field of the node included, and edits them there.
  * Before the videos start, Save stores a chosen product's settings for it instead of in the workflow (see
- * `useWorkflowSave`); once its video exists, choosing it opens its run, as the bar above the canvas does, and the
- * changes apply when it is re-rendered.
+ * `useWorkflowSave`); once its video exists, choosing it opens its run, as the bar above the canvas does.
+ * Save stores changes on its stopped or waiting run; they apply when it resumes or is rendered again.
  */
 export const DesignScopeSelect = ({ nodeId }: { nodeId: string }) => {
   const { t } = useTranslation("common");
@@ -46,7 +46,8 @@ export const DesignScopeSelect = ({ nodeId }: { nodeId: string }) => {
   const { mutate: storeDesign, isPending } = useUpdateRunGroupDesignConfig();
 
   const active = group && group.workflowId === workflowId ? group : null;
-  const waiting = active?.status === "waiting_for_targets";
+  const waiting = active?.status === "waiting_for_targets" ||
+    active?.status === "cancelled" && !scope?.runId;
   const designs = active ? videoDesigns(active) : [];
   const target = scope ? active?.targets.find((candidate) => candidate.key === scope.key) : undefined;
   const unsaved = Boolean(scope && nodeConfig && JSON.stringify(nodeConfig) !== JSON.stringify(scope.baseConfig));
@@ -168,8 +169,10 @@ export const DesignScopeSelect = ({ nodeId }: { nodeId: string }) => {
           )}
         </>
       ) : (
-        <PanelNotice tone="info">
-          {t("workflowConfig.designScope.madeWith", { name: scope.label })}
+        <PanelNotice tone={unsaved ? "warning" : "info"}>
+          {unsaved
+            ? t("workflowConfig.productScope.unsaved", { name: scope.label })
+            : t("workflowConfig.designScope.madeWith", { name: scope.label })}
         </PanelNotice>
       )}
     </section>

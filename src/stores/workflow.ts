@@ -110,6 +110,7 @@ export type WorkflowEditorState = {
   selectAllNodes: () => void;
   clearSelection: () => void;
   removeSelectedNodes: () => void;
+  removeSelectedElements: () => void;
   duplicateSelectedNodes: () => void;
   copySelectedNodes: () => void;
   pasteNodes: () => void;
@@ -436,6 +437,24 @@ export const useWorkflowStore = create<WorkflowEditorState>((set, get) => ({
         nodes,
         edges,
         selectedNodeIds: [],
+        isDirty: hasMeaningfulGraphChanges(state.savedGraph, { nodes, edges }),
+        ...pushHistory(state, "structure", false),
+      };
+    }),
+
+  // Keyboard deletion removes nodes and edges together, so one Undo restores the complete graph.
+  removeSelectedElements: () =>
+    set((state) => {
+      if (state.isRunning) return state;
+      const removedIds = new Set(state.nodes.filter((node) => node.selected && node.deletable !== false).map((node) => node.id));
+      const nodes = state.nodes.filter((node) => !removedIds.has(node.id));
+      const edges = state.edges.filter((edge) => edge.deletable === false ||
+        (!edge.selected && !removedIds.has(edge.source) && !removedIds.has(edge.target)));
+      if (nodes.length === state.nodes.length && edges.length === state.edges.length) return state;
+      return {
+        nodes,
+        edges,
+        selectedNodeIds: state.selectedNodeIds.filter((id) => !removedIds.has(id)),
         isDirty: hasMeaningfulGraphChanges(state.savedGraph, { nodes, edges }),
         ...pushHistory(state, "structure", false),
       };

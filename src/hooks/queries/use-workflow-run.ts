@@ -21,6 +21,10 @@ export const useWorkflowRun = (id: string | null) => {
     staleTime: 0,
     refetchInterval: query => {
       const run = query.state.data;
+      // A video may have failed while its independent listing is still being written. Keep reading until the
+      // listing records its result, including when the hub missed that final event.
+      if (run?.status === "failed" && run.nodes?.some(node => node.nodeType === "generate-listing" && node.status === "running"))
+        return ACTIVE_RUN_POLL_MS;
       if (run?.status && FINISHED_RUN_STATUSES.includes(run.status)) return false;
       // A run of a batch video run whose changes arrive over the hub needs no polling.
       if (run?.runGroupId && liveGroupId && run.runGroupId.toLowerCase() === liveGroupId.toLowerCase()) return false;

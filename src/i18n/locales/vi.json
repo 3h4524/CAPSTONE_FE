@@ -2666,7 +2666,7 @@
         "usesSharedAgain": "{{name}} đã dùng lại cài đặt video chung.",
         "productSettings": "Cài đặt của sản phẩm",
         "everyProductShared": "Mọi sản phẩm đều dùng cài đặt này. Chọn một sản phẩm để xem cài đặt video và đặt cài đặt riêng cho nó.",
-        "madeWith": "Đây là cài đặt đã dùng để tạo video của {{name}}. Hãy thay đổi rồi dựng lại video này từ phần duyệt bên dưới."
+        "madeWith": "Đây là cài đặt video đã lưu của {{name}}. Hãy lưu thay đổi, rồi tiếp tục video đã dừng hoặc dựng lại từ phần duyệt bên dưới."
       },
       "listing": {
         "stageRegenerating": "Đang tạo lại nội dung listing",

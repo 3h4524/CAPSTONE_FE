@@ -44,6 +44,17 @@ describe("run polling", () => {
       expect(interval({ status })).toBe(false);
     });
 
+    it("keeps reading a failed video run until its independent listing has finished", () => {
+      const run = (status: string) => ({ status: "failed", nodes: [{ nodeType: "generate-listing", status }] });
+      expect(interval(run("running"))).toBe(2_000);
+      expect(interval(run("succeeded"))).toBe(false);
+      expect(interval(run("failed"))).toBe(false);
+    });
+
+    it.each(["cancelled", "completed"])("does not poll a %s run even if its last listing snapshot says running", status => {
+      expect(interval({ status, nodes: [{ nodeType: "generate-listing", status: "running" }] })).toBe(false);
+    });
+
     it("keeps polling from a hidden tab", () => {
       expect(optionsOf().refetchIntervalInBackground).toBe(true);
     });
@@ -61,6 +72,12 @@ describe("run polling", () => {
       useRunGroupLive.setState({ connectedGroupId: null });
       renderHook(() => useWorkflowRun("run-1"));
       expect(interval({ status: "running", runGroupId: "group-1" })).toBe(2_000);
+    });
+
+    it("still reads a failed run with a running listing while the hub is connected", () => {
+      useRunGroupLive.setState({ connectedGroupId: "group-1" });
+      renderHook(() => useWorkflowRun("run-1"));
+      expect(interval({ status: "failed", runGroupId: "group-1", nodes: [{ nodeType: "generate-listing", status: "running" }] })).toBe(2_000);
     });
   });
 

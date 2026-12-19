@@ -1,8 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { showToast, showWorkflowActionToast } from "@/helpers/toast";
 import { useWorkflowStore } from "@/stores/workflow";
+import { useWorkflowContentIssuesStore } from "@/stores/workflow-content-issues";
 import { buildWorkflowDetail, buildWorkflowNode } from "@/test/factories";
-import type { RunGroup } from "@/types/video-workflow";
+import type { RunGroup, WorkflowRun } from "@/types/video-workflow";
 import type { WorkflowNode, WorkflowNodeConfig } from "@/types/workflow";
 import { act, renderHook } from "@testing-library/react";
 
@@ -11,6 +13,8 @@ import { useWorkflowSave } from "./use-workflow-save";
 const mocks = vi.hoisted(() => ({
   updateWorkflow: vi.fn(),
   storeConfig: vi.fn(),
+  storeRunConfig: vi.fn(),
+  run: null as WorkflowRun | null,
   group: null as RunGroup | null,
 }));
 
@@ -25,7 +29,11 @@ vi.mock("@/hooks/queries/use-run-group", () => ({
   useRunGroupId: () => "group-1",
   useRunGroup: () => ({ data: mocks.group }),
 }));
-vi.mock("@/helpers/toast", () => ({ showWorkflowActionToast: vi.fn() }));
+vi.mock("@/hooks/queries/use-workflow-run", () => ({ useWorkflowRun: () => ({ data: mocks.run }) }));
+vi.mock("@/hooks/mutations/use-workflow-run-action", () => ({
+  useWorkflowRunAction: () => ({ mutate: mocks.storeRunConfig, isPending: false }),
+}));
+vi.mock("@/helpers/toast", () => ({ showWorkflowActionToast: vi.fn(), showToast: vi.fn() }));
 
 const initialState = useWorkflowStore.getState();
 const shared: WorkflowNodeConfig = { mode: "standard", durationSeconds: 6 };
@@ -89,15 +97,18 @@ describe("useWorkflowSave with a product chosen on Generate Video", () => {
     expect(mocks.updateWorkflow).toHaveBeenCalledOnce();
   });
 
-  it("does not store once the videos started, since the group refuses changes then", () => {
+  it("does not report success when the group refuses the design's settings", () => {
     mocks.group = group("running");
+    mocks.storeConfig.mockImplementation((_input, options) => options?.onError?.(new Error("The videos have started.")));
     edit({ ...own, durationSeconds: 12 });
     const { result } = renderHook(() => useWorkflowSave());
 
     act(() => result.current.saveWorkflow());
 
-    expect(mocks.storeConfig).not.toHaveBeenCalled();
-    expect(mocks.updateWorkflow).toHaveBeenCalledOnce();
+    expect(mocks.storeConfig).toHaveBeenCalledOnce();
+    expect(mocks.updateWorkflow).not.toHaveBeenCalled();
+    expect(showWorkflowActionToast).not.toHaveBeenCalled();
+    expect(useWorkflowStore.getState().isDirty).toBe(true);
   });
 
   it("keeps the workflow unsaved when the product's settings are refused", () => {
@@ -109,6 +120,151 @@ describe("useWorkflowSave with a product chosen on Generate Video", () => {
 
     expect(mocks.updateWorkflow).not.toHaveBeenCalled();
     expect(useWorkflowStore.getState().isDirty).toBe(true);
+  });
+
+  it("keeps shared edits made during save unsaved", () => {
+    let finish: (() => void) | undefined;
+    mocks.updateWorkflow.mockImplementation((_input, options) => { finish = () => options?.onSuccess?.(buildWorkflowDetail()); });
+    useWorkflowStore.getState().updateNodeConfig("video", { ...shared, durationSeconds: 8 });
+    const onSaved = vi.fn();
+    const { result } = renderHook(() => useWorkflowSave());
+    act(() => result.current.saveWorkflow(undefined, { onSaved }));
+    act(() => useWorkflowStore.getState().updateNodeConfig("video", { ...shared, durationSeconds: 12 }));
+    act(() => finish?.());
+
+    expect(savedDefinitionConfig()).toMatchObject({ durationSeconds: 8 });
+    expect(useWorkflowStore.getState().savedGraph.nodes[0].data.config).toMatchObject({ durationSeconds: 8 });
+    expect(useWorkflowStore.getState().isDirty).toBe(true);
+    expect(onSaved).not.toHaveBeenCalled();
+  });
+});
+
+describe("saving a design after its video run exists", () => {
+  const scope = { ...product, runId: "run-1" };
+  const config = { ...own, aiScenes: [{ mode: "ai", customPrompt: "A calm product showcase." }] };
+  const blocked = { response: { data: { code: "ContentPolicyViolation", detail: "Content is blocked (in scene 1 custom prompt)." } } };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.group = group("cancelled");
+    mocks.run = { id: "run-1", workflowId: "workflow-1", revision: 9, status: "cancelled" } as WorkflowRun;
+    mocks.storeRunConfig.mockImplementation((_input, options) => options?.onSuccess?.(mocks.run));
+    mocks.updateWorkflow.mockImplementation((_input, options) => options?.onSuccess?.(buildWorkflowDetail({ revision: 5 })));
+    useWorkflowStore.setState(initialState, true);
+    useWorkflowContentIssuesStore.getState().clear();
+    const nodes = [video(shared)];
+    useWorkflowStore.setState({ workflowId: "workflow-1", nodes, edges: [], savedGraph: { nodes, edges: [] }, isDirty: false });
+    useWorkflowStore.getState().enterDesignScope(scope, own);
+    useWorkflowStore.getState().updateNodeConfig("video", config);
+  });
+
+  it.each(["cancelled", "failed", "waiting_for_review", "waiting_for_input"])("persists a %s run's edited prompt before reporting it saved", (status) => {
+    mocks.run = { ...mocks.run!, status };
+    const onSaved = vi.fn();
+    const { result } = renderHook(() => useWorkflowSave());
+    act(() => result.current.saveWorkflow(undefined, { onSaved }));
+
+    expect(mocks.storeRunConfig).toHaveBeenCalledWith({ runId: "run-1", expectedRevision: 9, action: "save_config", config }, expect.anything());
+    expect(mocks.storeConfig).not.toHaveBeenCalled();
+    expect(savedDefinitionConfig()).toEqual(shared);
+    expect(useWorkflowStore.getState().designScope?.baseConfig).toEqual(config);
+    expect(useWorkflowStore.getState().isDirty).toBe(false);
+    expect(onSaved).toHaveBeenCalledOnce();
+  });
+
+  it("sends a blocked prompt to the run guardrail and keeps it unsaved on refusal", () => {
+    mocks.storeRunConfig.mockImplementation((_input, options) => options?.onError?.(blocked));
+    useWorkflowStore.getState().updateNodeConfig("video", { ...config, aiScenes: [{ mode: "ai", customPrompt: "giết người" }] });
+    const onSaved = vi.fn();
+    const { result } = renderHook(() => useWorkflowSave());
+    act(() => result.current.saveWorkflow(undefined, { onSaved }));
+
+    expect(mocks.storeRunConfig.mock.calls[0][0].config.aiScenes[0].customPrompt).toBe("giết người");
+    expect(mocks.updateWorkflow).not.toHaveBeenCalled();
+    expect(showWorkflowActionToast).not.toHaveBeenCalled();
+    expect(showToast).toHaveBeenCalledWith("error", expect.stringContaining("blocked"));
+    expect(useWorkflowStore.getState().isDirty).toBe(true);
+    expect(useWorkflowContentIssuesStore.getState().issues).toEqual([expect.objectContaining({ nodeId: "video", field: "aiScenes.0.customPrompt" })]);
+    expect(onSaved).not.toHaveBeenCalled();
+  });
+
+  it("can save a corrected prompt after a guardrail refusal", () => {
+    mocks.storeRunConfig.mockImplementationOnce((_input, options) => options?.onError?.(blocked));
+    const { result } = renderHook(() => useWorkflowSave());
+    act(() => result.current.saveWorkflow());
+    expect(useWorkflowStore.getState().isDirty).toBe(true);
+    act(() => useWorkflowStore.getState().updateNodeConfig("video", { ...config, aiScenes: [{ mode: "ai", customPrompt: "A slow camera pan." }] }));
+    act(() => result.current.saveWorkflow());
+
+    expect(mocks.storeRunConfig).toHaveBeenCalledTimes(2);
+    expect(useWorkflowStore.getState().isDirty).toBe(false);
+    expect(useWorkflowContentIssuesStore.getState().issues).toEqual([]);
+  });
+
+  it.each(["StaleRevision", "InvalidCheckpoint", "NetworkError"])("does not report success after a %s failure", (code) => {
+    mocks.storeRunConfig.mockImplementation((_input, options) => options?.onError?.({ response: { data: { code, detail: "Save refused." } } }));
+    const onSaved = vi.fn();
+    const { result } = renderHook(() => useWorkflowSave());
+    act(() => result.current.saveWorkflow(undefined, { onSaved }));
+
+    expect(mocks.updateWorkflow).not.toHaveBeenCalled();
+    expect(useWorkflowStore.getState().designScope?.baseConfig).toEqual(own);
+    expect(useWorkflowStore.getState().isDirty).toBe(true);
+    expect(showWorkflowActionToast).not.toHaveBeenCalled();
+    expect(onSaved).not.toHaveBeenCalled();
+  });
+
+  it("does not apply a save response to another workflow", () => {
+    let finish: (() => void) | undefined;
+    mocks.updateWorkflow.mockImplementation((_input, options) => { finish = () => options?.onSuccess?.(buildWorkflowDetail()); });
+    const onSaved = vi.fn();
+    const { result } = renderHook(() => useWorkflowSave());
+    act(() => result.current.saveWorkflow(undefined, { onSaved }));
+    act(() => useWorkflowStore.setState({ workflowId: "workflow-2", revision: 22 }));
+    act(() => finish?.());
+
+    expect(useWorkflowStore.getState().workflowId).toBe("workflow-2");
+    expect(useWorkflowStore.getState().revision).toBe(22);
+    expect(showWorkflowActionToast).not.toHaveBeenCalled();
+    expect(onSaved).not.toHaveBeenCalled();
+  });
+
+  it("keeps edits made during save dirty and does not auto-run them", () => {
+    let finish: (() => void) | undefined;
+    mocks.updateWorkflow.mockImplementation((_input, options) => { finish = () => options?.onSuccess?.(buildWorkflowDetail()); });
+    const onSaved = vi.fn();
+    const { result } = renderHook(() => useWorkflowSave());
+    act(() => result.current.saveWorkflow(undefined, { onSaved }));
+    act(() => useWorkflowStore.getState().updateNodeConfig("video", { ...config, durationSeconds: 14 }));
+    act(() => finish?.());
+
+    expect(useWorkflowStore.getState().designScope?.baseConfig).toEqual(config);
+    expect(useWorkflowStore.getState().isDirty).toBe(true);
+    expect(onSaved).not.toHaveBeenCalled();
+  });
+
+  it("does not mark another design saved if the selection changes during save", () => {
+    let finish: (() => void) | undefined;
+    mocks.storeRunConfig.mockImplementation((_input, options) => { finish = () => options?.onSuccess?.(mocks.run); });
+    const { result } = renderHook(() => useWorkflowSave());
+    act(() => result.current.saveWorkflow());
+    act(() => useWorkflowStore.getState().enterDesignScope({ ...scope, key: "p2:d2", productId: "p2", runId: "run-2" }, own));
+    act(() => useWorkflowStore.getState().updateNodeConfig("video", { ...own, durationSeconds: 16 }));
+    act(() => finish?.());
+
+    expect(useWorkflowStore.getState().designScope?.key).toBe("p2:d2");
+    expect(useWorkflowStore.getState().designScope?.baseConfig).toEqual(own);
+    expect(useWorkflowStore.getState().isDirty).toBe(true);
+  });
+
+  it("does not claim to save a run whose revision has not loaded", () => {
+    mocks.run = null;
+    const { result } = renderHook(() => useWorkflowSave());
+    act(() => result.current.saveWorkflow());
+    expect(mocks.storeRunConfig).not.toHaveBeenCalled();
+    expect(mocks.updateWorkflow).not.toHaveBeenCalled();
+    expect(useWorkflowStore.getState().isDirty).toBe(true);
+    expect(showWorkflowActionToast).toHaveBeenCalledWith("warning", expect.stringContaining("loading"));
   });
 });
 

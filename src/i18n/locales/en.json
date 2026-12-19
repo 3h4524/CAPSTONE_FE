@@ -2668,7 +2668,7 @@
         "usesSharedAgain": "{{name}} uses the shared video settings again.",
         "productSettings": "Product's settings",
         "everyProductShared": "Every product uses these settings. Choose a product to see its video settings and give it its own.",
-        "madeWith": "These are the settings {{name}}'s video was made with. Change them, then re-render this video from the review below."
+        "madeWith": "These are the saved video settings for {{name}}. Save your changes, then resume the stopped video or re-render it from the review below."
       },
       "listing": {
         "stageRegenerating": "Regenerating listing content",

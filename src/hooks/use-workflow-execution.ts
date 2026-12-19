@@ -6,7 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { batchJobKeys, listBatchJobs } from "@/api/batch-jobs";
 import { importGeneratedMockups } from "@/api/generated-mockups";
 import { getRunGroup, getRunGroupFollowUp, listRunGroups, runGroupKeys, startRunGroupFollowUp } from "@/api/run-groups";
-import { actOnWorkflowRun, videoWorkflowKeys } from "@/api/video-workflow";
+import { actOnWorkflowRun, getWorkflowRun, videoWorkflowKeys } from "@/api/video-workflow";
 import { RUN_GROUP_PARAM } from "@/constants/run-group";
 import { WORKFLOW_NODE_DEFINITIONS } from "@/constants/workflow";
 import { getErrorMessage } from "@/helpers/error-message";
@@ -31,7 +31,7 @@ import {
   planFinishedRuns,
   readFinishedRuns,
 } from "@/helpers/workflow-run-finished";
-import { useCancelRunGroup, useStartRunGroup } from "@/hooks/mutations/use-run-group-actions";
+import { useCancelRunGroup, useResumeRunGroup, useStartRunGroup } from "@/hooks/mutations/use-run-group-actions";
 import { ACTIVE_RUN_GROUP_STATUSES, useRunGroup } from "@/hooks/queries/use-run-group";
 import { useShopConnections } from "@/hooks/queries/use-shop-connections";
 import { applySelectionAndGenerateMockups, BATCH_JOB_PARAM, NEXT_PART_PARAM, useBatchRun } from "@/hooks/use-batch-run";
@@ -155,6 +155,9 @@ export const useWorkflowExecution = (activeWorkflowId: string | null, isEditorRe
   const { data: group } = useRunGroup(groupId);
   const { mutateAsync: startGroup, isPending: isStartingGroup } = useStartRunGroup();
   const { mutate: cancelGroup, isPending: isCancellingGroup } = useCancelRunGroup();
+  const { mutateAsync: resumeGroup, isPending: isResumingGroup } = useResumeRunGroup();
+  const resuming = useRef(false);
+  const [isResumingRun, setIsResumingRun] = useState(false);
   const hasBatchRun = useWorkflowRunStore((state) => state.step !== "idle" || state.job !== null);
   const mockupState = useWorkflowRunStore((state) => state.mockupState);
   const batchJobId = useWorkflowRunStore((state) => state.batchJobId);
@@ -184,7 +187,7 @@ export const useWorkflowExecution = (activeWorkflowId: string | null, isEditorRe
   const awaitingVideo =
     videoIsNext && mockupState === "done" && Boolean(batchJobId) && !video.runId && videoStartFailedFor !== batchJobId;
   const isRunning =
-    batch.isBusy || video.isRunning || groupWorking || isStartingGroup || isLaunchingVideo || awaitingVideo;
+    batch.isBusy || video.isRunning || groupWorking || isStartingGroup || isResumingRun || isLaunchingVideo || awaitingVideo;
   // Mockup Approval is the step at work until the videos' runs exist: the mock-ups are imported, approved and the model
   // photos made, with no node otherwise showing it.
   // An automatic Mockup Approval approves them by itself and the seller waits. A manual one has nothing to review while
@@ -515,6 +518,40 @@ export const useWorkflowExecution = (activeWorkflowId: string | null, isEditorRe
     }
   };
 
+  // Run on a stopped run means continue that run. Its saved per-design settings can differ from the workflow
+  // used for a new run, so neither a new-run estimate nor a new group may replace them here.
+  const resumeStoppedRun = async (): Promise<boolean> => {
+    const single = !ownGroup ? video.run : undefined;
+    if (ownGroup?.status !== "cancelled" && single?.status !== "cancelled") return false;
+    if (single && single.productId !== readString(findNode("product-input")?.data.config.productId)) return false;
+    if (resuming.current) return true;
+    resuming.current = true;
+    setIsResumingRun(true);
+    try {
+      if (ownGroup) {
+        const fresh = await getRunGroup(ownGroup.id);
+        if (fresh.workflowId !== activeWorkflowId) throw new Error("This run belongs to another workflow.");
+        if (fresh.status === "cancelled") await resumeGroup({ groupId: fresh.id, expectedRevision: fresh.revision });
+        else queryClient.setQueryData(runGroupKeys.detail(fresh.id), fresh);
+        // The group's runs were queued again: refresh the open run as well as its group.
+        if (video.runId) await queryClient.invalidateQueries({ queryKey: videoWorkflowKeys.run(video.runId) });
+      } else if (single) {
+        const fresh = await getWorkflowRun(single.id);
+        if (fresh.workflowId !== activeWorkflowId) throw new Error("This run belongs to another workflow.");
+        const continued = fresh.status === "cancelled"
+          ? await actOnWorkflowRun({ runId: fresh.id, expectedRevision: fresh.revision, action: "resume" })
+          : fresh;
+        queryClient.setQueryData(videoWorkflowKeys.run(continued.id), continued);
+      }
+    } catch (error) {
+      showWorkflowActionToast("error", `The stopped run could not be resumed. ${getErrorMessage(error)}`);
+    } finally {
+      resuming.current = false;
+      setIsResumingRun(false);
+    }
+    return true;
+  };
+
   const start = async () => {
     const { nodes, isDirty } = useWorkflowStore.getState();
     // After Mockup Approval the server goes on for each design approved there (a video, publishing, listing content),
@@ -543,6 +580,7 @@ export const useWorkflowExecution = (activeWorkflowId: string | null, isEditorRe
         showWorkflowActionToast("warning", "Save your configuration before running.");
         return;
       }
+      if (await resumeStoppedRun()) return;
       const input = findNode("product-input");
       if (input && !readString(input.data.config.productId)) {
         showWorkflowActionToast("error", "Choose the product for listing content in Product input.");
@@ -559,6 +597,7 @@ export const useWorkflowExecution = (activeWorkflowId: string | null, isEditorRe
         showWorkflowActionToast("warning", "Save your configuration before running.");
         return;
       }
+      if (await resumeStoppedRun()) return;
       const input = findNode("product-input");
       if (!batchVideos && input && !readString(input.data.config.productId)) {
         showWorkflowActionToast("error", "These video settings make one product's video: choose it under Product for the video in Mockup Approval.");
@@ -647,5 +686,5 @@ export const useWorkflowExecution = (activeWorkflowId: string | null, isEditorRe
     useWorkflowCommandStore.getState().requestPanelContinue({ id: uuid(), workflowId, requestedAt: Date.now() });
   };
 
-  return { isRunning, isPending: video.isPending || isStartingGroup || isCancellingGroup, start, cancel, continueRun };
+  return { isRunning, isPending: video.isPending || isStartingGroup || isCancellingGroup || isResumingGroup || isResumingRun, start, cancel, continueRun };
 };

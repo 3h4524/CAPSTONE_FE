@@ -881,6 +881,7 @@ const GroupProgress = ({ group }: { group: RunGroup }) => {
   const { selectRun, runId } = useWorkflowRuntime();
   const { mutate: cancel, isPending: isCancelling } = useCancelRunGroup();
   const { mutate: resume, isPending: isResuming } = useResumeRunGroup();
+  const isDirty = useWorkflowStore((state) => state.isDirty);
   const withVideo = useWithVideo();
   const { progress } = group;
   const finished = progress.completed + progress.failed + progress.cancelled;
@@ -982,7 +983,7 @@ const GroupProgress = ({ group }: { group: RunGroup }) => {
           <Button
             type="button"
             size="sm"
-            disabled={isResuming}
+            disabled={isResuming || isDirty}
             onClick={() =>
               resume(
                 { groupId: group.id, expectedRevision: group.revision },
@@ -997,6 +998,7 @@ const GroupProgress = ({ group }: { group: RunGroup }) => {
               ? t("workflowEditor.runGroup.resuming")
               : t("workflowEditor.runGroup.resume")}
           </Button>
+          {isDirty && <p className="text-amber-700 text-xs dark:text-amber-300">{t("workflowEditor.runGroup.saveFirst")}</p>}
         </div>
       )}
     </div>

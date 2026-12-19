@@ -21,7 +21,9 @@ const LIVE_POLL_MS = 30_000;
 
 /** How often an open batch is read again: only while it is still going. */
 export const runGroupPollMs = (group: RunGroup | undefined, live: boolean) =>
-  group && ACTIVE_RUN_GROUP_STATUSES.includes(group.status) ? (live ? LIVE_POLL_MS : FALLBACK_POLL_MS) : false;
+  group && (ACTIVE_RUN_GROUP_STATUSES.includes(group.status) ||
+    (group.status === "completed" && group.targets?.some(target => target.listing?.status === "running")))
+    ? (live ? LIVE_POLL_MS : FALLBACK_POLL_MS) : false;
 
 export const useRunGroupId = () => useSearchParams().get(RUN_GROUP_PARAM);
 

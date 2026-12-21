@@ -5,7 +5,7 @@ any member (and reviewer) can reproduce the same setup. Nothing in this bundle
 contains secrets: the Jira token is injected from the environment
 (`{env:JIRA_API_TOKEN}` in `opencode.json` at the repo root).
 
-## 1. Skills — `.claude/skills/` (12 project skills)
+## 1. Skills — `.claude/skills/` (13 project skills)
 
 | Skill | Purpose |
 |---|---|
@@ -13,6 +13,7 @@ contains secrets: the Jira token is injected from the environment
 | `analyze-task` | Size a ticket (small/large, FE/BE/full-stack) before planning |
 | `orchestrator`, `implement-frontend`, `implement-backend` | End-to-end implementation workflows delegating to specialist agents |
 | `comprehensive-code-review`, `finalize-and-pr` | Multi-agent review (bugs, security, types, silent failures, tests) then lint/build/PR |
+| `security-owasp` | OWASP Top 10 (2021) security review mapped to this stack; mandatory for auth/data/API/upload/webhook changes, Critical findings block the PR (see §6) |
 | `shadcn` | Mandatory shadcn/ui primitives for all UI work |
 | `nextjs-best-practices`, `nextjs-seo-ssr` | Next.js 16 App Router + metadata/SSR conventions |
 | `playwright-browser-testing` | Browser verification via Playwright MCP (snapshot, screenshot, interactions) |
@@ -78,7 +79,33 @@ at a local Chrome binary.
 - Frontend: decisions are codified as `rules/01`–`09` (see §4) and
   `docs/MARKET_RADAR_SCORING.md`; no `docs/adr/` folder yet.
 
-## 6. Evidence in this repo
+## 6. Security review — OWASP Top 10 (2021)
+
+Every change touching authentication, authorization, user data, uploads,
+webhooks, or external calls must pass the `security-owasp` skill
+(`.claude/skills/security-owasp/SKILL.md`), executed by the `security-review`
+agent. Findings are reported as `file:line` · OWASP/CWE · exploit scenario ·
+impact · fix; a Critical finding blocks the PR.
+
+| OWASP | Control / evidence in this system |
+|---|---|
+| A01 Broken Access Control | Auth + ownership enforced server-side (BE Application services); FE UI hiding is never access control; internal BE endpoints must not be anonymous |
+| A02 Cryptographic Failures | Passwords via `IPasswordHasher<User>`; reset tokens stored hashed; secrets env-only, gitignored, `{env:...}` in `opencode.json` |
+| A03 Injection | EF Core parameterized queries; FE zod validation; no raw/interpolated SQL or shell string-building |
+| A04 Insecure Design | Per-endpoint rate limiting (`ApiRateLimiting`); dual FE(zod)+BE(DTO) validation; no stack traces to clients |
+| A05 Security Misconfiguration | Explicit CORS allowlist (Development: `localhost:3000` only). Known gap: FE security headers/CSP not set in `next.config.ts` yet |
+| A06 Vulnerable Components | Pinned lockfiles in both repos + Dependabot; `pnpm audit` / `dotnet list package --vulnerable` before release |
+| A07 Auth Failures | HttpOnly-cookie tokens only — `src/api/client.ts` (`withCredentials`) never reads/stores tokens, one refresh-retry on 401 |
+| A08 Integrity Failures | Upload type/size validation (RAG ingest); webhook signature checks (PayOs/MiniMax/Ideogram); CI gates merge-block |
+| A09 Logging & Monitoring | FE logs via `helpers/log.ts` only; no tokens/PII in logs; E2E reports persist in `test_report_runs` |
+| A10 SSRF | Server-side external fetches (media, callbacks, RAG sources) allowlist scheme/host, block private ranges, timeout |
+
+XSS audit result for the current FE: `dangerouslySetInnerHTML` appears only
+twice, both static/internal (theme boot script in `src/app/layout.tsx`,
+JSON-LD in `src/components/seo/json-ld-scripts.tsx`) — no user input. Any new
+use with user data is Critical until sanitized.
+
+## 7. Evidence in this repo
 
 - `e2e/` + `playwright.config.ts` — Playwright E2E suites run after UI changes.
 - Quality gates enforced by the `finalize-and-pr` skill: `pnpm lint`

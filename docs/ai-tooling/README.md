@@ -5,11 +5,11 @@ any member (and reviewer) can reproduce the same setup. Nothing in this bundle
 contains secrets: the Jira token is injected from the environment
 (`{env:JIRA_API_TOKEN}` in `opencode.json` at the repo root).
 
-## 1. Skills — `.claude/skills/` (12 project skills)
+## 1. Skills — `.claude/skills/` (11 project skills)
 
 | Skill | Purpose |
 |---|---|
-| `jira` / `fetch-jira-ticket` | Fetch a SCRUM ticket (summary, acceptance criteria) and orchestrate ticket → PR |
+| `fetch-jira-ticket` | Fetch a SCRUM ticket (summary, acceptance criteria) via the Jira MCP server |
 | `analyze-task` | Size a ticket (small/large, FE/BE/full-stack) before planning |
 | `orchestrator`, `implement-frontend` | End-to-end implementation workflows delegating to specialist agents |
 | `comprehensive-code-review`, `finalize-and-pr` | Multi-agent review (bugs, security, types, silent failures, tests) then lint/build/PR |
@@ -19,8 +19,8 @@ contains secrets: the Jira token is injected from the environment
 | `playwright-browser-testing` | Browser verification via Playwright MCP (snapshot, screenshot, interactions) |
 
 Skills are split by repo: the backend-only `implement-backend` skill lives in
-the sibling repo `CAPSTONE_BE`; shared workflow skills (`jira`,
-`fetch-jira-ticket`, `analyze-task`, `orchestrator`,
+the sibling repo `CAPSTONE_BE`; shared workflow skills (`fetch-jira-ticket`,
+`analyze-task`, `orchestrator`,
 `comprehensive-code-review`, `finalize-and-pr`, `security-owasp`) live in both
 repos because they cover ticket/review flows across FE+BE.
 

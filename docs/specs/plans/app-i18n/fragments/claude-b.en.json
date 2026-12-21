@@ -1,0 +1,1382 @@
+{
+  "workflowEditor": {
+    "groupVideos": {
+      "states": {
+        "review": "To review",
+        "approved": "Approved",
+        "processing": "Rendering",
+        "queued": "Queued",
+        "stopped": "Stopped"
+      },
+      "renderingProgress": "Rendering {{progress}}%",
+      "failed": "Failed",
+      "filterAll": "All",
+      "title": "Videos",
+      "approvedOf": "{{approved}} of {{total}} approved",
+      "waitingForYou": "{{count}} waiting for you",
+      "reviewNext": "Review next",
+      "showVideos": "Show videos",
+      "nothingWaiting": "Nothing is waiting for review.",
+      "noneApproved": "No video is approved yet.",
+      "stripLabel": "Videos of this run",
+      "noLongerWaiting": "This video is no longer waiting for your review.",
+      "version": "Version {{version}}",
+      "approveVideo": "Approve video",
+      "rejectVideo": "Reject video"
+    },
+    "runGroup": {
+      "runStatuses": {
+        "queued": "Queued",
+        "running": "Rendering",
+        "waiting_for_input": "Needs attention",
+        "waiting_for_review": "Ready to review",
+        "completed": "Done",
+        "failed": "Failed",
+        "cancelled": "Cancelled"
+      },
+      "loadingDesigns": "Loading the designs of this run…",
+      "loadError": "The designs of this run could not be loaded.",
+      "videosStarted_one": "{{count}} video started.",
+      "videosStarted_other": "{{count}} videos started.",
+      "runsStarted_one": "{{count}} run started.",
+      "runsStarted_other": "{{count}} runs started.",
+      "noMockupsVideo": "No product of this run has mock-ups for a video yet. Add mock-ups with Apply mock-up, or upload finished photos to a product.",
+      "noMockups": "No product of this run has mock-ups yet. Add mock-ups with Apply mock-up, or upload finished photos to a product.",
+      "introVideo": "Approve the mock-ups of each product that should get a video. Every chosen product uses the scenes of Generate Video; a product without a matching image uses its main mock-up. A scene that shows a person uses the product's approved model photo.",
+      "intro": "Approve the mock-ups of each product to continue with. Every chosen product goes on to the next steps with its approved mock-ups; skip a product to leave it out.",
+      "syncing": "Adding the mock-ups made since this run started…",
+      "openGenerateVideo": "Open Generate Video",
+      "sceneWarnings_one": "{{count}} scene could not use the image you chose and will use another one.",
+      "sceneWarnings_other": "{{count}} scenes could not use the image you chose and will use another one.",
+      "preparingVideo": "Getting the videos ready: approving the mock-ups and making the model photos of scenes with a person. The videos start by themselves.",
+      "preparing": "Approving the mock-ups. The run goes on by itself.",
+      "autoNotStartedVideo": "Mockup Approval is on Approve automatically, but the videos did not start.",
+      "autoNotStarted": "Mockup Approval is on Approve automatically, but the run did not start.",
+      "tooManyVideo": "{{selected}} designs are chosen; one run makes at most {{maximum}} videos. Reject the mock-ups of the designs to leave out.",
+      "tooMany": "{{selected}} designs are chosen; one run continues with at most {{maximum}}. Reject the mock-ups of the designs to leave out.",
+      "saveFirstScope": "Save first: the videos use saved settings, and Save keeps the changes for {{label}} only.",
+      "saveFirstVideo": "Save the workflow first: the videos use the saved scenes.",
+      "saveFirst": "Save the workflow first: the run uses the saved settings.",
+      "videosWillBeMade_one": "{{count}} video will be made",
+      "videosWillBeMade_other": "{{count}} videos will be made",
+      "productsWillContinue_one": "{{count}} product will continue",
+      "productsWillContinue_other": "{{count}} products will continue",
+      "cancel": "Cancel",
+      "starting": "Starting…",
+      "continue": "Continue",
+      "designCount_one": "{{count}} design",
+      "designCount_other": "{{count}} designs",
+      "videoCount_one": "{{count}} video",
+      "videoCount_other": "{{count}} videos",
+      "chosenCount": "{{count}} chosen",
+      "putOnModelPhoto": "Put {{name}} on a model photo",
+      "mockupsApprovedOf": "{{approved}}/{{total}} mock-ups approved",
+      "toReviewCount": "{{count}} to review",
+      "mockupsApproved": "Mock-ups approved",
+      "videoPicks": "The video picks from the approved mock-ups",
+      "videoStartsFrom_one": "The video starts from {{count}} image",
+      "videoStartsFrom_other": "The video starts from {{count}} images",
+      "ownScenes": "Own scenes",
+      "warnings": "{{count}} warnings",
+      "video": "Video",
+      "noVideo": "No video",
+      "included": "Included",
+      "skipped": "Skipped",
+      "approveAll": "Approve all",
+      "rejectProductVideo": "Reject every mock-up of this product so it gets no video",
+      "rejectProduct": "Reject every mock-up of this product so it is left out",
+      "rejectDesignVideo": "Reject every mock-up of this design so it gets no video",
+      "rejectDesign": "Reject every mock-up of this design so it is left out",
+      "skipProduct": "Skip product",
+      "skipDesign": "Skip design",
+      "productNoMockups": "This product has no mock-ups yet.",
+      "designNoMockups": "This design has no mock-ups yet.",
+      "mockupsOf": "Mock-ups of {{name}}",
+      "stopped": "Stopped",
+      "allVideosFinished": "All videos finished",
+      "allRunsFinished": "All runs finished",
+      "makingVideos": "Making the videos",
+      "running": "Running",
+      "progress": "{{completed}} done, {{waiting}} to review of {{total}}",
+      "progressWithFailed": "{{completed}} done, {{waiting}} to review, {{failed}} failed of {{total}}",
+      "open": "Open",
+      "view": "View",
+      "stopAllVideos": "Stop all videos",
+      "stopAllRuns": "Stop all runs",
+      "resumeHint": "Resume goes on from where each design stopped and keeps what was already made.",
+      "resumed": "The run goes on from where it stopped.",
+      "resuming": "Resuming…",
+      "resume": "Resume",
+      "approvedMockupCount_one": "{{count}} approved mock-up",
+      "approvedMockupCount_other": "{{count}} approved mock-ups",
+      "approvedMockupsOf": "Approved mock-ups of {{product}} · {{design}}"
+    },
+    "mockupStrip": {
+      "showLater": "Show later mock-ups",
+      "showEarlier": "Show earlier mock-ups",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "toReview": "To review",
+      "alt": "{{role}} mock-up, {{state}}",
+      "approveMockup": "Approve mock-up",
+      "approve": "Approve",
+      "rejectMockup": "Reject mock-up",
+      "reject": "Reject",
+      "loading": "Loading mock-ups"
+    },
+    "runResults": {
+      "product": "Product",
+      "mockupRestored": "Mock-up restored.",
+      "emptyTitle": "Results appear here once the run has started.",
+      "emptyDescription": "Press Run to generate this batch, or open an earlier run in Product input.",
+      "designNumber": "Design {{number}}",
+      "mockupsUpdated": "{{count}} mock-ups updated. The job keeps these changes when its mock-ups are made again.",
+      "mockupUpdated": "Mock-up updated. The job keeps this change when its mock-ups are made again.",
+      "mockups": "Mock-ups",
+      "usesTemplates_one": "Uses the {{count}} template chosen in this node's Settings.",
+      "usesTemplates_other": "Uses the {{count}} templates chosen in this node's Settings.",
+      "generating": "Generating…",
+      "applyRegenerate": "Apply & regenerate",
+      "generate": "Generate",
+      "generateFailed": "Mock-ups could not be generated. Try again.",
+      "waitingForDesigns": "Mock-ups are made once the design images are ready.",
+      "approveFirst": "Approve at least one design in the Approval gate first.",
+      "generatingMockups": "Generating mock-ups",
+      "noMockupsTitle": "No mock-ups yet",
+      "noMockupsDescription": "Generate them from the approved designs and the chosen templates.",
+      "generatedImages": "Generated images",
+      "noImagesTitle": "No images yet.",
+      "noImagesDescription": "Designs show up here as each product finishes."
+    },
+    "approvalReview": {
+      "approval": "Approval",
+      "autoApproved": "This run approves every design automatically, so they continue to the mock-ups without a review.",
+      "startedBeforeReview": "This run started before designs could be reviewed, so they continue without approval.",
+      "reviewDesigns": "Review designs",
+      "stillGenerating": "The designs are still being generated. You can review them as soon as the job finishes.",
+      "approvedCount": "{{count}} approved",
+      "rejectedCount": "{{count}} rejected",
+      "approveRemaining": "Approve all remaining ({{count}})",
+      "makingMockups": "Making mock-ups…",
+      "continueToMockups": "Continue to mock-ups",
+      "updateMockups": "Update mock-ups",
+      "addApplyMockup": "Add an Apply mock-up step to turn approved designs into mock-ups.",
+      "chooseTemplates": "Choose mock-up templates in the Apply mock-up node first.",
+      "approveOne": "Approve at least one design to continue.",
+      "approvedDesigns_one": "{{count}} approved design",
+      "approvedDesigns_other": "{{count}} approved designs",
+      "estimate_one": "About {{count}} mock-up from {{designs}}.",
+      "estimate_other": "About {{count}} mock-ups from {{designs}}.",
+      "willGoToMockups": "{{designs}} will go to the mock-ups.",
+      "noDesigns": "No designs were generated.",
+      "variationLabel": "{{name}}, variation {{number}}",
+      "viewLarger": "View {{label}} larger",
+      "takeBackApproval": "Take back approval of {{label}}",
+      "approveLabel": "Approve {{label}}",
+      "takeBackRejection": "Take back rejection of {{label}}",
+      "rejectLabel": "Reject {{label}}"
+    },
+    "nodeFrame": {
+      "connectTo": "Connect another node to {{label}}",
+      "connectFrom": "Connect {{label}} to another node",
+      "planned": "Planned"
+    },
+    "nodeField": {
+      "loading": "Loading…",
+      "clear": "Clear: {{value}}",
+      "thisChoice": "this choice"
+    },
+    "nodeCards": {
+      "chooseImageModel": "Choose image model",
+      "chooseLanguageModel": "Choose language model"
+    },
+    "approvalCard": {
+      "manualHints": {
+        "designApproval": "Review generated designs before mock-ups are created.",
+        "approvalGate": "Approve the current mock-up revisions before rendering.",
+        "reviewVideo": "Review the finished cut before it is exported."
+      },
+      "autoHints": {
+        "designApproval": "Every generated design goes straight to mock-ups.",
+        "approvalGate": "Mock-ups waiting for review are approved and the video starts.",
+        "reviewVideo": "Finished videos are approved and exported."
+      },
+      "rejected": "rejected",
+      "failed": "failed",
+      "manual": "Manual",
+      "auto": "Auto",
+      "waitingForCut": "Waiting for the latest cut",
+      "pendingCount": "{{count}} pending"
+    },
+    "exportZip": {
+      "downloadFailed": "The ZIP could not be downloaded.",
+      "assetsPackaged": "Approved assets are packaged.",
+      "somePackaged": "{{ready}} of {{total}} videos are packaged.",
+      "allPackaged": "All {{count}} videos are packaged, a folder per product.",
+      "packagesFinal": "Packages the final assets.",
+      "zipReady": "ZIP ready",
+      "preparing": "Preparing download",
+      "download": "Download ZIP"
+    },
+    "outputCard": {
+      "printifyOnly": "Printify only, not published to Etsy",
+      "printifyPublishes": "Printify publishes to Etsy",
+      "productSetOnMockup": "Product set on Apply mock-up",
+      "profitEach": "~${{profit}} profit each",
+      "chooseProductType": "Choose a product type",
+      "variantSummary": "{{colors}} color(s) · {{sizes}} size(s) · ~${{profit}} profit each",
+      "noPrice": "No price yet",
+      "digitalDownload": "Digital download",
+      "physicalItem": "Physical item",
+      "chooseEtsyCategory": "Choose an Etsy category",
+      "savedAsDraft": "Saved as an Etsy draft"
+    },
+    "mockupField": {
+      "templateCount_one": "{{count}} template",
+      "templateCount_other": "{{count}} templates",
+      "chooseTemplates": "Choose mock-up templates",
+      "choosePrintify": "Choose a Printify template",
+      "printifyDescription": "Pick the Printify product and its Printify colors this step uses. Changes apply to this node only.",
+      "description": "Pick the templates and garment colors this step uses. Changes apply to this node only.",
+      "loading": "Loading mock-up templates…",
+      "loadError": "Mock-up templates could not be loaded.",
+      "empty": "No mock-up templates are available yet."
+    },
+    "productInput": {
+      "productCount_one": "{{count}} product",
+      "productCount_other": "{{count}} products",
+      "chooseBatch": "Choose batch",
+      "chooseProduct": "Choose product",
+      "pendingProducts_one": "{{count}} pending product",
+      "pendingProducts_other": "{{count}} pending products"
+    },
+    "promptCard": {
+      "mine": "{{name}} (mine)",
+      "systemTemplate": "System template",
+      "myTemplate": "My template",
+      "chooseTemplate": "Choose design template",
+      "noArtStyle": "No art style",
+      "addInstructions": "Add extra instructions…"
+    },
+    "videoStrip": {
+      "title": "Videos · {{count}}",
+      "doneCount": "{{count}} done",
+      "pageLabel": "Videos {{from}} to {{to}} of {{total}}",
+      "next": "Next videos",
+      "previous": "Previous videos",
+      "processingProgress": "Processing {{progress}}%",
+      "processing": "Processing"
+    },
+    "videoPreview": {
+      "alt": "Latest video, version {{version}}",
+      "afterRender": "Preview after render"
+    },
+    "nodeCheck": {
+      "on": "on",
+      "off": "off"
+    },
+    "nodeSegmented": {
+      "notSet": "not set"
+    },
+    "toolbar": {
+      "openNodeLibrary": "Open node library",
+      "nodeLibrary": "Node library",
+      "nodeLibraryDescription": "Add steps to the workflow canvas.",
+      "openNodeSettings": "Open node settings",
+      "nodeSettings": "Node settings",
+      "nodeSettingsDescription": "Configure the selected node or review workflow checks.",
+      "moreActions": "More workflow actions",
+      "rename": "Rename",
+      "duplicate": "Duplicate",
+      "delete": "Delete",
+      "back": "Back",
+      "valid": "The workflow is valid and ready to run.",
+      "issuesFound_one": "Found {{count}} issue. Review them in the side panel.",
+      "issuesFound_other": "Found {{count}} issues. Review them in the side panel.",
+      "created": "{{name}} was created.",
+      "duplicated": "{{name}} was created from your current canvas.",
+      "deleteTitle": "Delete {{name}}?",
+      "deleteDescription": "This removes the workflow and its canvas permanently.",
+      "deleted": "{{name}} was deleted.",
+      "undo": "Undo",
+      "redo": "Redo",
+      "validate": "Validate",
+      "stop": "Stop",
+      "run": "Run",
+      "save": "Save"
+    },
+    "metaDialog": {
+      "newTitle": "New workflow",
+      "renameTitle": "Rename workflow",
+      "newDescription": "Start from a Product input node and build the steps you need.",
+      "renameDescription": "Renaming also saves the current canvas.",
+      "name": "Name",
+      "namePlaceholder": "Holiday mug launch",
+      "description": "Description",
+      "descriptionPlaceholder": "What this workflow is for.",
+      "saveName": "Save name"
+    },
+    "switcher": {
+      "workflow": "Workflow",
+      "yourWorkflows": "Your workflows",
+      "nodeCount_one": "{{count}} node",
+      "nodeCount_other": "{{count}} nodes",
+      "unsaved": "Unsaved"
+    },
+    "selection": {
+      "nodesSelected": "{{count}} nodes selected",
+      "selected": "{{count}} selected"
+    },
+    "shortcuts": {
+      "title": "Canvas shortcuts",
+      "description": "Select, copy, duplicate and clear nodes without leaving the keyboard.",
+      "selectMultiple": "Select multiple nodes",
+      "boxSelect": "Box select nodes",
+      "selectAll": "Select all nodes",
+      "copySelected": "Copy selected nodes",
+      "paste": "Paste copied nodes",
+      "duplicateSelected": "Duplicate selected nodes",
+      "deleteSelected": "Delete selected nodes",
+      "undo": "Undo",
+      "redo": "Redo",
+      "save": "Save workflow",
+      "clearSelection": "Clear selection",
+      "keys": {
+        "click": "Click",
+        "drag": "Drag"
+      }
+    },
+    "canvas": {
+      "cannotConnect": "That node cannot accept this connection."
+    },
+    "steps": {
+      "addStep": "Add step",
+      "addStepTitle": "Add a step",
+      "addStepDescription": "It goes to its place in the run and connects by itself.",
+      "ready": "Ready",
+      "stepNumber": "Step {{number}}",
+      "view": "Workflow view",
+      "tabs": {
+        "flow": "Flow",
+        "checks": "Checks"
+      },
+      "steps": "Workflow steps",
+      "viewDiagram": "View diagram",
+      "step": "Step",
+      "sheetDescription": "Settings and results of this step."
+    },
+    "checks": {
+      "fix": "Fix",
+      "label": "Workflow checks",
+      "needAttention_one": "{{count}} workflow check needs attention",
+      "needAttention_other": "{{count}} workflow checks need attention",
+      "fixBeforeRun": "Fix these before you run this workflow.",
+      "allGood": "Every step is connected and configured. Press Run to start the batch.",
+      "issues": "Workflow issues"
+    },
+    "palette": {
+      "notExecutable": "Not executable yet",
+      "notInPlan": "Not included in your plan",
+      "title": "Nodes",
+      "description": "Drag onto the canvas or click to add."
+    }
+  },
+  "shop": {
+    "etsyCallback": {
+      "done": "Done. You can close this window and return to Podivo.",
+      "finishing": "Finishing the Etsy connection…"
+    },
+    "printify": {
+      "states": {
+        "connected": {
+          "badge": "Connected"
+        },
+        "not_connected": {
+          "badge": "Not connected",
+          "text": "Add your Printify API key on the API Keys page to print and ship designs when Etsy orders come in."
+        },
+        "key_invalid": {
+          "badge": "Key not working",
+          "text": "Your Printify key is disabled, expired or was refused by Printify. Check or replace it on the API Keys page."
+        },
+        "no_store": {
+          "badge": "No store",
+          "text": "The key works, but your Printify account has no store. On Printify, add a store linked to your Etsy shop (My stores → Add new store → Etsy)."
+        },
+        "unavailable": {
+          "badge": "Unavailable",
+          "text": "Printify is not answering right now. Your key is still saved; check again in a moment."
+        }
+      },
+      "storeReady": "Printify store {{name}} is ready.",
+      "checkFailed": "Could not check Printify. Try again.",
+      "publishesTo": "publishes to {{channel}}",
+      "noChannel": "no channel",
+      "productsSent": "{{count}} product(s) sent from Podivo",
+      "keyName": "key “{{name}}”",
+      "intro": "Prints and ships your designs when an Etsy order comes in.",
+      "checkConnection": "Check connection",
+      "addKey": "Add Printify key",
+      "manageKey": "Manage key",
+      "notLinked": "This Printify store is not linked to Etsy, so products published from it will not reach your Etsy shop. Link it on Printify (My stores → Add new store → Etsy)."
+    },
+    "etsyPublish": {
+      "title": "Push to Etsy",
+      "description": "Creates a draft listing in your Etsy shop. Nothing goes live until you publish it on Etsy.",
+      "preparing": "Preparing the listing…",
+      "loadError": "The product could not be loaded.",
+      "unavailable": "Etsy is not answering right now. Try again in a moment.",
+      "reconnect": "Your Etsy connection expired. Connect it again to push listings.",
+      "connectFirst": "Connect your Etsy shop first to push listings.",
+      "goToShop": "Go to Shop",
+      "problems": {
+        "tooManyTags": "Etsy allows {{max}} tags; you have {{count}}.",
+        "tagTooLong": "Each tag must be {{max}} characters or fewer.",
+        "title": "Add a title.",
+        "description": "Add a description.",
+        "price": "Set a price.",
+        "quantity": "Quantity must be between 1 and 999.",
+        "category": "Choose an Etsy category.",
+        "shipping": "Choose a shipping profile; create one on Etsy if the list is empty.",
+        "image": "Choose at least one image.",
+        "designFile": "Choose the design file buyers download."
+      },
+      "lastPush": "Last push {{date}}",
+      "openDraft": "open draft",
+      "images": "Images",
+      "imagesHint": "{{count}} selected, shown on Etsy in the order picked",
+      "aiPhotos": "Photos marked AI were made with AI. A physical listing also needs one that is not, such as a mock-up on a garment template; lead with it.",
+      "noMockups": "No approved mock-ups. Approve mock-ups in the workflow first.",
+      "madeWithAi": "Made with AI",
+      "attachVideo": "Attach the approved video ({{seconds}}s)",
+      "fields": {
+        "title": "Title",
+        "description": "Description",
+        "tags": "Tags",
+        "commaSeparated": "comma-separated",
+        "price": "Price",
+        "quantity": "Quantity",
+        "type": "Type",
+        "whoMade": "Who made it",
+        "whenMade": "When it was made",
+        "shippingProfile": "Shipping profile",
+        "processingProfile": "Processing profile",
+        "optional": "optional",
+        "productionPartners": "Production partners",
+        "productionPartnersHint": "who prints or makes it",
+        "category": "Etsy category"
+      },
+      "physicalItem": "Physical item",
+      "digitalDownload": "Digital download",
+      "physicalHint": "A listing pushed here is not linked to a print provider. For print-on-demand, use Push to Printify so orders are fulfilled automatically.",
+      "whoMade": {
+        "iDid": "I did",
+        "collective": "A member of my shop",
+        "someoneElse": "Another company or person"
+      },
+      "whenMade": {
+        "madeToOrder": "Made to order",
+        "before2007": "Before 2007"
+      },
+      "noShipping": "Your shop has no shipping profile.",
+      "createOnEtsy": "Create one on Etsy",
+      "thenReopen": ", then reopen this window.",
+      "shopDefault": "Shop default",
+      "sendsTo": "Sends to {{shop}} as a draft.",
+      "yourShop": "your shop",
+      "sending": "Sending to Etsy…",
+      "createDraft": "Create Etsy draft",
+      "change": "Change",
+      "categoryPlaceholder": "e.g. t-shirts, sweatshirts, mugs",
+      "searching": "Searching…",
+      "noCategory": "No category matches.",
+      "files": "Files buyers download",
+      "filesSelected": "{{selected}}/{{max}} selected",
+      "noDesign": "This product has no approved design to sell as a file. Approve a design first.",
+      "final": "final",
+      "filesHint": "Buyers get the original file. State in the description what they may use it for (personal or commercial use).",
+      "alreadySent": "This exact listing was already sent; here is the draft it made.",
+      "draftCreated": "Draft created in your Etsy shop.",
+      "uploaded": "{{count}} image(s) uploaded",
+      "uploadedWithVideo": "{{count}} image(s) and the video uploaded",
+      "filesAttached": "{{count}} design file(s) attached for buyers to download",
+      "reviewOnEtsy": "Review it on Etsy and publish when you are ready. Etsy charges its listing fee when you publish.",
+      "openOnEtsy": "Open draft on Etsy"
+    },
+    "insights": {
+      "issues": {
+        "low_stock": {
+          "label": "Low stock",
+          "hint": "3 or fewer left"
+        },
+        "expiring": {
+          "label": "Expiring",
+          "hint": "Ends within 14 days; renew to stay listed"
+        },
+        "few_tags": {
+          "label": "Unused tags",
+          "hint": "Fewer than 13 tags leaves search terms unused"
+        },
+        "few_photos": {
+          "label": "Few photos",
+          "hint": "Fewer than 5 photos"
+        },
+        "viewed_not_favorited": {
+          "label": "Views, no favorites",
+          "hint": "40+ views and no favorite: check photos, price or title"
+        }
+      },
+      "states": {
+        "active": "Active",
+        "draft": "Draft",
+        "inactive": "Inactive",
+        "sold_out": "Sold out",
+        "expired": "Expired"
+      },
+      "sections": {
+        "listings": "listings",
+        "orders": "orders",
+        "reviews": "reviews",
+        "setup": "shop setup"
+      },
+      "unavailable": "Etsy did not answer for {{sections}} this time. Use Sync now to try again.",
+      "noEarlierData": "no earlier data",
+      "vsPrevious": "{{change}}% vs previous 30 days",
+      "revenue": "Revenue",
+      "orders": "Orders",
+      "last30Suffix": ", last 30 days",
+      "short30Suffix": " (30d)",
+      "ordersUnavailable": "Orders unavailable",
+      "received": "Received after Etsy fees",
+      "fees": "Fees {{amount}}",
+      "feeSample": "from {{sample}} of {{total}} orders",
+      "shownOncePaid": "Shown once a paid order exists",
+      "activeListings": "Active listings",
+      "listingCounts": "{{draft}} draft · {{soldOut}} sold out · {{expired}} expired",
+      "listingsUnavailable": "Listings unavailable",
+      "ordersPerDay": "Orders per day",
+      "ordersPerDayHint": "Last 30 days, canceled orders left out.",
+      "ordersPerDayTruncated": "Last 30 days, canceled orders left out; only the newest 500 orders were read.",
+      "averageOrder": "Average order",
+      "ordersReadError": "Orders could not be read.",
+      "noOrders": "No orders in the last 30 days yet.",
+      "chartLabel": "Orders per day over the last 30 days",
+      "dayOrders": "{{count}} order(s)",
+      "today": "Today",
+      "itemsSold": "{{count}} item(s) sold",
+      "needsAttention": "Needs attention",
+      "actToday": "What to act on today.",
+      "allClear": "All clear",
+      "paidNotShipped": "Paid, not shipped",
+      "pastShipDate": "Past expected ship date",
+      "averageShipTime": "Average time to ship",
+      "days": "{{value}} days",
+      "hours": "{{value}} h",
+      "shipTimeHint": "From payment to shipment, over {{count}} item(s)",
+      "refunds": "Refunds, last 30 days",
+      "lowStockListings": "Low stock listings",
+      "expiringListings": "Expiring within 14 days",
+      "nothingRead": "Nothing could be read from Etsy.",
+      "listings": "Listings",
+      "listingsHint": "The {{count}} most recently updated active listings, checked for common gaps.",
+      "ofChecked": "of {{count}} checked",
+      "noListings": "No active listings yet. Workflow drafts will appear here once they are published on Etsy.",
+      "showFewer": "Show fewer",
+      "showAll": "Show all {{count}}",
+      "stock": "Stock {{count}}",
+      "views": "{{count}} views",
+      "tags": "{{count}}/13 tags",
+      "photos": "{{count}} photos",
+      "looksGood": "Looks good",
+      "bestSellers": "Best sellers, last 30 days",
+      "bestSellersHint": "By revenue, and where buyers order from.",
+      "noSales": "No sales in the last 30 days yet.",
+      "unitsSold": "{{count}} sold",
+      "reviews": "Reviews",
+      "reviewsSample": "From the newest {{count}} review(s).",
+      "reviewsReadError": "Reviews could not be read.",
+      "noReviews": "No reviews yet.",
+      "noComment": "No comment."
+    },
+    "printifyPublish": {
+      "title": "Push to Printify",
+      "description": "Printify prints and ships each order. It publishes this product to your Etsy shop, linked so orders reach it automatically.",
+      "preparing": "Preparing…",
+      "notReady": {
+        "not_connected": "Add your Printify API key on the API Keys page first.",
+        "key_invalid": "Your Printify API key is disabled, expired or was refused. Check or replace it on the API Keys page.",
+        "no_store": "Your Printify account has no store. On Printify, add a store linked to your Etsy shop, then try again.",
+        "unavailable": "Printify is not answering right now. Try again in a moment."
+      },
+      "openApiKeys": "Open API Keys",
+      "steps": {
+        "create": "Create on Printify",
+        "prices": "Set prices",
+        "publish": "Publish to Etsy"
+      },
+      "productNumber": "Product {{id}}",
+      "problems": {
+        "design": "Approve a design first.",
+        "productType": "Choose a product type.",
+        "provider": "Choose a print provider.",
+        "variants": "Choose at least one color and size.",
+        "tooManyVariants": "Etsy allows {{max}} variants; you chose {{count}}.",
+        "tooManyTags": "Etsy allows {{max}} tags.",
+        "price": "Set a starting price.",
+        "everyPrice": "Every variant needs a price.",
+        "belowCost": "A price is below Printify's cost."
+      },
+      "lastSent": "Last sent {{date}}",
+      "etsyListing": "Etsy listing",
+      "continueWith": "Continue with that product",
+      "designToPrint": "Design to print",
+      "noDesign": "No approved design.",
+      "provider": "Print provider",
+      "loadingProviders": "Loading providers…",
+      "chooseTypeFirst": "Choose a product type first",
+      "providersHint": "Providers in the United States are listed first: they reach US buyers fastest.",
+      "colors": "Colors",
+      "sizes": "Sizes",
+      "variantCount": "{{count}} variant(s)",
+      "usShipping": "US shipping charged to the buyer: {{amount}} for one item",
+      "eachExtra": "{{amount}} each extra",
+      "startingPrice": "Starting price (USD)",
+      "createHint": "Creates the product on Printify only. You set final prices next, with Printify's costs.",
+      "creating": "Creating on Printify…",
+      "alreadyCreated": "This design was already sent with the same settings; continuing with that Printify product.",
+      "setEveryPrice": "Set every price to",
+      "apply": "Apply",
+      "suggest": "Suggest (≈ $10 profit each)",
+      "table": {
+        "variant": "Variant",
+        "cost": "Printify cost",
+        "price": "Your price",
+        "fees": "Etsy fees",
+        "profit": "Profit"
+      },
+      "estimateNote": "Estimated with Etsy's US fees on price plus {{shipping}} shipping, which the buyer pays and Printify charges you. Currency conversion to your payout account may take about 2.5% more.",
+      "thinMargin": "{{count}} variant(s) leave less than $3.",
+      "publishHint": "Printify publishes to {{store}} on Etsy. Whether it lands as active or draft follows your Printify store's publishing settings.",
+      "yourStore": "your store",
+      "asking": "Asking Printify…",
+      "publishing": "Printify is publishing to Etsy…",
+      "publishingHint": "This usually takes under a minute. You can close this window; publishing continues on Printify.",
+      "linked": "On Etsy, linked to Printify.",
+      "linkedHint": "New orders go to Printify automatically, which charges your Printify payment method and ships to the buyer.",
+      "mediaAttached": "{{count}} Podivo image(s) added to the listing, in front of Printify's mock-ups.",
+      "connectEtsy": "Connect Etsy on the Shop page to add your Podivo mock-ups to this listing.",
+      "addMockups": "Add your Podivo mock-ups to the listing",
+      "selectedFirst": "{{count}} selected, shown first",
+      "adding": "Adding to Etsy…",
+      "addToListing": "Add to Etsy listing",
+      "openListing": "Open the Etsy listing",
+      "productType": "Product type",
+      "blueprintPlaceholder": "e.g. gildan 64000, bella canvas 3001, mug 11oz",
+      "nothingMatches": "Nothing matches."
+    }
+  },
+  "marketInsights": {
+    "results": {
+      "marketSignal": "Market signal",
+      "aggregated_one": "Public Etsy listing signals aggregated from {{count}} observation period.",
+      "aggregated_other": "Public Etsy listing signals aggregated from {{count}} observation periods.",
+      "confidence": {
+        "low": "low confidence",
+        "medium": "medium confidence",
+        "high": "high confidence"
+      },
+      "listings": "Listings",
+      "listingsNote": "Distinct current listings",
+      "sellers": "Sellers",
+      "sellersNote": "Distinct public shops",
+      "medianPrice": "Median price",
+      "medianPriceNote": "Observed listing prices",
+      "averageFavorites": "Average favorites",
+      "averageFavoritesNote": "Engagement proxy",
+      "dataQuality": "Data quality",
+      "trusted": "Can this signal be trusted yet?",
+      "qualityDescription": "Quality reflects sample size and observation history, not buyer demand.",
+      "passedFilter": "of snapshots passed the metric filter",
+      "eligibleRaw": "{{eligible}} eligible / {{raw}} raw",
+      "rejected": "Rejected",
+      "periods": "Periods",
+      "newListings": "New listings",
+      "marketSignals": "Market signals",
+      "observedActivity": "Observed activity",
+      "averageViews": "Average views",
+      "observationPeriods": "Observation periods",
+      "signalsDisclaimer": "Favorites and views are public listing signals. They are not Etsy search volume, sales, or revenue.",
+      "keywordSurface": "Keyword surface",
+      "topTags": "Top tags",
+      "topTagsDescription": "Tags appearing across the current listing sample.",
+      "noTags": "No tag data is available yet.",
+      "nextLayer": "Next layer",
+      "metricsToInsight": "From metrics to insight",
+      "trend": "Trend:",
+      "trendText": "compare this query across observation periods.",
+      "competition": "Competition:",
+      "competitionText": "combine listing and seller counts with growth.",
+      "demandProxy": "Demand proxy:",
+      "demandProxyText": "use engagement density without claiming actual sales."
+    },
+    "page": {
+      "addKeywordFirst": "Add a keyword before enabling background collection.",
+      "intervalRange": "Set an interval between 1 and 10080 minutes.",
+      "scheduleEnabled": "Background collection enabled. The first job was queued.",
+      "schedulePaused": "Background collection paused.",
+      "jobNotFound": "The collection job could not be found. Please collect again.",
+      "collected": "Collected {{formatted}} Etsy listings. Metrics refreshed.",
+      "jobFailed": "The Etsy collection job failed.",
+      "seller": "Seller",
+      "description": "Explore public Etsy listing signals, market size proxies, pricing, and keyword surfaces.",
+      "refresh": "Refresh",
+      "keywordLabel": "Etsy keyword",
+      "keywordPlaceholder": "Search a keyword, e.g. personalized gift",
+      "analyze": "Analyze keyword",
+      "metricsHint": "Metrics are calculated from stored public Etsy snapshots. Configure background collection below to fetch fresh listings automatically.",
+      "backgroundCollection": "Background collection",
+      "runAutomatically": "Run Etsy research automatically",
+      "scheduleHint": "Saving an enabled schedule queues the first job immediately. Later jobs are created by the backend worker at the selected interval.",
+      "active": "Active",
+      "paused": "Paused",
+      "enableJob": "Enable background job for this keyword",
+      "runEvery": "Run every (minutes)",
+      "intervalLabel": "Schedule interval in minutes",
+      "saveSchedule": "Save schedule",
+      "nextRun": "Next run: {{date}}",
+      "noRun": "No background run scheduled",
+      "jobRunning": "Current job is running; metrics will refresh when it ends.",
+      "loading": "Loading market insights",
+      "noData": "No market data for “{{keyword}}” yet",
+      "noDataHint": "Run public market research for this keyword, then come back here to review its metrics. This page does not treat missing data as zero demand."
+    }
+  },
+  "featuresPage": {
+    "visuals": {
+      "batchStatuses": {
+        "0": "Done",
+        "1": "Processing 61 / 84",
+        "2": "Queued"
+      },
+      "variations": "4 variations",
+      "designTiles": {
+        "0": "Vintage Tee",
+        "1": "Floral Poster",
+        "2": "Die-cut Sticker",
+        "3": "Canvas Tote"
+      },
+      "transparentPng": "Transparent PNG",
+      "printReady": "300 DPI print-ready",
+      "moreTags": "+ 7 more",
+      "listingChecks": {
+        "0": "Keyword-rich title",
+        "1": "13 / 13 tags filled",
+        "2": "Materials + attributes set"
+      },
+      "platformDetails": {
+        "etsy": "128 live listings",
+        "printify": "Fulfillment synced"
+      },
+      "connected": "Connected",
+      "moreMarketplaces": "More marketplaces on the way",
+      "connect": "+ Connect",
+      "etsyVideo": "Etsy video",
+      "verticalCut": "9:16 cut included"
+    },
+    "cta": {
+      "title": "Ready to launch your first batch?",
+      "description": "Upload one product idea and watch the workflow generate, score, and publish it.",
+      "primary": "Get started for free",
+      "secondary": "Back to home"
+    }
+  },
+  "landing": {
+    "benefits": {
+      "title": "Outstanding Benefits",
+      "description": "An integrated solution from generation to store management, helping your POD business grow sustainably.",
+      "items": {
+        "0": {
+          "title": "Accelerate Operations",
+          "description": "Automate manual tasks and process large volumes of data directly, cutting busywork during peak operations."
+        },
+        "1": {
+          "title": "Save Costs",
+          "description": "Reduce overhead and run lean while keeping every listing professional."
+        },
+        "2": {
+          "title": "Smart Management",
+          "description": "Track revenue, queues, and operational performance in real time."
+        }
+      }
+    },
+    "comparison": {
+      "title": "See how much time you save",
+      "description": "Automating 100 listings per month.",
+      "footnote": "Illustrative example based on 100 listings per month.",
+      "manualTitle": "Manual Process",
+      "apcsTitle": "With Podivo",
+      "unit": "hrs/mo",
+      "totalTime": "Total time invested",
+      "manualRows": {
+        "0": {
+          "label": "Design creation",
+          "value": "50 hours"
+        },
+        "1": {
+          "label": "Mockup generation",
+          "value": "20 hours"
+        },
+        "2": {
+          "label": "SEO and copywriting",
+          "value": "25 hours"
+        },
+        "3": {
+          "label": "Manual publishing",
+          "value": "15 hours"
+        }
+      },
+      "apcsRows": {
+        "0": {
+          "label": "CSV preparation",
+          "value": "2 hours"
+        },
+        "1": {
+          "label": "AI generation",
+          "value": "Automated"
+        },
+        "2": {
+          "label": "Review and tweak",
+          "value": "3 hours"
+        },
+        "3": {
+          "label": "1-click publish",
+          "value": "< 1 hour"
+        }
+      },
+      "hideDetails": "Hide details",
+      "seeDetails": "See details"
+    },
+    "cta": {
+      "title": "Ready to build your Print-on-Demand portfolio?",
+      "description": "Join creators automating their workflow with professional AI generation.",
+      "primary": "Get started for free"
+    },
+    "ecosystem": {
+      "eyebrow": "Features",
+      "title": "Everything you need to launch POD listings",
+      "description": "Designs, videos, listing copy, batch runs, and publishing unified in one AI workflow.",
+      "cta": "Explore all features",
+      "features": {
+        "0": {
+          "title": "AI Design Generation",
+          "description": "Turn product ideas and prompts into original, print-ready designs and mockups in minutes."
+        },
+        "1": {
+          "title": "Video Creation",
+          "description": "Auto-generate promo videos and mockup showcases from your designs for listings and socials."
+        },
+        "2": {
+          "title": "Etsy Listing Content",
+          "description": "Get SEO-ready titles, descriptions, tags, and attributes tuned for Etsy search."
+        },
+        "3": {
+          "title": "Batch Processing",
+          "description": "Upload once via CSV and generate hundreds of designs, videos, and listings in a single run."
+        },
+        "4": {
+          "title": "Platform Integrations",
+          "description": "Push approved listings straight to Etsy and other marketplaces in one click, assets included."
+        }
+      }
+    },
+    "faq": {
+      "title": "Frequently Asked Questions",
+      "description": "Common questions before you start.",
+      "items": {
+        "0": {
+          "question": "How long does setup take?",
+          "answer": "Uploading your first batch takes 15 to 30 minutes. Our team helps you operate the same day."
+        },
+        "1": {
+          "question": "Do I need additional hardware?",
+          "answer": "No. Podivo runs on the web, so your existing computer is enough to manage generation."
+        },
+        "2": {
+          "question": "Does the plan cover everything?",
+          "answer": "The package includes storage, security, and feature updates with no hidden costs."
+        },
+        "3": {
+          "question": "How does support work?",
+          "answer": "Our team replies 24/7 via chat and email, with critical issues prioritized for remote handling."
+        }
+      },
+      "showFewer": "Show fewer",
+      "showAll": "Show all {{count}} questions"
+    },
+    "hero": {
+      "title": "Scale Your POD Empire at AI Speed",
+      "description": "Turn product ideas into designs, copy, and Etsy-ready listings in minutes with AI.",
+      "primary": "Get started for free",
+      "secondary": "See how it works",
+      "imageAlt": "Podivo Studio dashboard showing AI design generation progress and product mockup thumbnails"
+    },
+    "workflow": {
+      "eyebrow": "How it works",
+      "title": "From product idea to published listing in 4 steps",
+      "description": "Upload once. Podivo runs the AI workflow, scores SEO, and publishes everywhere.",
+      "steps": {
+        "01": {
+          "title": "Upload Product Info",
+          "description": "Drop in your product idea, niche, and details, single item or bulk CSV, to kick off the workflow.",
+          "imageAlt": "Spreadsheet data transforming into a stream of particles"
+        },
+        "02": {
+          "title": "AI Generates Assets",
+          "description": "The connected AI workflow creates designs, mockup images, promo video, and full listing copy with titles, descriptions, and tags.",
+          "imageAlt": "AI generating designs and apparel mockups on glass panels"
+        },
+        "03": {
+          "title": "Review SEO Score",
+          "description": "Every listing gets an SEO score with clear fixes. Approve only when titles, tags, and copy are ready to rank.",
+          "imageAlt": "Dashboard showing SEO scores and listing quality checks"
+        },
+        "04": {
+          "title": "Publish Everywhere",
+          "description": "Push approved listings live to Etsy and other platforms in one click, assets included.",
+          "imageAlt": "Storefront icon with growth charts and publish notifications"
+        }
+      }
+    }
+  },
+  "batchJobs": {
+    "statuses": {
+      "image_review_required": "Ready for review",
+      "queued": "queued",
+      "running": "running",
+      "completed": "completed",
+      "partially_completed": "partially completed",
+      "failed": "failed",
+      "cancelled": "cancelled"
+    },
+    "progress": {
+      "processed": "{{processed}} of {{total}} products processed",
+      "generating": "Generating images… this updates automatically.",
+      "pending": "Pending",
+      "processing": "Processing",
+      "completed": "Completed",
+      "failed": "Failed",
+      "retrying": "Retrying…",
+      "retry": "Retry failed products ({{count}})",
+      "retryHint": "Only the failed products are generated again. Each retry uses image-generation quota again.",
+      "timeline": "Started {{started}} · Finished {{finished}} · {{count}} per product"
+    },
+    "images": {
+      "generatingNew": "Generating new designs…",
+      "editRegenerate": "Edit & regenerate",
+      "viewLarger": "View {{name}}, variation {{number}} larger",
+      "variationAlt": "{{name}}, variation {{number}}",
+      "variation": "Variation {{number}}",
+      "previewOnMockup": "Preview on mock-up"
+    },
+    "regenerate": {
+      "newDesigns_one": "{{count}} new design",
+      "newDesigns_other": "{{count}} new designs",
+      "description": "{{name}}: change what the design is made from, then generate it again. The current designs are kept.",
+      "imagePrompt": "Image prompt",
+      "imagePromptPlaceholder": "Leave empty to use the design template",
+      "imagePromptHint": "Replaces the design template and the art style for this product. Describe the image and its style; put any words to print in Design text.",
+      "designText": "Design text",
+      "noWords": "Leave empty for no words",
+      "designTextExample": "e.g. GO HIGHER",
+      "designTextHint": "The exact words printed on the design. With a lettering template, leaving it empty prints the product name; with an image prompt, it prints no words.",
+      "moreOptions": "More options",
+      "notUsedWithPrompt": "The design template and the art style are not used with an image prompt.",
+      "designTemplate": "Design template",
+      "chooseTemplate": "Choose design template",
+      "artStyle": "Art style",
+      "chooseArtStyle": "Choose art style",
+      "noStyle": "No style",
+      "templateHint": "First set to what the workflow uses now. A change here is kept for this product only.",
+      "instructions": "Extra instructions",
+      "instructionsHint": "What to add or change in this design: its feel, colors or details. Used for this product in place of the workflow's extra instructions. Put words to print in Design text.",
+      "designCount": "Number of designs",
+      "designCountHint": "For this product only. The job and the workflow keep their own Variants per product.",
+      "costWarning": "Generating again makes {{designs}}. They count toward your plan's image quota and your image provider charges for them, like any generation.",
+      "cancel": "Cancel",
+      "starting": "Starting…",
+      "regenerate": "Regenerate"
+    },
+    "mockups": {
+      "product": "Product",
+      "mockup": "Mock-up",
+      "generated_one": "Generated {{count}} new mock-up.",
+      "generated_other": "Generated {{count}} new mock-ups.",
+      "cardHoldsColors": "Each card holds a design’s garment colors: pick one under its picture.",
+      "cardHoldsSides": "Each card holds a design’s front and other sides: pick one under its picture.",
+      "cardHoldsBoth": "Each card holds a design’s garment colors and front and other sides: pick one under its picture.",
+      "shownCount": "{{count}} shown: scroll sideways or click one to view them large.",
+      "noImage": "{{count}} products have no image yet.",
+      "noTemplate": "{{count}} products have no matching template.",
+      "noApproved": "{{count}} products have no approved design.",
+      "removedRestorable": "{{side}}: removed. Click to put it back",
+      "removedSide": "{{side}}: removed",
+      "viewLarger": "View the mock-up of {{name}} larger",
+      "garmentColors": "Garment colors",
+      "photoColor": "Photo’s own color",
+      "showIn": "Show in {{name}}",
+      "edited": "Edited",
+      "editOf": "Edit this mock-up of {{name}}",
+      "editAllColors": "Edit this mock-up in all its colors",
+      "editOnly": "Edit this mock-up only",
+      "removed": "Removed mock-ups",
+      "removedTitle": "Removed for single products",
+      "restore": "Restore",
+      "itemsLabel": "mock-ups"
+    },
+    "editMockup": {
+      "scopeThis": "This mock-up only",
+      "scopeTemplate": "Mock-ups on this template",
+      "title": "Edit this mock-up",
+      "description": "Changes the mock-up of “{{name}}”. The job keeps the changes when its mock-ups are made again.",
+      "descriptionColors": "Changes the mock-up of “{{name}}” in every garment color. The job keeps the changes when its mock-ups are made again.",
+      "descriptionSides": "Changes the mock-up of “{{name}}” and its other sides. The job keeps the changes when its mock-ups are made again.",
+      "descriptionColorsSides": "Changes the mock-up of “{{name}}” in every garment color, with its other sides. The job keeps the changes when its mock-ups are made again.",
+      "loadingTemplates": "Loading mock-up templates",
+      "noTypeTemplates": "No {{type}} mock-up templates. Add one on the Mock-up Templates page first.",
+      "noTemplates": "No mock-up templates. Add one on the Mock-up Templates page first.",
+      "sidePhoto": "{{side}} photo",
+      "templatePosition": "Template’s position",
+      "keepSide": "Keep side",
+      "removeSide": "Remove side",
+      "thisTemplate": "This template",
+      "noSidePhoto": "{{template}} has no {{side}} photo, so this side is removed when you save. Pick a template with one to keep it.",
+      "sideRemoved": "The {{side}} is removed when you save. Choose Keep side to make it again.",
+      "addedOnSave": "{{side}}: added when you save",
+      "template": "Template",
+      "chooseTemplate": "Choose a mock-up template",
+      "sidesCount": "{{count}} sides",
+      "printifyOnly": "The mock-ups are for a Printify product. Choose a Printify template: this one does not show what Printify prints.",
+      "colorsHint": "One mock-up in each color ticked. None keeps the photo’s own color.",
+      "colorsHintSides": "One mock-up in each color ticked, every side. None keeps the photo’s own color.",
+      "shownIn": "Shown in",
+      "cantRecolor": "{{name}} can’t be recolored, so one mock-up in the photo’s own color takes the place of the {{count}} colors.",
+      "background": "Background",
+      "everySide": "every side",
+      "backgroundPerColor": "Each garment color has its own: pick a color to set its background.",
+      "backgroundColorGroup": "Garment color to choose the background for",
+      "backgroundFor": "Background for the {{name}} garment",
+      "garment": "{{name}} garment",
+      "applyTo": "Apply to",
+      "applyToHint": "Copies the background and each side’s design position. Each mock-up keeps its own garment color.",
+      "more": "{{count}} more",
+      "alreadySame": "The other mock-ups already look like this, so only this one is saved.",
+      "willChange_one": "{{count}} other mock-up will change.",
+      "willChange_other": "{{count}} other mock-ups will change.",
+      "sideCantRecolor": "The {{sides}} photo can’t be recolored, so it keeps its own color. Edit the template and save it again to prepare that photo for recoloring.",
+      "and": " and ",
+      "or": " or ",
+      "missingSides": "{{name}} has no {{sides}} photo: that side is removed when you save.",
+      "duplicate": "This would look exactly like another mock-up of this design ({{name}}). Choose another garment color, or remove this mock-up instead.",
+      "resetting": "Resetting…",
+      "useJobSettings": "Use the job’s settings",
+      "removeAllColors": "Remove all colors",
+      "removeAllSides": "Remove all sides",
+      "removeThis": "Remove this mock-up",
+      "saving": "Saving…",
+      "save": "Save"
+    }
+  },
+  "batchSetup": {
+    "cancel": "Cancel",
+    "close": "Close",
+    "tryAgain": "Try again",
+    "style": {
+      "noStyle": "No style",
+      "noStyleDetail": "The prompt is used exactly as written, with no extra style keywords.",
+      "noStyleDescription": "Use the prompt exactly as written, with no extra style keywords.",
+      "bestFor": "Best for",
+      "addedToPrompt": "Added to your prompt",
+      "applied": "Art style applied.",
+      "artStyle": "Art style",
+      "apply": "Apply style",
+      "choose": "Choose art style",
+      "chooseDescription": "Pick a preset to shape every image made from this template.",
+      "loading": "Loading art styles",
+      "unavailable": "Art styles unavailable",
+      "unavailableDescription": "We could not load art styles. Check your connection and try again."
+    },
+    "mockup": {
+      "recolorableLower": "recolorable",
+      "recolorable": "Recolorable",
+      "sides": "{{count}} sides",
+      "backgroundFor": "Background for {{name}}",
+      "backgroundColorGroup": "Garment color to choose the background for",
+      "backgroundForGarment": "Background for the {{name}} garment",
+      "garment": "{{name}} garment",
+      "backgroundHint": "Original keeps the photo's own background; a color lifts the garment off the photo and puts it on that color.",
+      "backgroundPerColor": "Each garment color has its own: switch the color above or in the preview to set the others.",
+      "noPreview": "No template to preview",
+      "noPreviewHint": "Point at a template on the left to see how it looks.",
+      "previewColor": "Preview color",
+      "previewIn": "Preview in {{name}}",
+      "dashedBox": "The dashed box is where your design is placed.",
+      "dashedBoxSize": "The dashed box is where your design is placed ({{width}} × {{height}} px).",
+      "shownWithDesign": "Shown with your first generated design.",
+      "generateFirst": "Generate designs first to see one in place.",
+      "designInArea": "Your design in the print area",
+      "templates": "Mock-up templates",
+      "productCount_one": "{{count}} product",
+      "productCount_other": "{{count}} products",
+      "covered": "Covered",
+      "noneSelected": "No template selected",
+      "noPrintifyTemplate": "No Printify {{type}} template yet. Only a template linked to a Printify product can be pushed to Printify.",
+      "noTemplate": "No {{type}} template yet. Add one on the Mock-up Templates page.",
+      "editName": "Edit {{name}}",
+      "editTemplate": "Edit this template",
+      "colorsFor": "Garment colors for {{name}}",
+      "noColors": "None picked: made in the template's own color.",
+      "perProduct_one": "{{count}} mock-up per product, one in each color.",
+      "perProduct_other": "{{count}} mock-ups per product, one in each color.",
+      "useOwnColor": "Use the template's own color ({{name}})",
+      "printifySelected": "1 Printify template selected: the Printify product is made on its blueprint.",
+      "choosePrintify": "Choose one Printify template: the Printify product is made on its blueprint.",
+      "selectedOf": "{{count}} of {{max}} selected",
+      "removeSome": "remove some to apply.",
+      "selectOne": "select at least one template.",
+      "uncovered": "no mock-up will be made for: {{types}}.",
+      "onePerType": "Only one template per product type is used now. Unticked: {{names}}.",
+      "removedNotPrintify": "Removed from the selection, as it is not linked to Printify: {{names}}.",
+      "removedNoProduct": "Removed from the selection, as this run has no product of that type: {{names}}.",
+      "apply": "Apply mock-ups"
+    }
+  },
+  "batchConfig": {
+    "artStyle": "Art Style",
+    "matchingStyles": "Matching art styles",
+    "system": "System",
+    "creatingStyle": "Creating style...",
+    "createStyle": "Create new style \"{{name}}\"",
+    "title": "Edit design prompt",
+    "description": "Fine-tune the AI prompt for this product before generation begins.",
+    "loading": "Loading prompt",
+    "unavailable": "Prompt unavailable",
+    "unavailableDescription": "We could not load this prompt. Check your connection and try again.",
+    "close": "Close",
+    "tryAgain": "Try again",
+    "discardTitle": "Discard changes?",
+    "discardDescription": "Your edits will be lost.",
+    "discard": "Discard",
+    "restoreTitle": "Restore default prompt?",
+    "restoreDescription": "This clears all manual edits.",
+    "restore": "Restore",
+    "customPrompt": "Custom image prompt",
+    "customPromptPlaceholder": "Leave empty to use the design template",
+    "customPromptHint": "Replaces the design template and art style for this product, so describe the style in the prompt. With it, Subject holds the words to print; leave Subject empty for a design without words.",
+    "subjectWords": "Subject (words to print)",
+    "subject": "Subject",
+    "noWords": "Leave empty for no words",
+    "artStyleNotApplied": "Art style does not apply to a product with its own image prompt, nor does the art style set in the workflow.",
+    "moodTone": "Mood & Tone",
+    "negativeTerms": "Negative Terms",
+    "instructions": "Instructions",
+    "templateUsedAgain": "The design template's prompt is used again once you save.",
+    "restoreDefault": "Restore default",
+    "cancel": "Cancel",
+    "saveChanges": "Save changes",
+    "onlyPending": "Only rows waiting for processing can be edited",
+    "host": {
+      "title": "Prompt editor",
+      "rowId": "Batch row id",
+      "customized": "customized",
+      "default": "default",
+      "noRow": "no row loaded"
+    },
+    "preview": {
+      "title": "Effective prompt preview",
+      "empty": "Start typing to see the combined prompt.",
+      "overLimit": "The effective prompt must not exceed {{max}} characters."
+    },
+    "keywords": {
+      "title": "From the product's keywords",
+      "drawn": "Drawn:",
+      "nothing": "Nothing",
+      "leftOut": "Left out:",
+      "hint": "Keywords are used as written, less words for the product or its listing (shirt, mug, gift…) and words the printed phrase already says. Edit the product's keywords to change this."
+    }
+  },
+  "commons": {
+    "siteHeader": {
+      "links": {
+        "features": "Features",
+        "workflow": "Workflow",
+        "faq": "FAQ"
+      },
+      "primary": "Primary",
+      "login": "Login",
+      "getStarted": "Get Started",
+      "openMenu": "Open menu",
+      "siteNavigation": "Site navigation",
+      "mobile": "Mobile"
+    },
+    "siteFooter": {
+      "copyright": "Podivo. All rights reserved.",
+      "label": "Footer",
+      "links": {
+        "0": "Privacy Policy",
+        "1": "Terms of Service",
+        "2": "Help Center",
+        "3": "API Docs"
+      }
+    },
+    "loading": {
+      "page": "Loading page",
+      "section": "Loading"
+    },
+    "strip": {
+      "earlier": "Earlier {{items}}",
+      "more": "More {{items}}"
+    },
+    "lightbox": {
+      "image": "Image",
+      "previous": "Previous image",
+      "next": "Next image"
+    },
+    "pager": {
+      "previous": "Previous",
+      "next": "Next",
+      "pageOf": "Page {{page}} of {{total}}"
+    },
+    "statuses": {
+      "draft": "draft",
+      "pending": "pending",
+      "waiting_customer": "waiting customer",
+      "queued": "queued",
+      "processing": "processing",
+      "in_progress": "in progress",
+      "completed": "completed",
+      "approved": "approved",
+      "exported": "exported",
+      "published": "published",
+      "resolved": "resolved",
+      "failed": "failed",
+      "running": "running",
+      "generating_image": "generating image",
+      "image_review_required": "image review required",
+      "partially_completed": "partially completed",
+      "open": "open",
+      "closed": "closed"
+    },
+    "forms": {
+      "showPassword": "Show password",
+      "hidePassword": "Hide password"
+    },
+    "cost": {
+      "free": "Free",
+      "total": "Estimated total"
+    },
+    "popup": {
+      "confirm": "Confirm",
+      "cancel": "Cancel"
+    },
+    "account": {
+      "loading": "Loading account"
+    },
+    "mobileTabs": {
+      "label": "Main tabs",
+      "needsAttention": "Needs attention",
+      "more": "More",
+      "revenue": "Revenue"
+    },
+    "header": {
+      "goToDashboard": "Podivo, go to the dashboard"
+    },
+    "comingSoon": "Coming soon",
+    "notifications": {
+      "markAllRead": "Mark all as read",
+      "loading": "Loading...",
+      "emptyTitle": "You're all caught up",
+      "emptyDescription": "Job updates and alerts will appear here."
+    },
+    "sidebar": {
+      "expand": "Expand sidebar",
+      "collapse": "Collapse sidebar"
+    },
+    "assistant": {
+      "cards": {
+        "layoutUpdated": "Layout updated. Remember to save.",
+        "proposedLayout": "Proposed layout",
+        "positionsOnly": "Only the positions of the nodes change.",
+        "applyLayout": "Apply layout",
+        "openToApply": "Open this workflow to apply",
+        "dismiss": "Dismiss",
+        "states": {
+          "applied": "Applied",
+          "dismissed": "Dismissed"
+        },
+        "changesApplied": "Changes applied. Remember to save.",
+        "changesSkipped": "{{count}} change(s) skipped: {{reasons}}",
+        "proposedChanges": "Proposed canvas changes",
+        "applyToCanvas": "Apply to canvas"
+      },
+      "actionStatuses": {
+        "pending": "Needs confirmation",
+        "executing": "Running",
+        "executed": "Done",
+        "rejected": "Cancelled",
+        "expired": "Expired. Ask again.",
+        "failed": "Failed"
+      },
+      "command": {
+        "save": "Save",
+        "continue": "Continue",
+        "saveAndRun": "Save and run",
+        "titles": {
+          "run": "Run workflow",
+          "save": "Save workflow",
+          "continue": "Continue run"
+        },
+        "requested": {
+          "run": "Run requested",
+          "save": "Save requested",
+          "continue": "Continue requested"
+        },
+        "paidSteps": "Paid steps show their cost for you to confirm first.",
+        "openFirst": "Open this workflow first"
+      },
+      "sources": "Sources",
+      "askPodi": "Ask Podi",
+      "stop": "Stop",
+      "send": "Send",
+      "selected": "Selected: {{labels}}",
+      "deleteAll": {
+        "title": "Delete all chats?",
+        "description": "Every chat in your history is deleted except the one that is open now. This cannot be undone.",
+        "confirm": "Delete all"
+      },
+      "newChat": "New chat",
+      "switchToBubble": "Switch to bubble",
+      "makeSmaller": "Make smaller",
+      "expand": "Expand",
+      "closePodi": "Close Podi",
+      "close": "Close",
+      "history": {
+        "label": "Chat history",
+        "recent": "Recent chats",
+        "empty": "No chats yet",
+        "delete": "Delete chat {{title}}"
+      },
+      "open": "Open Podi",
+      "replying": "Podi is replying",
+      "launcherHint": "Drag to move, click to chat with Podi",
+      "retry": "Retry",
+      "loadingConversation": "Loading conversation",
+      "busyRetrying": "Podi is busy, retrying in {{seconds}}s…",
+      "thinking": "Thinking…",
+      "stopped": "Stopped",
+      "resize": "Resize Podi",
+      "panelDescription": "Ask Podi questions or get help with your workflows.",
+      "whatNow": "What now?",
+      "starterIntro": "Ask me anything, or try one of these."
+    }
+  }
+}

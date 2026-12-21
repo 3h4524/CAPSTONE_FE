@@ -1,0 +1,1 @@
+{"shop": {"etsyPublish": {"historyStatuses": {"pending": "pending", "retrying": "retrying", "success": "success", "failed": "failed"}}, "printifyPublish": {"states": {"created": "created", "publishing": "publishing", "published": "published", "failed": "failed"}}}}

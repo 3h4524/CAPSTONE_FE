@@ -70,7 +70,7 @@ at a local Chrome binary.
 | Global/personal | `~/.config/opencode/AGENTS.md` | No (per developer) | Cross-repo defaults (e.g. always use CodeGraph first) |
 | Session history | `~/.local/share/opencode/opencode.db` | No (per developer) | Episodic memory of past sessions on that machine |
 | Code index | `.codegraph/codegraph.db` (workspace root, ~800 MB generated) | No — regenerate with `codegraph init` | Precomputed AST/call graph so code questions cost one query, not dozens of greps |
-| Working plans | Workspace `plans/` (e.g. phased B0–B8/F0–F7 plan for the assistant chatbot) | No (working docs) | Long-horizon task decomposition with per-phase checkpoints |
+| Working plans | `docs/specs/plans/` in this repo (brought in from workspace `plans/`) | Yes | Per-feature plan docs: phased tasks, test cases, E2E/guardrail reports, screenshots — the raw material specs are distilled from |
 
 ## 5. Architecture Decision Records
 
@@ -82,8 +82,13 @@ at a local Chrome binary.
   generation-token invalidation) — leaving `RagService` unchanged. Alternatives
   (embeddings-only cache, cache inside `RagService`, prefix-delete invalidation)
   are recorded with rejection reasons in the ADR.
-- Frontend: decisions are codified as `rules/01`–`09` (see §4) and
-  `docs/MARKET_RADAR_SCORING.md`; no `docs/adr/` folder yet.
+- Frontend: `docs/adr/0001-client-first-architecture.md` (client-first pages,
+  TanStack Query + single axios client, HttpOnly-cookie auth) and
+  `0002-screen-based-components-and-shadcn.md` (screen-based structure,
+  shadcn-only UI). Day-to-day conventions remain codified in `rules/01`–`09`;
+  per-feature behaviour lives in `docs/specs/` — templates
+  (`_template-spec.md`, `docs/adr/_template-adr.md`) for new features, example
+  specs, and the brought-in plan docs under `docs/specs/plans/`.
 
 ## 6. Security review — OWASP Top 10 (2021)
 

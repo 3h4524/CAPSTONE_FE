@@ -1,0 +1,1 @@
+{"shop": {"etsyPublish": {"historyStatuses": {"pending": "đang chờ", "retrying": "đang thử lại", "success": "thành công", "failed": "thất bại"}}, "printifyPublish": {"states": {"created": "đã tạo", "publishing": "đang đăng", "published": "đã đăng", "failed": "thất bại"}}}}
